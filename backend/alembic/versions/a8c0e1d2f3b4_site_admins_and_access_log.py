@@ -1,13 +1,13 @@
 """Site admins and the log of refused admin-boundary crossings.
 
 Revision ID: a8c0e1d2f3b4
-Revises: 7f31b2e4c9a0
+Revises: a059c5995ec8
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "a8c0e1d2f3b4"
-down_revision = "7f31b2e4c9a0"
+down_revision = "a059c5995ec8"
 branch_labels = None
 depends_on = None
 
