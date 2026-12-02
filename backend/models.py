@@ -430,3 +430,27 @@ class Receipt_Item(Base):
     __table_args__ = (
         PrimaryKeyConstraint("receipt_id", "item_id"),
     )
+
+
+# === Admin stuff
+class Admin_Users(Base): # Note: never store user data that violater was attempting to see. Only store the path.
+    __tablename__ = "admin_users"
+    id = Column(BigInteger, primary_key =True, autoincrement=True)
+    email = Column(String(255), unique=True, nullable=False) # stored lowercase
+    password_hash = Column(String(255), nullable=False) # made with same hash function as normal users
+    name = Column(String(255), nullable=True)
+    is_active = Column(Boolean, server_default="true")
+    created_by = Column(BigInteger, ForeignKey("admin_users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+class Admin_Access_Log(Base):
+    __tablename__ = "admin_access_logs"
+    id = Column(BigInteger, primary_key =True, autoincrement=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+    admin_id = Column(BigInteger, ForeignKey("admin_users.id"), nullable=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=True)
+    path = Column(String(1024), nullable=True)
+    method = Column(String(32), nullable=True) # GET, POST, etc.
+    reason = Column(String(1024), nullable=True) # Reason attempt was blocked
+
+
