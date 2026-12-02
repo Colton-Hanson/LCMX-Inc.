@@ -196,6 +196,7 @@ class Expense(Base):
     category = Column(String(20), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     event_id = Column(BigInteger, ForeignKey("events.id"), nullable=True)
+    receipt_id = Column(BigInteger, ForeignKey("receipts.id"), nullable=True)
 
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_expenses_amount_positive"),
