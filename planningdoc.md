@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor or client | Commerce Bank |
-| Version and date | 1.1 Draft, November 24, 2026 |
+| Version and date | 1.2 Draft, December 2, 2026 |
 | Approval status | Draft |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.> · Live backlog: JIRA (SCRUM project) · Companion documents: Project Charter, Requirements Specification, System Architecture.
@@ -22,6 +22,7 @@
 | 0.1 | Oct 15, 2026 | Xander McKie | First project plan (`planningdoc.md`) baselined from the Charter, Requirements, and Iteration Plan | Team |
 | 1.0 | Oct 29, 2026 | Xander McKie | Reformatted to the course plan template; status updated to the repository as of Oct 29; open-issue answers and Sprint 4 results added | Pending team review |
 | 1.1 | Nov 24, 2026 | Xander McKie | Status moved to the local main that includes Iteration 7 backend and the Sprint 7 frontend. Iteration 8 and 9 features are still not in the repo. | Pending team review |
+| 1.2 | Dec 2, 2026 | Xander McKie | Activity and the site-admin screens are in the repo. Capacity hours and the Dec 2 versus Dec 7 delivery date are unchanged. | Pending team review |
 
 ## Contents
 
@@ -58,7 +59,7 @@
 
 Work runs in one-week iterations (sprints), Monday to Friday, from Iteration 0 (Sep 23) through Iteration 10 (ending Dec 4), with final delivery on **Dec 7, 2026**. The sprint backlog lives in JIRA; this plan is the project-level view. Iterations 0 to 5 follow the Iteration Plan; Iterations 6 to 10 are candidate backlogs, refined at each Friday close-out. When the schedule slips, COULD requirements are cut first, then SHOULD; MUST requirements are not cut.
 
-**Where we are (Nov 24):** Iterations 0 to 7 are on local `main`. That includes receipt upload, a temporary receipt reader (Haiku 5.5, not inside the backend), review and assign, edit and delete expense, settle up, and receipt picture deletion. Iteration 8 (budgets, analysis, activity) was not built. Iteration 9 (Nov 23 to 27) is this week: admin, activity, and polish are not started. The reader key stays in `temporary-reader/.env` and is not committed.
+**Where we are (Dec 2):** Iterations 0 to 7 are on local `main`, including receipt upload, the temporary reader, review, edit and delete, and settle up. Activity and the site-admin login, counts dashboard, and access-denied page are in the repo. Budgets, analysis, recurring bills, and notifications are not built. Capacity hours in section 4 are still the planned figures. Actual hours were not pasted, so they are not filled in. The Charter delivery date (Dec 2) and the plan presentation date (Dec 7) are both still written; that conflict is R-8 and is not resolved here.
 
 An analogy: this is a road trip with a fixed arrival time. The route (iterations) is fixed, and the stops (features) are what we trim if we fall behind.
 
@@ -92,7 +93,7 @@ Dates are the Iteration Plan dates. The Charter dates for M3 to M8 are earlier b
 | M4 | Core ledger | Oct 16 | Oct 23 (end It4) | Groups, events, members, manual expenses, all split methods, autosplit, running balances | Done (merged Oct 27) |
 | Prototype | Prototype demo | none | Oct 30 (end It5) | Demo of the built app plus Figma/mockup screens; no new features | Done |
 | M5 | Receipts | Oct 30 | Nov 13 (end It7) | Upload from file, gallery and camera; LLM extraction to JSON; review-and-assign screen; failed upload and failed read handled; receipt deletion | Partly done (Nov 24). Upload, review, failed read, and picture delete are in the repo. The reader is a temporary stand-in. The 15-receipt accuracy run is not done. |
-| M6 | Money, insight, admin | Nov 13 | Nov 27 (end It9) | Budgets and goals, analysis, settle debt, activity, notifications, admin dashboard with the privacy boundary; feature freeze | Planned |
+| M6 | Money, insight, admin | Nov 13 | Nov 27 (end It9) | Budgets and goals, analysis, settle debt, activity, notifications, admin dashboard with the privacy boundary; feature freeze | Partly done (Dec 2). Settle, activity, and the counts dashboard are in the repo. Budgets, analysis, and notifications are not. |
 | M7 | Hardening | Nov 27 | Dec 4 (end It10) | Full test pass with report; security and ADA checklists; load check; User Guide complete | Planned |
 | M8 | Final delivery | Dec 2 | Dec 7 | Final presentation, live demo of all core features, source files | Planned |
 
@@ -138,7 +139,7 @@ Priority: **M** = MUST, **S** = SHOULD, **C** = COULD (as in the Requirements Sp
 | 11 | Delete receipt picture, keep items | FR-EXP-30, 31, 33 | S | It7 | Done in the API and the app. The 7 day cleanup job is not built. |
 | 12 | Budgets, goals, analysis | FR-BUD-01 to 06, FR-ANL-01 to 05 | M/S | It8 | Planned |
 | 13 | Recurring expenses | FR-EXP-06 | S | It8 | Planned |
-| 14 | Admin dashboard (aggregate only), activity | FR-ADM-01 to 07, FR-SOC-01 | M/S | It9 | Planned |
+| 14 | Admin dashboard (aggregate only), activity | FR-ADM-01 to 07, FR-SOC-01 | M/S | It9 | Done Dec 2 for login, counts, access denied, and activity. Notifications and granting other admins are not built. |
 | 15 | Notifications | FR-SOC-02 | S | It9 if capacity allows | Candidate |
 | 16 | Comments, reactions, advice | FR-SOC-03, FR-ANL-06 | C | It9 only if every MUST is done, else cut | Candidate |
 | 17 | Standalone split creation (UC-03) and saved group ratio | FR-SPL-01, 02, 05, 09 | M/S/C | Confirm whether It4 splits satisfy UC-03 | Open |
@@ -400,19 +401,19 @@ Likelihood and impact: L (low), M (medium), H (high). R-1 to R-7 are the Charter
 |---|---|---|---|---|---|
 | R-1 | The LLM misreads receipts (lighting, layout) | M | Human review of all extracted data (OBJ-3); retry; receipt test set; manual entry fallback | Cole | Open |
 | R-2 | Scope creep | H | Charter out-of-scope list; swap rule for new requirements; cut COULD then SHOULD first | Xander | Open |
-| R-3 | Admin privacy rule is ambiguous (OI-13) | M | Admin sees aggregates only; decide before It9 | Lukas | Open |
+| R-3 | Admin privacy rule is ambiguous (OI-13) | M | Dashboard shipped with four counts and no customer fields. Further aggregates are still OI-13. | Lukas | Open |
 | R-4 | Open issues (OI-xx) block work | M | Decide each before its first dependent story; record in the Requirements | Xander | Open |
 | R-5 | Accessibility deferred until too late | M | Semantic markup and screen-reader checks as each feature ships; ADA audit in It10 | Cole | Open |
 | R-6 | Team availability in exam weeks | M | Reduced-capacity planning; cross-review; backups | Team | Open |
 | R-7 | Sponsor pushes toward real bank integration | H | Point to the Charter's out-of-scope list; "records outside payment" wording | Xander | Open |
 | R-8 | Iteration Plan dates run one to two weeks past the Charter dates for M3 to M8, and delivery is Dec 7 against the Charter's Dec 2 | H | Confirm the real deadline with the instructor; update the Charter or compress It8 to It10 | Xander | Open |
-| R-9 | It9 holds admin, activity, and a UI polish pass in Thanksgiving week, right before feature freeze | H | Start admin schema work in It8 if capacity allows; cut notifications and COULD items first; agree the freeze scope on Nov 20 | Team | Open |
+| R-9 | It9 holds admin, activity, and a UI polish pass in Thanksgiving week, right before feature freeze | M | Activity and the admin screens landed Dec 2. Notifications stayed cut. | Team | Closed Dec 2 |
 | R-10 | Screen builds depend on Figma, and Xander carries Figma, tests, and documentation together | M | Keep the prototype scoped to the unbuilt screens; if Figma slips, Cole builds from wireframes and the style page | Xander | Open |
 | R-11 | It10 holds every audit, the load check, the User Guide, and packaging in one week | M | Verify security and accessibility incrementally; draft the User Guide and Test Documentation from It3 on | Team | Open |
-| R-12 | LLM tool and API key are not final until the It6 start | M | Decide OI-03 by Nov 2; manual entry as full fallback; prepared JSON for demo receipts | Cole | Open |
-| R-13 | MUST requirements not yet placed in any iteration (edit/delete expense, standalone split creation, saved group ratio) | M | Place them at the next close-out (see backlog items 8 and 17) | Xander | Open |
+| R-12 | LLM tool and API key are not final until the It6 start | M | Temporary reader uses `claude-haiku-5-5`, effort medium, thinking disabled. Production reader is still open. | Cole | Partly closed |
+| R-13 | MUST requirements not yet placed in any iteration (edit/delete expense, standalone split creation, saved group ratio) | M | Edit and delete are in the repo. Standalone split creation and a saved group ratio stay open (backlog 17). | Xander | Partly closed |
 | R-14 | One owner per component, so an absence stalls it | M | Mandatory cross-review keeps a second person familiar with each component | Team | Open |
-| R-15 | Security defects found in the repo audit: `GET /users` is public and lists every email; the server enforces only an 8-character password while the browser also asks for a capital letter and a symbol | H | Remove or protect the route and add a test that anonymous calls are rejected; add the server-side password rule and test; do both in It5 or It6 | Lukas | Open |
+| R-15 | `GET /users` listed every email with no login, and the server password rule was thought to be length only | H | `GET /users` removed Dec 2. The server already requires 8 characters, a capital, and a symbol. | Lukas | Closed Dec 2 |
 | R-16 | Event data model differs from the agreed design (events carry their own paid and category fields) | M | Write the migration for an optional `event_id` on expenses before event expenses are built (Architecture ADR-05) | Mick / Lukas | Open |
 
 ## 10.2 Issue log
@@ -421,9 +422,9 @@ Likelihood and impact: L (low), M (medium), H (high). R-1 to R-7 are the Charter
 |---|---|---|---|---|---|
 | I-1 | LLM vendor not yet confirmed (OI-03) | Oct 26 | Cole | Temporary reader uses Haiku 5.5 (medium effort, thinking off). The in-backend reader is still not built. | Temporary choice, Nov 24 |
 | I-2 | Tests use pytest and Vitest; the Charter and this team's earlier plan name unittest (OI-26) | Oct 29 | Xander | Record the exception in the README, Requirements, and Plan | Open |
-| I-3 | `GET /users` has no authentication (R-15) | Oct 29 | Lukas | Remove or protect, with a test | Open |
-| I-4 | Password complexity enforced only in the browser (R-15) | Oct 29 | Lukas | Add server rule and test | Open |
-| I-5 | No `GET /groups` route; the frontend keeps a browser-stored group list as a workaround | Oct | Lukas / Cole | Add route and remove the workaround | Open |
+| I-3 | `GET /users` has no authentication (R-15) | Oct 29 | Lukas | Route removed. `test_user_list_route_is_gone` expects 404. | Closed Dec 2 |
+| I-4 | Password complexity enforced only in the browser (R-15) | Oct 29 | Lukas | Server rule is in `app/schemas/auth.py` and `test_auth.py` | Closed |
+| I-5 | No `GET /groups` route; the frontend keeps a browser-stored group list as a workaround | Oct | Lukas / Cole | `GET /groups` is the source for the group list | Closed |
 | I-6 | Final decisions on OI-05, OI-07, OI-19, OI-20 are not recorded | Oct | Team | Record decisions in the Requirements | Open |
 | I-7 | Never-confirmed receipt pictures: when are they deleted? (follows OI-17 answer) | Oct 29 | Mick / Xander | Choose an expiry before It6 ends | Open |
 | I-8 | Duplicate JIRA tickets (SCRUM-45/60, SCRUM-50/59) | Oct | Xander | Merge or close | Open |

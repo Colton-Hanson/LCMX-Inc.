@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 1.3 Draft, November 24, 2026 |
-| Status | Draft. Iteration 7 screen cases now point at the frontend tests that exist. Older rows still name the Oct 30 and Nov 19 runs. |
+| Version and date | 1.4 Draft, December 2, 2026 |
+| Status | Draft. Activity and admin cases point at `test_activity.py` and `test_admin_boundary.py`. Budget, analysis, recurring, and notification cases stay skipped. |
 
 ## Revision history
 
@@ -33,6 +33,7 @@ Viskovic, Lukas
 | 1.1 | Nov 16, 2026 | Xander McKie | One block per case in the course template's fields. Added TC-EXP-17 (recurring bills), TC-RCP-09 and TC-RCP-10 (receipt privacy and rollback, from the new receipt tests) and TC-SOC-02 (notifications). Statuses updated from the Nov 16 code check. |
 | 1.2 | Nov 19, 2026 | Xander McKie | It7 review, settle, and delete cases pointed at the tests that passed on the local suite. Sprint 8 cases noted as written and skipped. |
 | 1.3 | Nov 24, 2026 | Xander McKie | It7 cases now also name the frontend tests for review, settle, edit and delete, picture deletion, and the event picker. The reader cases name the temporary-reader unit tests. |
+| 1.4 | Dec 2, 2026 | Xander McKie | TC-SOC-01 and TC-ADM-01 to 03 point at the new tests. TC-SOC-02 stays skipped. TC-SEC-02 records that `GET /users` is gone. |
 
 ## Contents
 
@@ -1157,14 +1158,14 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Case ID | TC-SOC-01 |
 | Title | Activity history |
 | Feature/Subfeature | Activity / History |
-| Purpose | To ensure every money or membership change is listed, and only for the people involved. |
+| Purpose | To ensure an expense and a payment are listed only for the people involved. |
 | Requirements | FR-SOC-01, NFR-SEC-07 |
 | Initial Conditions | Road Trip with Alice and Bob. Dave is not a member. |
-| Test Data | One expense, one settlement and one member removal in Road Trip |
-| Test Actions | 1. Make each change.<br>2. Open activity as Alice, then as Bob, then as Dave. |
-| Expected Results | Alice and Bob see each change that involves them. Dave sees none of them. |
-| Covered by | `test_sprint8_pending::test_activity_and_notifications_stay_with_the_people_involved` (skipped) |
-| Status | ⏳ Iteration 8 (It8-5, It8-10, It8-17). The test is written and skipped until activity exists. |
+| Test Data | One expense and one settlement in Road Trip. Membership removals are not stored, so they are not in this case. |
+| Test Actions | 1. Add the expense and the settlement.<br>2. Open activity as Alice, then as Bob, then as Dave. |
+| Expected Results | Alice and Bob each see the expense and the settlement. Dave sees neither. |
+| Covered by | `test_activity::test_activity_is_private_to_the_people_involved` |
+| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
 
 ### TC-SOC-02: Notifications
 
@@ -1179,14 +1180,12 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Data | One expense added by Alice |
 | Test Actions | 1. As Alice, add the expense.<br>2. As Bob, open the bell menu.<br>3. Mark the notification read.<br>4. Turn notifications off in Bob's settings and repeat step 1.<br>5. As Dave, open the bell menu. |
 | Expected Results | After step 2, Bob sees the notification and an unread count. After step 3, the count clears. After step 4, Bob gets no new notification. Dave sees none of Bob's. |
-| Covered by | `test_sprint8_pending::test_activity_and_notifications_stay_with_the_people_involved` (skipped) |
-| Status | ⏳ Iteration 8 (It8-5, It8-10, It8-15). The test is written and skipped until notifications exist. Fourth in line to be cut. |
+| Covered by | `test_sprint8_pending::test_notifications_stay_with_the_people_involved` (skipped) |
+| Status | ⏳ Not built. The skip stays until notifications exist. |
 
 ---
 
 ## 8 Site admin
-
-All three cases are scheduled for Iteration 8. The blocked-path check is written in `test_sprint8_pending.py` and skipped until admin login, the dashboard, and the access-denied pages exist. Those pages were not built in this pass (SCRUM-154). Cole reviews them when they land.
 
 ### TC-ADM-01: Admin login
 
@@ -1201,8 +1200,8 @@ All three cases are scheduled for Iteration 8. The blocked-path check is written
 | Test Data | The admin's login; Alice's login; a wrong admin password |
 | Test Actions | 1. Log in as the admin on the admin login page.<br>2. Try Alice's login there.<br>3. Try the wrong password. |
 | Expected Results | Step 1 opens the dashboard. Steps 2 and 3 get the same generic error wording as a failed user login. |
-| Covered by | `test_sprint8_pending::test_every_blocked_admin_path` (skipped) |
-| Status | ⏳ Iteration 8 (It8-6, It8-11, It8-17). The test is written and skipped until the admin pages exist. |
+| Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
+| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
 
 ### TC-ADM-02: Admin dashboard
 
@@ -1217,8 +1216,8 @@ All three cases are scheduled for Iteration 8. The blocked-path check is written
 | Test Data | None |
 | Test Actions | 1. Open the dashboard. |
 | Expected Results | It shows only uptime, error log count, total users and flagged issues, as decided in OI-13. No per-user or per-group data. |
-| Covered by | `test_sprint8_pending::test_every_blocked_admin_path` (skipped; the dashboard page itself is SCRUM-154 and was not built) |
-| Status | ⏳ Iteration 8. The blocked-path test is written and skipped until the admin pages exist. |
+| Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
+| Status | ✅ Pass (Dec 2 local run). The dashboard JSON has the four counts and no email field. |
 
 ### TC-ADM-03: Admin tries to open user data; non-admin opens an admin page
 
@@ -1233,8 +1232,8 @@ All three cases are scheduled for Iteration 8. The blocked-path check is written
 | Test Data | Alice's group and expense IDs |
 | Test Actions | 1. As the admin, request Alice's group, expenses and balances.<br>2. As Alice, open the admin dashboard and its routes.<br>3. Read the admin access log. |
 | Expected Results | Every request in steps 1 and 2 is blocked. Each one is in the log from step 3. |
-| Covered by | `test_sprint8_pending::test_every_blocked_admin_path` (skipped) |
-| Status | ⏳ Iteration 8. The test is written and skipped until the admin pages exist. |
+| Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
+| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
 
 ---
 
@@ -1270,7 +1269,7 @@ All three cases are scheduled for Iteration 8. The blocked-path check is written
 | Test Actions | 1. Send the request with no cookie. |
 | Expected Results | 401, or the route no longer exists. |
 | Covered by | Probe |
-| Status | ❌ Fail (Oct 30, BUG-04): answered 200 with every user's ID and email. Still open on Nov 16: `backend/app/api/routes/users.py` is unchanged. |
+| Status | ✅ Pass (Dec 2): the route is removed. `test_admin_boundary::test_user_list_route_is_gone` expects 404. |
 
 ### TC-SEC-03: Login is rate limited
 

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
+from app.api.admin_boundary import guard_admin_boundary
 from app.api.routes.receipt_management import router as receipt_management_router
 
-from app.api.routes.users import router as users_router
 from app.api.routes.health import router as health_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.profile import router as profile_router
@@ -9,6 +9,8 @@ from app.api.routes.groups import router as groups_router
 from app.api.routes.invitations import router as invitations_router
 from app.api.routes.memberships import router as memberships_router
 from app.api.routes.events import router as events_router, group_events_router
+from app.api.routes.activity import router as activity_router
+from app.api.routes.admin import router as admin_router
 from app.api.routes import expenses, receipts, receipt_items, expense_mutations, receipt_confirmation
 
 
@@ -24,7 +26,6 @@ app.include_router(receipt_items.router)
 app.include_router(expense_mutations.router)
 app.include_router(receipt_confirmation.router)
 app.include_router(health_router)
-app.include_router(users_router)
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(groups_router)
@@ -32,6 +33,10 @@ app.include_router(invitations_router)
 app.include_router(memberships_router)
 app.include_router(events_router)
 app.include_router(group_events_router)
+app.include_router(activity_router)
+app.include_router(admin_router)
+
+guard_admin_boundary(app)
 
 @app.get("/")
 def root():

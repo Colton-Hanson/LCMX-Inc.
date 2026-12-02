@@ -18,20 +18,13 @@ def authentication_required():
     )
 
 
-def get_current_user(
-    session_token: str | None = Cookie(
-        default=None,
-        alias=SESSION_COOKIE_NAME,
-    ),
-    db: Session = Depends(get_db),
-):
+def lookup_user(db: Session, session_token: str | None) -> User | None:
+    """The user behind a session cookie, or None. Callers decide whether that is a 401."""
     if not session_token:
-        authentication_required()
+        return None
 
     token_hash = hash_session_token(session_token)
-
     current_time = datetime.now(timezone.utc)
-
     session = (
         db.query(UserSession)
         .filter(
@@ -41,17 +34,19 @@ def get_current_user(
         )
         .first()
     )
-
     if not session:
-        authentication_required()
+        return None
+    return db.query(User).filter(User.id == session.user_id).first()
 
-    user = (
-        db.query(User)
-        .filter(User.id == session.user_id)
-        .first()
-    )
 
+def get_current_user(
+    session_token: str | None = Cookie(
+        default=None,
+        alias=SESSION_COOKIE_NAME,
+    ),
+    db: Session = Depends(get_db),
+):
+    user = lookup_user(db, session_token)
     if not user:
         authentication_required()
-
     return user

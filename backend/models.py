@@ -430,3 +430,22 @@ class Receipt_Item(Base):
     __table_args__ = (
         PrimaryKeyConstraint("receipt_id", "item_id"),
     )
+
+
+class SiteAdmin(Base):
+    """Commerce staff. Kept off the users table so a customer login is not an admin login."""
+
+    __tablename__ = "site_admins"
+
+    user_id = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+
+class AdminAccessLog(Base):
+    """A refused crossing of the admin boundary. ponytail: no retention job until this table is large."""
+
+    __tablename__ = "admin_access_log"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    actor_id = Column(BigInteger, ForeignKey("users.id"), nullable=False)
+    path = Column(String(255), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

@@ -102,17 +102,19 @@ def login_user(
             detail="Invalid email or password.",
         )
 
-    raw_token = generate_session_token()
+    return start_session(user, response, db)
 
+
+def start_session(user: User, response: Response, db: Session) -> dict:
+    """One cookie for both logins. Admin vs customer is a later table check, not a second cookie."""
+    raw_token = generate_session_token()
     session = UserSession(
         user_id=user.id,
         token_hash=hash_session_token(raw_token),
         expires_at=get_session_expiration(),
     )
-
     db.add(session)
     db.commit()
-
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=raw_token,
@@ -122,7 +124,6 @@ def login_user(
         max_age=get_session_max_age(),
         path="/",
     )
-
     return {
         "message": "Login successful",
         "user": {

@@ -27,11 +27,6 @@ def test_recurring_bill_is_added_once_per_month():
     pytest.fail("Recurring bills are not implemented.")
 
 
-@pytest.mark.skip(reason="FR-SOC-01, FR-SOC-02: activity and notifications are not in this build.")
-def test_activity_and_notifications_stay_with_the_people_involved():
-    pytest.fail("Activity and notifications are not implemented.")
-
-
-@pytest.mark.skip(reason="FR-ADM-01, FR-ADM-03, FR-ADM-07: admin login, dashboard and blocked paths are not in this build.")
-def test_every_blocked_admin_path():
-    pytest.fail("Admin paths are not implemented.")
+@pytest.mark.skip(reason="FR-SOC-02: notifications are not in this build. Activity itself is covered by test_activity.py.")
+def test_notifications_stay_with_the_people_involved():
+    pytest.fail("Notifications are not implemented.")

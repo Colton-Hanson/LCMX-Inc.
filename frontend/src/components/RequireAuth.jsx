@@ -30,6 +30,9 @@ export default function RequireAuth() {
       if (res.ok) {
         setProfile(res.data);
         setStatus('ready');
+      } else if (res.status === 403) {
+        // A site admin session is refused on customer routes. That refusal has its own page.
+        navigateRef.current('/admin/denied', { replace: true });
       } else if (res.status === 401) {
         toLogin('Log in to continue.');
       } else {
@@ -48,6 +51,7 @@ export default function RequireAuth() {
       if (document.visibilityState === 'hidden') return;
       getProfile().then((res) => {
         if (res.status === 401) onExpired();
+        if (res.status === 403) navigateRef.current('/admin/denied', { replace: true });
       });
     }
     document.addEventListener('visibilitychange', recheck);

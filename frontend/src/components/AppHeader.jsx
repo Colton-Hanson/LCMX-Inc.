@@ -28,6 +28,7 @@ export default function AppHeader({ user, loading = false }) {
           <NavLink className="app-nav-link" to="/home">Home</NavLink>
           <NavLink className="app-nav-link" to="/groups">Groups</NavLink>
           <NavLink className="app-nav-link" to="/balances">Balances</NavLink>
+          <NavLink className="app-nav-link" to="/activity">Activity</NavLink>
         </nav>
       )}
       {/* Add expense button: icon only on phones (the text stays for screen readers). */}
