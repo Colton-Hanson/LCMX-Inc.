@@ -11,6 +11,7 @@ from app.api.routes.memberships import require_group_membership
 from app.api.routes.receipts import ReceiptItemResponse
 from app.db.session import get_db
 from models import Item, Receipt, Receipt_Item, User
+from app.services.receipt_amounts import ReceiptAmounts, update_amounts
 
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
 CENT = Decimal("0.01")
@@ -40,7 +41,7 @@ class CorrectedItem(BaseModel):
         return value
 
 
-class CorrectedItemsRequest(BaseModel):
+class CorrectedItemsRequest(ReceiptAmounts):
     items: list[CorrectedItem] = Field(max_length=200)
 
 
@@ -75,50 +76,24 @@ def replace_receipt_items(
                 detail="Only fully read, unconfirmed receipts can be edited.",
             )
 
-        previous_items = (
-            db.query(Item)
-            .join(Receipt_Item, Receipt_Item.item_id == Item.id)
-            .filter(Receipt_Item.receipt_id == receipt_id)
-            .all()
+        previous = db.query(Item).join(Receipt_Item, Receipt_Item.item_id == Item.id).filter(
+            Receipt_Item.receipt_id == receipt_id).all()
+        old_subtotal = sum((item.line_total for item in previous), Decimal("0.00"))
+        saved_items = save_corrected_items(receipt_id, payload.items, db)
+        new_subtotal = sum((item.line_total for item in saved_items), Decimal("0.00"))
+        if new_subtotal > MAX_LINE_TOTAL:
+            raise HTTPException(status_code=422, detail="Receipt subtotal is too large.")
+        # Do not silently retain a stale OCR total after a monetary correction.
+        # A newly supplied reviewed total remains authoritative.
+        changed = old_subtotal != new_subtotal or any(
+            field in payload.model_fields_set and getattr(payload, field) != getattr(receipt, field)
+            for field in ("tax", "tip", "fees", "discount")
         )
-        previous_by_id = {item.id: item for item in previous_items}
-        requested_existing_ids = [item.id for item in payload.items if item.id is not None]
-        if len(requested_existing_ids) != len(set(requested_existing_ids)):
-            raise HTTPException(status_code=422, detail="An item ID was submitted more than once.")
-        if not set(requested_existing_ids).issubset(previous_by_id):
-            raise HTTPException(status_code=422, detail="An item does not belong to this receipt.")
-
-        # Validate every computed amount before modifying any rows.
-        totals = []
-        for item in payload.items:
-            total = item.unit_price * item.quantity
-            if total > MAX_LINE_TOTAL:
-                raise HTTPException(status_code=422, detail="An item's line total is too large.")
-            totals.append(total.quantize(CENT))
-
-        # Update existing rows and insert new rows. Position matches request order.
-        saved_items = []
-        for position, (corrected, total) in enumerate(zip(payload.items, totals)):
-            item = Item() if corrected.id is None else previous_by_id[corrected.id]
-            item.name = corrected.name
-            item.quantity = corrected.quantity
-            item.unit_price = corrected.unit_price
-            item.line_total = total
-            item.position = position
-            if corrected.id is None:
-                db.add(item)
-                db.flush()  # get the new item's primary key after all required fields are set
-                db.add(Receipt_Item(receipt_id=receipt_id, item_id=item.id))
-            saved_items.append(item)
-
-        # Remove receipt associations first; then remove orphaned item records.
-        # Pre-confirmation items belong only to this receipt.
-        for removed_id in previous_by_id.keys() - set(requested_existing_ids):
-            link = db.get(Receipt_Item, (receipt_id, removed_id))
-            if link is not None:
-                db.delete(link)
-            db.delete(previous_by_id[removed_id])
-
+        if changed and "total" not in payload.model_fields_set:
+            receipt.total = None
+        if "subtotal" not in payload.model_fields_set and (changed or receipt.subtotal is not None):
+            receipt.subtotal = new_subtotal
+        update_amounts(receipt, payload)
         db.commit()
         return CorrectedItemsResponse(
             receipt_id=receipt_id,
@@ -137,3 +112,57 @@ def replace_receipt_items(
     except Exception:
         db.rollback()
         raise
+
+
+def save_corrected_items(receipt_id, items, db):
+    """Save item corrections inside the caller’s transaction."""
+    previous_items = (
+        db.query(Item)
+        .join(Receipt_Item, Receipt_Item.item_id == Item.id)
+        .filter(Receipt_Item.receipt_id == receipt_id)
+        .all()
+    )
+    previous_by_id = {item.id: item for item in previous_items}
+    requested_existing_ids = [item.id for item in items if item.id is not None]
+    if len(requested_existing_ids) != len(set(requested_existing_ids)):
+        raise HTTPException(status_code=422, detail="An item ID was submitted more than once.")
+    if not set(requested_existing_ids).issubset(previous_by_id):
+        raise HTTPException(status_code=422, detail="An item does not belong to this receipt.")
+
+    # Validate every computed amount before modifying any rows.
+    totals = []
+    for item in items:
+        total = item.unit_price * item.quantity
+        if total > MAX_LINE_TOTAL:
+            raise HTTPException(status_code=422, detail="An item's line total is too large.")
+        totals.append(total.quantize(CENT))
+
+    # Update existing rows and insert new rows. Position matches request order.
+    saved_items = []
+    for position, (corrected, total) in enumerate(zip(items, totals)):
+        item = Item() if corrected.id is None else previous_by_id[corrected.id]
+        item.name = corrected.name
+        item.quantity = corrected.quantity
+        item.unit_price = corrected.unit_price
+        item.line_total = total
+        item.position = position
+        if corrected.id is None:
+            db.add(item)
+            db.flush()  # get the new item's primary key after all required fields are set
+            db.add(Receipt_Item(receipt_id=receipt_id, item_id=item.id))
+        saved_items.append(item)
+
+    # Remove receipt associations first; then remove orphaned item records.
+    # Pre-confirmation items belong only to this receipt.
+    removed_items = []
+    for removed_id in previous_by_id.keys() - set(requested_existing_ids):
+        link = db.get(Receipt_Item, (receipt_id, removed_id))
+        if link is not None:
+            db.delete(link)
+        removed_items.append(previous_by_id[removed_id])
+    if removed_items:
+        db.flush()
+        for item in removed_items:
+            db.delete(item)
+
+    return saved_items

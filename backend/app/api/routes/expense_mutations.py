@@ -1,3 +1,4 @@
+from app.services.activity_persistence import expense_people, record_activity
 """It7-12: edit/delete a manual expense and its financial effects together.
 
 The edit-rights requirement and event_id migration are not finalized yet. Until
@@ -5,6 +6,7 @@ then, restrict mutations to group admins and refuse changing the expense group.
 """
 
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -17,7 +19,8 @@ from app.db.session import get_db
 from app.schemas.expenses import ExpenseCreate
 from app.services.expense_persistence import update_balances
 from app.services.expense_validation import validate_expense
-from models import Expense, ExpenseSplit, Group, Receipt, Split, User
+from app.services.recurrence_rules import next_monthly_occurrence
+from models import Expense, ExpenseSplit, Group, Receipt, Receipt_Item, ItemAssignment, Split, User
 
 
 router = APIRouter(tags=["Expense Mutations"])
@@ -33,7 +36,13 @@ class ExpenseUpdateResult(BaseModel):
     description: str
     amount: Decimal
     paid_by: int
+    created_by: int | None = None
+    receipt_id: int | None = None
     event_id: int | None
+    category: str | None
+    due_date: date | None = None
+    repeats_monthly: bool = False
+    next_due_date: date | None = None
     shares: dict[int, Decimal]
     rounding_adjusted_member_ids: list[int]
 
@@ -121,7 +130,7 @@ def update_expense(
         expense = _expense_and_permission(expense_id, current_user, db)
         if payload.group_id != expense.group_id:
             raise HTTPException(status_code=422, detail="An expense cannot change groups.")
-        validated = validate_expense(payload, current_user, db)
+        validated = validate_expense(payload, current_user, db, expense.created_by)
         expense = _lock_group_and_expense(expense, db)
 
         # A receipt-confirmation workflow will own edits to receipt-derived
@@ -129,15 +138,37 @@ def update_expense(
         if db.query(Receipt.id).filter(Receipt.expense_id == expense.id).first():
             raise HTTPException(
                 status_code=409,
-                detail="This expense has a linked receipt; edit its items through receipt review.",
+                detail="This expense has a linked receipt; use PUT /receipts/{receipt_id}/confirmed to edit its items and shares.",
             )
 
+        # Existing clients omit recurrence fields: preserve the stored schedule.
+        if "repeats_monthly" in payload.model_fields_set or "due_date" in payload.model_fields_set:
+            repeats = payload.repeats_monthly if "repeats_monthly" in payload.model_fields_set else expense.repeats_monthly
+            due = payload.due_date if "due_date" in payload.model_fields_set else expense.due_date
+            if repeats and due is None:
+                raise HTTPException(status_code=422, detail="Recurring expenses require a due date.")
+            if expense.recurrence_source_id is not None and (repeats or due != expense.due_date):
+                raise HTTPException(status_code=422, detail="Cannot reschedule a generated occurrence.")
+            if expense.repeats_monthly and repeats and due != expense.due_date:
+                raise HTTPException(status_code=422, detail="Stop this recurrence before changing its schedule.")
+            if repeats and not expense.repeats_monthly:
+                expense.next_due_date = next_monthly_occurrence(due, due_day=due.day)
+            elif not repeats:
+                expense.next_due_date = None
+            expense.repeats_monthly = repeats
+            expense.due_date = due
+
+        old_people = expense_people(db, expense)
         _remove_splits_and_reverse(expense, db)
         expense.name = payload.description
         expense.amount = payload.amount
         expense.paid_by = payload.paid_by
         expense.event_id = payload.event_id
+        expense.category = payload.category
         _save_new_splits(expense, validated["shares"], db)
+        record_activity(db, event_type="expense_updated", actor_id=current_user.id, group_id=expense.group_id,
+                        involved_ids=old_people | set(validated["shares"]) | {expense.paid_by},
+                        resource_id=expense.id, title=expense.name, amount=expense.amount)
         db.commit()
         db.refresh(expense)
         return ExpenseUpdateResult(
@@ -146,7 +177,12 @@ def update_expense(
             description=expense.name,
             amount=expense.amount,
             paid_by=expense.paid_by,
+            created_by=expense.created_by,
             event_id=expense.event_id,
+            category=expense.category,
+            due_date=expense.due_date,
+            repeats_monthly=expense.repeats_monthly,
+            next_due_date=expense.next_due_date,
             shares=validated["shares"],
             rounding_adjusted_member_ids=validated["rounding_adjusted_member_ids"],
         )
@@ -166,10 +202,17 @@ def delete_expense(
         expense = _expense_and_permission(expense_id, current_user, db)
         expense = _lock_group_and_expense(expense, db)
         if db.query(Receipt.id).filter(Receipt.expense_id == expense.id).first():
-            raise HTTPException(
-                status_code=409,
-                detail="Expense has a linked receipt; detach or manage the receipt first.",
-            )
+            # Preserve extracted data for history, but remove its financial assignments.
+            linked = db.query(Receipt).filter(Receipt.expense_id == expense.id).with_for_update().all()
+            for receipt in linked:
+                item_ids = db.query(Receipt_Item.item_id).filter(Receipt_Item.receipt_id == receipt.id)
+                db.query(ItemAssignment).filter(ItemAssignment.receipt_item_id.in_(item_ids.statement)).delete(synchronize_session=False)
+                receipt.expense_id = None
+                receipt.status = "abandoned"
+            db.flush()
+        record_activity(db, event_type="expense_deleted", actor_id=current_user.id, group_id=expense.group_id,
+                        involved_ids=expense_people(db, expense), resource_id=expense.id,
+                        title=expense.name, amount=expense.amount)
         _remove_splits_and_reverse(expense, db)
         db.delete(expense)
         db.commit()

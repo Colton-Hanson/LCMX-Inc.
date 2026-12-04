@@ -164,3 +164,13 @@ def test_empty_list_removes_all_items(editing_client):
     assert response.status_code == 200
     assert response.json()["items"] == []
     editing_client.db.commit.assert_called_once()
+
+
+def test_review_can_save_receipt_amounts(editing_client):
+    ctx = editing_client
+    response = ctx.client.put('/receipts/321/items', json={
+        'items': [line('Bread', 1, '4.50')], 'subtotal':'4.50', 'tax':'0.50', 'total':'5.00',
+    })
+    assert response.status_code == 200, response.text
+    assert ctx.receipt.total == Decimal('5.00')
+    assert ctx.receipt.tax == Decimal('0.50')

@@ -1,4 +1,9 @@
-from fastapi import FastAPI
+from app.api.routes.budgets import router as budgets_router
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from app.api.rate_limit import install_rate_limit
 from app.api.admin_boundary import guard_admin_boundary
 from app.api.routes.receipt_management import router as receipt_management_router
 
@@ -10,6 +15,7 @@ from app.api.routes.invitations import router as invitations_router
 from app.api.routes.memberships import router as memberships_router
 from app.api.routes.events import router as events_router, group_events_router
 from app.api.routes.activity import router as activity_router
+from app.api.routes.analysis import router as analysis_router
 from app.api.routes.admin import router as admin_router
 from app.api.routes import expenses, receipts, receipt_items, expense_mutations, receipt_confirmation
 
@@ -18,6 +24,14 @@ app = FastAPI(
     title="Shared Expense Management API",
     version="0.1.0",
 )
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    # Never echo raw submitted values (including passwords or verification tokens).
+    errors = [{key: error[key] for key in ("loc", "msg", "type") if key in error}
+              for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 
 app.include_router(receipt_management_router)
 app.include_router(expenses.router)
@@ -34,9 +48,17 @@ app.include_router(memberships_router)
 app.include_router(events_router)
 app.include_router(group_events_router)
 app.include_router(activity_router)
+app.include_router(analysis_router)
+app.include_router(budgets_router)
 app.include_router(admin_router)
 
 guard_admin_boundary(app)
+install_rate_limit(app)
+
+
+@app.get("/api/docs", include_in_schema=False)
+def api_docs():
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=app.title + " — API docs")
 
 @app.get("/")
 def root():

@@ -31,7 +31,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, synonym
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -192,16 +192,23 @@ class Expense(Base):
     name = Column(String(100), nullable=False)
     amount = Column(Numeric(10, 2), nullable=False)
     paid_by = Column(BigInteger, ForeignKey("users.id"), nullable=False)
+    created_by = Column(BigInteger, ForeignKey("users.id", name="fk_expenses_created_by"), nullable=True)
     paid = Column(Boolean, server_default="false", nullable=False)
-    category = Column(String(20), nullable=True)
+    category = Column(String(30), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     event_id = Column(BigInteger, ForeignKey("events.id"), nullable=True)
     receipt_id = Column(BigInteger, ForeignKey("receipts.id"), nullable=True)
+    due_date = Column(Date, nullable=True)
+    repeats_monthly = Column(Boolean, nullable=False, server_default="false", default=False)
+    next_due_date = Column(Date, nullable=True)
+    recurrence_source_id = Column(BigInteger, ForeignKey("expenses.id", ondelete="SET NULL"), nullable=True)
 
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_expenses_amount_positive"),
+        UniqueConstraint("recurrence_source_id", "due_date", name="uq_expense_recurrence_due"),
+        Index("ix_expenses_next_due_date", "next_due_date"),
         CheckConstraint(
-            "category IN ('food', 'rent', 'entertainment', 'other')",
+            "length(trim(category)) > 0 AND category <> 'overall'",
             name="ck_expenses_category",
         ),
     )
@@ -210,7 +217,18 @@ class Budget(Base):
     __tablename__ = "budgets"
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    group_id = Column(BigInteger, ForeignKey("groups.id"), nullable=False)
+    group_id = Column(BigInteger, ForeignKey("groups.id"), nullable=True)
+    user_id = Column(BigInteger, ForeignKey("users.id", name="fk_budgets_user_id", ondelete="CASCADE"), nullable=True)
+    period = Column(String(7), nullable=False)
+    created_by = Column(BigInteger, ForeignKey("users.id", name="fk_budgets_created_by"), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("group_id", "period", name="uq_budgets_group_period"),
+        UniqueConstraint("user_id", "period", name="uq_budgets_user_period"),
+        CheckConstraint("(group_id IS NULL) <> (user_id IS NULL)", name="ck_budgets_owner"),
+        CheckConstraint("period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'", name="ck_budgets_period"),
+    )
 
 
 class Settlement(Base):
@@ -305,10 +323,24 @@ class ItemAndExpense(Base):
 
 
 class BudgetItem(Base):
+    """Append-only budget goal revisions, taking effect on a given calendar day."""
     __tablename__ = "budget_items"
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     budget_id = Column(BigInteger, ForeignKey("budgets.id"), nullable=False)
+    category = Column(String(30), nullable=False)
+    per_person = Column(Boolean, nullable=False, server_default="false", default=False)
+    limit_amount = Column(Numeric(10, 2), nullable=False)
+    effective_on = Column(Date, nullable=False)
+    changed_by = Column(BigInteger, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("budget_id", "category", "effective_on", name="uq_budget_item_effective"),
+        CheckConstraint("length(trim(category)) > 0", name="ck_budget_item_category"),
+        CheckConstraint("limit_amount > 0", name="ck_budget_item_positive"),
+        Index("ix_budget_item_lookup", "budget_id", "category", "effective_on"),
+    )
 
 
 class Balance(Base):
@@ -410,11 +442,13 @@ class Receipt(Base):
     store = Column(String(255), nullable=True)
     store_location = Column(String(255), nullable=True)
     receipt_date = Column(Date, nullable=True)
-    total     = Column(Numeric(10, 2), nullable=True)  # final amount for the goods, NOT what's left after payments
-    tax       = Column(Numeric(10, 2), nullable=True)
-    tip       = Column(Numeric(10, 2), nullable=True)
-    fees      = Column(Numeric(10, 2), nullable=True)
+    subtotal = Column(Numeric(10, 2), nullable=True)
+    tax = Column(Numeric(10, 2), nullable=True)
+    tip = Column(Numeric(10, 2), nullable=True)
+    fees = Column(Numeric(10, 2), nullable=True)
     discounts = Column(Numeric(10, 2), nullable=True)
+    discount = synonym("discounts")  # Existing backend/API spelling.
+    total = Column(Numeric(10, 2), nullable=True)
 
     __table_args__ = (
     CheckConstraint(
@@ -432,6 +466,7 @@ class Receipt_Item(Base):
     __tablename__ = "receipt_items"
     receipt_id = Column(BigInteger, ForeignKey("receipts.id"), nullable=False)
     item_id = Column(BigInteger, ForeignKey("items.id"), nullable=False)
+
     __table_args__ = (
         PrimaryKeyConstraint("receipt_id", "item_id"),
     )
@@ -460,7 +495,7 @@ class Admin_Access_Log(Base):
 
 
 class SiteAdmin(Base):
-    """Routes check this table. A session is a users row, so admin_users cannot be the login check yet."""
+    """Legacy admin role table retained for migration compatibility."""
 
     __tablename__ = "site_admins"
 
@@ -476,3 +511,31 @@ class AdminAccessLog(Base):
     actor_id = Column(BigInteger, ForeignKey("users.id"), nullable=False)
     path = Column(String(255), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Activity(Base):
+    """Private event history and optional in-app notification per recipient."""
+    __tablename__ = 'activity'
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    owner_id = Column(BigInteger, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    actor_id = Column(BigInteger, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    group_id = Column(BigInteger, ForeignKey('groups.id', ondelete='CASCADE'), nullable=False)
+    group_name = Column(String(100), nullable=False)
+    event_type = Column(String(40), nullable=False)
+    resource_id = Column(BigInteger, nullable=True)
+    title = Column(String(255), nullable=False)
+    amount = Column(Numeric(10, 2), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    is_notification = Column(Boolean, nullable=False, server_default='false')
+    is_read = Column(Boolean, nullable=False, server_default='false')
+    __table_args__ = (Index('ix_activity_owner_time', 'owner_id', 'created_at'),)
+
+
+class AdminSession(Base):
+    """Separate opaque sessions; never accepted by customer authentication."""
+    __tablename__ = 'admin_sessions'
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    admin_id = Column(BigInteger, ForeignKey('admin_users.id', ondelete='CASCADE'), nullable=False, index=True)
+    token_hash = Column(String(255), nullable=False, unique=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked = Column(Boolean, nullable=False, server_default='false')

@@ -18,6 +18,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.security import hash_password
+from app.services.expense_persistence import update_balances
 from app.services.split_calculator import SplitCalculationError, _money, calculate_splits 
 from models import Event, EventMember, Group, User, UserGroup, Expense, ExpenseSplit, Split
 
@@ -28,6 +29,7 @@ from models import Event, EventMember, Group, User, UserGroup, Expense, ExpenseS
 # - new_expense: Expense object that you're adding
 def new_expense_with_even_splits(db, member_ids, new_expense):
     # Add expense to database
+    new_expense.created_by = new_expense.paid_by
     db.add(new_expense)
     db.flush()
 
@@ -55,6 +57,8 @@ def new_expense_with_even_splits(db, member_ids, new_expense):
         )
         db.flush()
 
+    update_balances(new_expense.group_id, new_expense.paid_by, calculated_splits["shares"], db)
+
 # Creates adds a given expense to the database while also creating and adding necessary percentage splits and expense_splits
 # INPUT:
 # - db: your database
@@ -62,6 +66,7 @@ def new_expense_with_even_splits(db, member_ids, new_expense):
 # - new_expense: Expense object that you're adding
 def new_expense_with_percentage_splits(db, members, new_expense):
     # Add expense to database
+    new_expense.created_by = new_expense.paid_by
     db.add(new_expense)
     db.flush()
 
@@ -90,6 +95,8 @@ def new_expense_with_percentage_splits(db, members, new_expense):
         )
         db.flush()
 
+    update_balances(new_expense.group_id, new_expense.paid_by, calculated_splits["shares"], db)
+
 # Creates adds a given expense to the database while also creating and adding necessary splits and expense_splits, with manually entered amounts
 # INPUT:
 # - db: your database
@@ -97,6 +104,7 @@ def new_expense_with_percentage_splits(db, members, new_expense):
 # - new_expense: Expense object that you're adding
 def new_expense_with_custom_splits(db, members, new_expense):
     # Add expense to database
+    new_expense.created_by = new_expense.paid_by
     db.add(new_expense)
     db.flush()
 
@@ -124,6 +132,8 @@ def new_expense_with_custom_splits(db, members, new_expense):
             )
         )
         db.flush()
+
+    update_balances(new_expense.group_id, new_expense.paid_by, calculated_splits["shares"], db)
 
 load_dotenv(".env")
 
@@ -173,12 +183,14 @@ def seed_database():
         # Development-only sample accounts.
         alice = User(
             email="alice@example.com",
+            name="Alice",
             password_hash=hash_password("AlicePassword123!"),
             email_verified=True,
         )
 
         bob = User(
             email="bob@example.com",
+            name="Bob",
             password_hash=hash_password("BobPassword123!"),
             email_verified=True,
             notify_new_expense=False,
@@ -187,11 +199,13 @@ def seed_database():
 
         carol = User(
             email="carol@example.com",
+            name="Carol",
             password_hash=hash_password("CarolPassword123!"),
         )
 
         dave = User(
             email="dave@example.com",
+            name="Dave",
             password_hash=hash_password("DavePassword123!"),
         )
 

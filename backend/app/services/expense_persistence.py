@@ -1,12 +1,14 @@
+from app.services.activity_persistence import record_activity
 
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.services.recurrence_rules import next_monthly_occurrence
 from models import Balance, Expense, ExpenseSplit, Group, Split
 
 
-def save_expense(expense_data, shares: dict[int, Decimal], db: Session) -> Expense:
+def save_expense(expense_data, shares: dict[int, Decimal], db: Session, *, created_by: int | None = None) -> Expense:
     """Save an expense and its individual participant shares."""
 
     expense = Expense(
@@ -14,8 +16,15 @@ def save_expense(expense_data, shares: dict[int, Decimal], db: Session) -> Expen
         name=expense_data.description,
         amount=expense_data.amount,
         paid_by=expense_data.paid_by,
+        created_by=created_by,
         event_id=getattr(expense_data, "event_id", None),
+        category=getattr(expense_data, "category", None),
+        due_date=getattr(expense_data, "due_date", None),
+        repeats_monthly=getattr(expense_data, "repeats_monthly", False),
     )
+
+    if expense.repeats_monthly:
+        expense.next_due_date = next_monthly_occurrence(expense.due_date, due_day=expense.due_date.day)
 
     db.add(expense)
     db.flush()
@@ -90,7 +99,7 @@ def update_balances(
         )
 
 
-def create_expense_transaction(expense_data, shares, db: Session) -> Expense:
+def create_expense_transaction(expense_data, shares, db: Session, *, created_by: int | None = None) -> Expense:
     """Save the expense, splits, and balances in one transaction."""
 
     try:
@@ -100,7 +109,7 @@ def create_expense_transaction(expense_data, shares, db: Session) -> Expense:
             Group.id == expense_data.group_id
         ).with_for_update().one()
 
-        expense = save_expense(expense_data, shares, db)
+        expense = save_expense(expense_data, shares, db, created_by=created_by)
 
         update_balances(
             group_id=expense_data.group_id,
@@ -109,6 +118,9 @@ def create_expense_transaction(expense_data, shares, db: Session) -> Expense:
             db=db,
         )
 
+        record_activity(db, event_type="expense_created", actor_id=created_by or expense_data.paid_by,
+                        group_id=expense.group_id, involved_ids=set(shares) | {expense.paid_by},
+                        resource_id=expense.id, title=expense.name, amount=expense.amount)
         db.commit()
         db.refresh(expense)
         return expense

@@ -106,7 +106,7 @@ def login_user(
 
 
 def start_session(user: User, response: Response, db: Session) -> dict:
-    """One cookie for both logins. Admin vs customer is a later table check, not a second cookie."""
+    """Create a customer-only session."""
     raw_token = generate_session_token()
     session = UserSession(
         user_id=user.id,

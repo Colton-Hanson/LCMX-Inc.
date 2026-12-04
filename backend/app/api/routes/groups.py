@@ -1,3 +1,4 @@
+from app.services.activity_persistence import record_activity
 from fastapi import APIRouter, Depends, HTTPException, status
 from collections import defaultdict
 from decimal import Decimal
@@ -177,7 +178,10 @@ def create_group(
 
     db.add(membership)
 
-    # Save both records in one transaction.
+    # Save both records and membership activity in one transaction.
+    db.flush()
+    record_activity(db, event_type="member_joined", actor_id=current_user.id, group_id=new_group.id,
+                    involved_ids={current_user.id}, title="Group created")
     db.commit()
     db.refresh(new_group)
 

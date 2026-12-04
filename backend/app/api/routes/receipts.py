@@ -17,6 +17,7 @@ from app.api.dependencies import get_current_user
 from app.api.routes.memberships import require_group_membership
 from app.db.session import get_db
 from models import Item, Receipt, Receipt_Item, User
+from app.services.receipt_amounts import AMOUNT_FIELDS, ReceiptAmounts
 
 
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
@@ -41,7 +42,7 @@ class ReceiptItemResponse(BaseModel):
     position: int
 
 
-class ReceiptDetailResponse(BaseModel):
+class ReceiptDetailResponse(ReceiptAmounts):
     id: int
     group_id: int
     uploader: int
@@ -208,6 +209,7 @@ def get_receipt(
         store=receipt.store,
         store_location=receipt.store_location,
         receipt_date=receipt.receipt_date,
+        **{field: getattr(receipt, field) for field in AMOUNT_FIELDS},
         items=[
             ReceiptItemResponse(
                 id=item.id,

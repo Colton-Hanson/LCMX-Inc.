@@ -22,7 +22,7 @@ def _money(value):
     return amount
 
 
-def calculate_splits(total, member_ids, method="even", values=None):
+def calculate_splits(total, member_ids, method="even", values=None, *, preferred_member_id=None):
     """
     Calculate each member's share of an expense.
 
@@ -47,6 +47,11 @@ def calculate_splits(total, member_ids, method="even", values=None):
 
     if method not in ("even", "custom", "percentage"):
         raise SplitCalculationError("Unsupported split method.")
+
+    member_ids = list(member_ids)
+    if preferred_member_id in member_ids:
+        member_ids.remove(preferred_member_id)
+        member_ids.insert(0, preferred_member_id)
 
     shares = {}
     adjusted = []
@@ -100,7 +105,8 @@ def calculate_splits(total, member_ids, method="even", values=None):
 
         remaining_cents = int((total - allocated) * 100)
 
-        for member_id in member_ids[:remaining_cents]:
+        eligible = [member_id for member_id in member_ids if percentages[member_id] > 0]
+        for member_id in eligible[:remaining_cents]:
             shares[member_id] += Decimal("0.01")
             adjusted.append(member_id)
 

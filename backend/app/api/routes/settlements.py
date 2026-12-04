@@ -1,3 +1,4 @@
+from app.services.activity_persistence import record_activity
 """Record and list repayments against outstanding pairwise group balances."""
 
 from datetime import datetime, timezone
@@ -121,6 +122,8 @@ def record_settlement(
             settlement_time=payment.settlement_time,
             remaining_debt=remaining,
         )
+        record_activity(db, event_type="settlement_recorded", actor_id=current_user.id, group_id=group_id,
+                        involved_ids=ids, resource_id=payment.id, title="Payment", amount=payment.amount)
         db.commit()
         return result
     except Exception:

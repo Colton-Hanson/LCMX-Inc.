@@ -15,6 +15,7 @@ def validate_expense(
     expense: ExpenseCreate,
     current_user: User,
     db: Session,
+    preferred_member_id: int | None = None,
 ):
     """
     Validate an expense before saving it.
@@ -66,6 +67,7 @@ def validate_expense(
             member_ids=expense.participant_ids,
             method=expense.split_method,
             values=expense.split_values,
+            preferred_member_id=preferred_member_id if preferred_member_id is not None else current_user.id,
         )
     except SplitCalculationError as exc:
         raise HTTPException(
