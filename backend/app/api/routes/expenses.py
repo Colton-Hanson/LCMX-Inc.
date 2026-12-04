@@ -47,6 +47,7 @@ def create_expense(
         "amount": str(expense.amount),
         "paid_by": expense.paid_by,
         "event_id": getattr(expense, "event_id", None),
+        "category": getattr(expense, "category", None),
         "created_at": expense.created_at,
         "shares": {
             user_id: str(amount)
@@ -101,6 +102,7 @@ def list_group_expenses(
             "amount": str(expense.amount),
             "paid_by": expense.paid_by,
             "event_id": expense.event_id,
+            "category": getattr(expense, "category", None),
             "created_at": expense.created_at,
             "shares": shares_by_expense[expense.id],
         }

@@ -15,6 +15,7 @@ def save_expense(expense_data, shares: dict[int, Decimal], db: Session) -> Expen
         amount=expense_data.amount,
         paid_by=expense_data.paid_by,
         event_id=getattr(expense_data, "event_id", None),
+        category=getattr(expense_data, "category", None),
     )
 
     db.add(expense)

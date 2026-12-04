@@ -10,6 +10,7 @@ class ExpenseCreate(BaseModel):
     amount: Decimal = Field(gt=0)
     paid_by: int = Field(gt=0)
     event_id: int | None = Field(default=None, gt=0)
+    category: str | None = None
     participant_ids: list[int] = Field(min_length=1)
     split_method: str = "even"
     split_values: dict[int, Decimal] | None = None
@@ -32,6 +33,16 @@ class ExpenseCreate(BaseModel):
             raise ValueError("Amount cannot exceed two decimal places.")
 
         return value
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if normalized not in {"food", "rent", "entertainment", "other"}:
+            raise ValueError("Category must be food, rent, entertainment, or other.")
+        return normalized
 
     @field_validator("participant_ids")
     @classmethod

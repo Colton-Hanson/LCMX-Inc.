@@ -10,6 +10,7 @@ from app.api.routes.invitations import router as invitations_router
 from app.api.routes.memberships import router as memberships_router
 from app.api.routes.events import router as events_router, group_events_router
 from app.api.routes.activity import router as activity_router
+from app.api.routes.analysis import router as analysis_router
 from app.api.routes.admin import router as admin_router
 from app.api.routes import expenses, receipts, receipt_items, expense_mutations, receipt_confirmation
 
@@ -34,6 +35,7 @@ app.include_router(memberships_router)
 app.include_router(events_router)
 app.include_router(group_events_router)
 app.include_router(activity_router)
+app.include_router(analysis_router)
 app.include_router(admin_router)
 
 guard_admin_boundary(app)

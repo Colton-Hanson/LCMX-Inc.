@@ -34,6 +34,7 @@ class ExpenseUpdateResult(BaseModel):
     amount: Decimal
     paid_by: int
     event_id: int | None
+    category: str | None
     shares: dict[int, Decimal]
     rounding_adjusted_member_ids: list[int]
 
@@ -137,6 +138,7 @@ def update_expense(
         expense.amount = payload.amount
         expense.paid_by = payload.paid_by
         expense.event_id = payload.event_id
+        expense.category = payload.category
         _save_new_splits(expense, validated["shares"], db)
         db.commit()
         db.refresh(expense)
@@ -147,6 +149,7 @@ def update_expense(
             amount=expense.amount,
             paid_by=expense.paid_by,
             event_id=expense.event_id,
+            category=expense.category,
             shares=validated["shares"],
             rounding_adjusted_member_ids=validated["rounding_adjusted_member_ids"],
         )
