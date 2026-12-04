@@ -1,6 +1,7 @@
 """Bootstrap the first separate admin account: python -m scripts.make_site_admin email@example.com"""
 import getpass
 import sys
+from pydantic import ValidationError
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.schemas.auth import RegisterRequest
@@ -8,7 +9,12 @@ from models import Admin_Users
 
 
 def main(email: str):
-    payload = RegisterRequest(email=email, password=getpass.getpass('New admin password: '))
+    try:
+        payload = RegisterRequest(email=email, password=getpass.getpass('New admin password: '))
+    except ValidationError as exc:
+        for error in exc.errors(include_input=False, include_context=False, include_url=False):
+            print(f"{'.'.join(map(str, error['loc']))}: {error['msg']}", file=sys.stderr)
+        raise SystemExit(1) from None
     db = SessionLocal()
     try:
         if db.query(Admin_Users).filter(Admin_Users.is_active.is_(True)).first():

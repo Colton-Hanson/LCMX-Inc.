@@ -1,5 +1,7 @@
 from app.api.routes.budgets import router as budgets_router
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
+from app.api.rate_limit import install_rate_limit
 from app.api.admin_boundary import guard_admin_boundary
 from app.api.routes.receipt_management import router as receipt_management_router
 
@@ -41,6 +43,12 @@ app.include_router(budgets_router)
 app.include_router(admin_router)
 
 guard_admin_boundary(app)
+install_rate_limit(app)
+
+
+@app.get("/api/docs", include_in_schema=False)
+def api_docs():
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=app.title + " — API docs")
 
 @app.get("/")
 def root():
