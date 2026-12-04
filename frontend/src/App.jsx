@@ -14,6 +14,10 @@ import BalancesPage from './pages/BalancesPage.jsx';
 import ReceiptUploadPage from './pages/ReceiptUploadPage.jsx';
 import ReceiptStatusPage from './pages/ReceiptStatusPage.jsx';
 import ReceiptReviewPage from './pages/ReceiptReviewPage.jsx';
+import ActivityPage from './pages/ActivityPage.jsx';
+import AdminLoginPage from './pages/AdminLoginPage.jsx';
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
+import AdminDeniedPage from './pages/AdminDeniedPage.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
 
 // Preview page with sample data. Dev only, not in the production build.
@@ -26,6 +30,9 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin/denied" element={<AdminDeniedPage />} />
+      <Route path="/admin" element={<AdminDashboardPage />} />
       {/* Pages that need a login: RequireAuth checks the session and shows the top bar. */}
       <Route element={<RequireAuth />}>
         <Route path="/home" element={<HomePage />} />
@@ -38,6 +45,7 @@ export default function App() {
         <Route path="/expenses/new" element={<AddExpensePage />} />
         <Route path="/groups/:groupId/expenses/new" element={<AddExpensePage />} />
         <Route path="/balances" element={<BalancesPage />} />
+        <Route path="/activity" element={<ActivityPage />} />
         <Route path="/receipts/new" element={<ReceiptUploadPage />} />
         <Route path="/receipts/:receiptId" element={<ReceiptStatusPage />} />
         <Route path="/receipts/:receiptId/review" element={<ReceiptReviewPage />} />

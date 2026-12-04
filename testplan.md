@@ -24,7 +24,7 @@ Viskovic, Lukas
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
 | Document owner | Xander McKie |
-| Version and date | 1.2 Draft, November 24, 2026 |
+| Version and date | 1.3 Draft, December 2, 2026 |
 | Status | Draft. Updated at every iteration close-out. Final version after the full test pass on Dec 2. |
 
 ## Revision history
@@ -34,6 +34,7 @@ Viskovic, Lukas
 | 1.0 | Oct 30, 2026 | Xander McKie | First version, as one Test Documentation file (`testdocumentation`): test plan, test cases and the Oct 30 test run. |
 | 1.1 | Nov 16, 2026 | Xander McKie | Split into Test Plan, Test Specification and Test Reports to match the course templates. Schedule moved to the Iteration 8 to 10 plan (Thanksgiving week off, feature freeze Nov 20). Recurring bills and notifications added to the items tested. |
 | 1.2 | Nov 24, 2026 | Xander McKie | Reader description is the temporary Haiku stand-in. Iteration 7 screens are on local main. Link to the specification file name fixed. |
+| 1.3 | Dec 2, 2026 | Xander McKie | Activity and admin are in the schedule as a local regression. Stretch stays no-go. There is no hosted server, so the close-out is not described as a server run. |
 
 ## Contents
 
@@ -115,8 +116,8 @@ Items to be tested, as laid out in the Requirements Specification and the Projec
 | Ability to upload a receipt, have the AI read it, review and assign the items, and delete the picture while keeping the items | TC-RCP-01 to TC-RCP-10 | Upload from Iteration 8 kickoff; reading and review when built |
 | Ability to set monthly budget goals by category and see spending against them | TC-BUD-01 to TC-BUD-03 | Iteration 8 |
 | Ability to see spending analysis for a month or a date range | TC-ANL-01, TC-ANL-02 | Iteration 8 |
-| Ability to see activity history and notifications, shown only to the people involved | TC-SOC-01, TC-SOC-02 | Iteration 8 |
-| Ability for a site admin to log in on a separate page and see only site-level counts, with every attempt to open user data blocked and logged | TC-ADM-01 to TC-ADM-03 | Iteration 8 |
+| Ability to see activity history and notifications, shown only to the people involved | TC-SOC-01, TC-SOC-02 | Activity is in the Dec 2 local run. Notifications stay skipped. |
+| Ability for a site admin to log in on a separate page and see only site-level counts, with every attempt to open user data blocked and logged | TC-ADM-01 to TC-ADM-03 | Dec 2 local run |
 | Security: login on every protected route, no exposed user data, rate limits, secrets out of git, HTTPS | TC-SEC-01 to TC-SEC-05 | Oct 30 run; Iteration 10 audit |
 | Phone layout, automated accessibility scan, screen reader and keyboard use | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 run; Iteration 10 |
 | Demo database built from empty, and seeded data shown in Balances | TC-DAT-01, TC-DAT-02 | Oct 30 run |
@@ -268,8 +269,8 @@ This follows the Iteration 8 to 10 plan. Thanksgiving week (Iteration 9) has red
 | Iteration 5 (Oct 26 to 30) | First full regression, E2E walkthrough, phone width, accessibility scan, security probes | Done Oct 30 |
 | Iteration 6 (Nov 2 to 6) | Upload tests; reading tests with recorded AI replies; first 15-receipt accuracy run | Upload tests are in the repo. The temporary reader has unit tests with a fake client (32 passed on Nov 24). The 15-receipt accuracy run is not done. |
 | Iteration 7 (Nov 9 to 13) | Review math, settlement, receipt picture deletion | API tests and the frontend screens are on local main. Frontend suite: 587 passed on Nov 24. See the Test Reports for that run. |
-| Iteration 8 (Nov 16 to 20) | Monday kickoff regression on the live server, including re-tests of every repeat case (It8-16). Tests for budgets, analysis, recurring bills, activity, notifications and every blocked admin path (It8-18). Friday freeze close-out regression (It8-19). | Budgets, analysis, and activity are not built, so those cases stay skipped. |
-| Iteration 9 (Nov 23 to 27) | Thanksgiving week, reduced capacity. Admin is not built. A local unit-test run was still recorded on Nov 24. | In progress |
+| Iteration 8 (Nov 16 to 20) | Monday kickoff regression on the live server, including re-tests of every repeat case (It8-16). Tests for budgets, analysis, recurring bills, activity, notifications and every blocked admin path (It8-18). Friday freeze close-out regression (It8-19). | There is no hosted server. Budgets, analysis, recurring bills, and notifications stay skipped. |
+| Iteration 9 (Nov 23 to 27) | Admin, activity, and a local regression. Stretch is no-go. | Dec 2: activity and admin tests are in the suite. Stretch is no-go. The regression is local pytest, Vitest, and the reader suite. |
 | Iteration 10 (Nov 30 to Dec 4) | Security audit with rate limits and HTTPS (It10-1). ADA checklist and screen reader pass (It10-2). Load check (It10-3). Full test pass and final Test Report on Wednesday Dec 2 (It10-5). First-time-user check (It10-7). | Planned |
 | Monday Dec 7 | Final presentation and delivery | Planned |
 

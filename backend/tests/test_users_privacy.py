@@ -1,27 +1,18 @@
-"""Regression tests: /users must not disclose the global email directory."""
-
-from types import SimpleNamespace
+"""Verify the old public user-directory endpoint is removed."""
 
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_current_user
 from app.main import app
 
 
-def test_users_requires_login():
+def test_users_endpoint_is_removed():
     with TestClient(app) as client:
         response = client.get("/users")
-    assert response.status_code == 401
+        assert response.status_code == 404
 
 
-def test_users_only_returns_current_account():
-    fake_user = SimpleNamespace(id=73, email="current@example.test")
-    app.dependency_overrides[get_current_user] = lambda: fake_user
-    try:
-        with TestClient(app) as client:
-            response = client.get("/users")
-    finally:
-        app.dependency_overrides.pop(get_current_user, None)
-
-    assert response.status_code == 200
-    assert response.json() == [{"id": 73, "email": "current@example.test"}]
+def test_users_endpoint_is_not_in_openapi():
+    with TestClient(app) as client:
+        response = client.get("/openapi.json")
+        assert response.status_code == 200
+        assert "/users" not in response.json()["paths"]

@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor or client | Commerce Bank |
-| Version and date | 1.1 Draft, November 24, 2026 |
+| Version and date | 1.2 Draft, December 2, 2026 |
 | Approval status | Draft |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.>
@@ -24,6 +24,7 @@
 | 0.1 | Oct 29, 2026 | Xander McKie | Initial draft from the Charter, Requirements, and current repo | Pending team review |
 | 1.0 | Oct 29, 2026 | Xander McKie | First complete version for posting to the repo | Pending (Cole, Mick, Lukas) |
 | 1.1 | Nov 24, 2026 | Xander McKie | Status snapshot and the receipt, settlement, and group-list interfaces updated to match local main | Pending team review |
+| 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts are in the repo. `GET /users` removed. Settlement is no longer "to be designed". Reviews below are unsigned. | Pending Cole, Mick, Lukas |
 
 ## Contents
 
@@ -60,9 +61,9 @@ This document describes the web application, REST API, PostgreSQL database, rece
 
 | Item | Status |
 |---|---|
-| Overall maturity | As of Nov 24, 2026, local `main` includes Iterations 0 to 7: accounts, sessions, profile, groups, invitations, members, events, manual expenses with three split methods, balances, receipt upload, review and assign, edit and delete, settlements, and receipt picture deletion. Budgets, analysis, activity, and admin are not built. |
+| Overall maturity | As of Dec 2, 2026, local `main` includes Iterations 0 to 7, plus activity and the site-admin counts dashboard. Budgets, analysis, recurring bills, and notifications are not built. |
 | Views complete | Sections below were drafted Oct 29. The status snapshot and Section 12 catalog were updated Nov 24. Older diagrams may still show receipt and settlement work as proposed. |
-| Known gaps | The receipt reader is a separate process (`temporary-reader/`), not a call from FastAPI. Its key is only in that folder's git-ignored `.env`. It uses Haiku 5.5, medium effort, thinking off. Demo hosting is not final. Rate limiting is not built. `GET /users` is unauthenticated. The 7 day receipt cleanup job is not built. Budgets, analysis, and admin are not built. |
+| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts, calls `claude-haiku-5-5` with the key in that folder's git-ignored `.env`, and writes status back. Demo hosting is not final. Rate limiting is not built. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). The 7 day receipt cleanup job is not built. Budgets, analysis, and notifications are not built. Activity and the site-admin counts dashboard are in the repo. |
 | Next update | After Iteration 8 or 9 lands a budget, analysis, or admin route. |
 
 ## 1.3 System narrative
@@ -235,7 +236,9 @@ Backend components inside the FastAPI container (`backend/app`):
 | `api/dependencies` | `get_current_user` (cookie to session to user) | `sessions` | ✅ |
 | `core/security` | Argon2 hashing, session token and hash, config from env vars | none | ✅ |
 | `db/session` | Database session | none | ✅ |
-| `routes/users`, `routes/health` | `GET /users` (⚠️ unauthenticated, see Section 13), `GET /health` | | ✅ |
+| `routes/health` | `GET /health` | | ✅ |
+| `routes/activity` | `GET /activity` | Expenses and settlements the caller is part of | ✅ Dec 2 |
+| `routes/admin` | `POST /admin/login`, `GET /admin/summary`, `GET /admin/access-log` | Counts only. Customer routes are refused. | ✅ Dec 2 |
 | `receipts` | Upload endpoint, store image, run pipeline, save items, status | pipeline, expenses | 🔵 Iteration 6 |
 | `settlements`, `budgets`, `analysis`, `admin`, `activity` | Later features | expenses, balances | 🔵 |
 
@@ -558,10 +561,10 @@ All routes are JSON over HTTP(S). "Auth" means a valid session cookie (`access_t
 | API-18 | Receipt upload and status | `POST /receipts`, `GET /receipts/{id}` | Yes | ✅ Upload does not start the reader. Status stays `uploaded` until `temporary-reader/` runs. |
 | API-19 | Receipt review, confirm, delete picture | `PUT /receipts/{id}/items`, `POST /receipts/{id}/confirm`, `GET` and `DELETE /receipts/{id}/picture` | Yes | ✅ |
 | API-20 | Settle debt | `POST` and `GET /groups/{id}/settlements` | Yes | ✅ Records a payment made outside the app. No undo route. |
-| API-21 | Budgets, analysis | to be defined | Yes | 🔵 Iteration 8, not built as of Nov 24 |
-| API-22 | Admin and activity | to be defined | Admin / Yes | 🔵 Iteration 9, not built as of Nov 24 |
-| API-23 | LLM service | Outbound HTTPS from `temporary-reader/worker.py`, not from FastAPI | API key in `temporary-reader/.env` only | 🟡 Stand-in. Model `claude-haiku-5-5`, effort medium, thinking disabled. |
-| API-24 | `GET /users` | Lists every user's id and email | **None** | ⚠️ Defect, see Section 13 |
+| API-21 | Budgets, analysis | to be defined | Yes | 🔵 Not built |
+| API-22 | Admin and activity | `POST /admin/login`, `GET /admin/summary`, `GET /admin/access-log`, `GET /activity` | Admin session / customer session | ✅ Dec 2. Dashboard has no email field. |
+| API-23 | LLM service | Outbound HTTPS from `temporary-reader/worker.py`, not from FastAPI | API key in `temporary-reader/.env` only | 🟡 Stand-in. Model `claude-haiku-5-5`, effort medium, thinking disabled. The reader polls for `uploaded` receipts and writes status back. |
+| API-24 | `GET /users` | Removed | n/a | ✅ Removed Dec 2. `test_user_list_route_is_gone` expects 404. |
 
 ## 12.2 Contract details
 
@@ -587,13 +590,13 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planne
 | Threat | Asset | Mitigation | Status |
 |---|---|---|---|
 | Stolen or guessed password | Accounts | Argon2 hashing; generic login errors; minimum 8 characters | ✅ hashing and generic errors |
-| Weak passwords | Accounts | The frontend checks 8 characters, one capital letter and one symbol, but the **server enforces only the 8-character minimum** | ⚠️ gap (add server-side rule and a test) |
+| Weak passwords | Accounts | Server and browser both require 8 characters, one capital letter, and one symbol (`validate_password_strength`, `test_auth.py`) | ✅ |
 | Brute-force login or upload spam | Accounts, server | Rate limiting on auth and sensitive routes (NFR-SEC-05) | 🔵 not built |
-| Reading someone else's data | Groups, expenses, balances | Per-request membership check and signed-in user scoping | ✅ for expenses, balances, members; keep testing each new route |
-| User list exposure | Email addresses of all users | `GET /users` has no authentication and returns every id and email | ⚠️ **defect: remove the route or restrict it before the final demo** |
+| Reading someone else's data | Groups, expenses, balances, activity | Per-request membership check, activity filtered to the caller, site admin refused on customer routes | ✅ Dec 2 for activity and the admin boundary. Keep testing each new route. |
+| User list exposure | Email addresses of all users | `GET /users` removed. Nothing in the frontend called it. | ✅ Dec 2, `test_user_list_route_is_gone` |
 | SQL injection | Database | SQLAlchemy parameterised queries; schema validation | ✅ |
 | Session theft | Sessions | Random token, only its hash stored; HTTP-only cookie; revocation on logout; expiry (`SESSION_EXPIRE_HOURS`, default 168); `COOKIE_SECURE` flag for HTTPS | ✅ (set `COOKIE_SECURE=true` on the demo host) |
-| Malicious upload file | Server | Type and size checks; store outside web root; never execute | 🔵 |
+| Malicious upload file | Server | JPEG and PDF type checks; stored under `uploads/`, not executed. A maximum size is not set (OI-30). | 🟡 type check only |
 | LLM returns bad or hostile text | Balances | Strict JSON parse and validation; human review before saving | 🔵 |
 | Secrets committed | Keys | `.env` ignored by git; `.env.example` holds placeholders only | ✅ |
 | Admin snooping on users | Privacy | Admin endpoints return aggregates only (NFR-SEC-07) | 🔵 |
@@ -684,11 +687,11 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planne
 | FR-GRP-01 to 16 | `groups`, `invitations`, `memberships`, `events` routes | Logical, Data | `test_groups`, `test_invitations`, `test_memberships`, `test_events` (✅) |
 | FR-EXP-01 to 05, FR-SPL-06 to 08, 10 | `expenses` route, `split_calculator`, `expense_validation`, `expense_persistence` | Runtime Flow A | `test_split_calculator`, `test_expenses`, `test_expense_integration` (✅) |
 | FR-SPL-11, 12 | `balances` table, `GET /balances`, Balances page | Data | `test_balance_routes` (✅) |
-| FR-EXP-10 to 17 | `receipts`, receipt pipeline | Runtime Flow B | 15-receipt test set, API tests (🔵 Iteration 6) |
-| FR-EXP-20 to 33 | Review screen, confirm, picture deletion | Runtime, Data | Iteration 7 |
-| FR-SPL-13 to 17 | Settlement (to be designed) | Data | Iteration 7 |
-| FR-BUD, FR-ANL | Budgets and analysis | Logical | Iteration 8 |
-| FR-ADM, FR-SOC | Admin and activity | Security | Iteration 9 |
+| FR-EXP-10 to 17 | `receipts` routes and `temporary-reader/` | Runtime | Upload and the stand-in reader are in the repo. The 15-receipt accuracy run is not done. |
+| FR-EXP-20 to 33 | Review screen, confirm, picture deletion | Runtime, Data | Iteration 7, in the repo |
+| FR-SPL-13 to 17 | `routes/settlements.py`, Balances page | Data | Iteration 7, in the repo |
+| FR-BUD, FR-ANL | Budgets and analysis | Logical | Not built |
+| FR-ADM, FR-SOC-01 | `routes/admin.py`, `routes/activity.py` | Security | Dec 2, `test_admin_boundary.py`, `test_activity.py` |
 | NFR-SEC-01 to 08 | Section 13 | Security | Security audit checklist (Iteration 10) |
 | NFR-CMP, NFR-A11Y | Frontend | Quality | Manual checks, ADA checklist (Iteration 10) |
 | NFR-PER | API and DB | Quality | Load check (Iteration 10) |
@@ -698,12 +701,12 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planne
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
 | AR-01 | LLM output is wrong or inconsistent | High | Medium | Strict JSON check, retry, mandatory human review, 15-receipt test set | Cole |
-| AR-02 | Authorization check missed on a new route (`GET /users` already is) | Medium | High | Shared `get_current_user` dependency; a test that every route except health, register and login rejects anonymous calls | Lukas |
+| AR-02 | Authorization check missed on a new route | Medium | High | `GET /users` removed Dec 2 (`test_user_list_route_is_gone`). New customer routes use `get_current_user`. The admin boundary refuses a site admin on customer routes. | Lukas |
 | AR-03 | Rounding errors in splits | Low | High | `NUMERIC`, remainder-cent rule, split calculator tests | Lukas |
 | AR-04 | Schema changes break other modules; event model change (ADR-05) | Medium | Medium | Alembic migrations merged before endpoints; announce changes | Mick |
 | AR-05 | No final hosting decision | Medium | Medium | Decide by the end of Iteration 9; local demo is the fallback | Team |
-| AR-06 | Password rule enforced only in the browser | Medium | Low | Add the server-side rule and a test | Lukas |
-| AR-07 | Group list kept in browser storage only | Medium | Low | Add `GET /groups` and remove the workaround | Lukas / Cole |
+| AR-06 | Password rule enforced only in the browser | Low | Low | Closed. `validate_password_strength` in `app/schemas/auth.py` requires 8 characters, a capital, and a symbol. `test_auth.py` covers registration and password change. | Lukas |
+| AR-07 | Group list kept in browser storage only | Low | Low | Closed. `GET /groups` is the list. The frontend reads it. | Lukas / Cole |
 
 ---
 
@@ -728,7 +731,9 @@ The team reviews this document at the end of every sprint and whenever a major c
 |---|---|---|---|---|
 | Commerce Bank | Sponsor | | | |
 | Prof. Jawad | Instructor | | | |
-| Team member (TBD) | Architecture lead | | | |
+| Cole Hanson | Frontend | | Unsigned | Not signed on Dec 2 |
+| Mick Leinbach | Database | | Unsigned | Not signed on Dec 2 |
+| Lukas Viskovic | Backend | | Unsigned | Not signed on Dec 2 |
 
 ## 18.2 Completeness checklist
 
@@ -738,5 +743,5 @@ The team reviews this document at the end of every sprint and whenever a major c
 - [x] No real financial data
 - [x] Implemented, in-progress, and proposed elements are marked
 - [ ] Team name confirmed
-- [ ] LLM vendor (OI-03) and demo hosting decided and added
-- [ ] Team lead review of Sections 6, 11, and 12 by Lukas, Mick, and Cole
+- [ ] Demo host, HTTPS, and backup plan decided (local Postgres is the fallback)
+- [ ] Team lead review of Sections 6, 11, and 12 by Lukas, Mick, and Cole (unsigned as of Dec 2)

@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 1.3 Draft, November 24, 2026 |
+| Version and date | 1.4 Draft, December 2, 2026 |
 | Status | Draft. A new run is added at every close-out. The final report comes from the full test pass on Dec 2. |
 
 ## Revision history
@@ -33,6 +33,7 @@ Viskovic, Lukas
 | 1.1 | Nov 16, 2026 | Xander McKie | Moved into its own document in the course template's format: incidents, defects and changes. Added the Nov 16 code check of `main`. |
 | 1.2 | Nov 19, 2026 | Xander McKie | Local regression after bringing Iteration 7 onto `main`. Leftovers, stretch no-go, and the ticket comments for this week. |
 | 1.3 | Nov 24, 2026 | Xander McKie | Added the Nov 24 local run: frontend 587 passed, temporary reader 32 passed, backend 264 passed and 6 skipped. Specification link fixed to `testspec.md`. |
+| 1.4 | Dec 2, 2026 | Xander McKie | Local regression after activity and the admin screens. Stretch stays no-go. `GET /users` (BUG-04) is closed. No server run. |
 
 ## Contents
 
@@ -261,22 +262,47 @@ SCRUM-155: Tests are in the tree and skipped. Budgets, analysis, recurring bills
 
 SCRUM-156: Local regression after the merge. Stretch is no-go this week. Test spec, test report, and user guide cover review, settle, and edit and delete. They do not describe screens we do not have.
 
+### 2.4 Run 4: Dec 2, 2026
+
+Local regression after activity and the site-admin screens. There is no deployed server URL in the README, so this is not a live server run.
+
+| Item | Detail |
+|---|---|
+| Date | Wednesday Dec 2, 2026 |
+| Run by | Xander McKie |
+| Database | Local PostgreSQL 16 from `docker compose`, database `shared_expense_dev`. Migration `a8c0e1d2f3b4` applied. |
+| Backend | `python -m pytest -q` in `backend/` |
+| Frontend | `npm test` in `frontend/` (Vitest) |
+| Reader | `pytest` in `temporary-reader/` |
+
+| Suite | Result |
+|---|---|
+| Backend | 267 passed, 5 skipped, 0 failed. The first full run failed one test because `test_alembic_heads.py` still named the previous head. That pin was updated to `a8c0e1d2f3b4` and the test passed. The other 266 had already passed. |
+| Frontend | 37 files, 587 passed, 0 failed |
+| Temporary reader | 32 passed, 0 failed. Fake client, no network. |
+
+The 5 skips are still `test_sprint8_pending.py`: going over a goal, the mid-month edit rule, analysis range and empty state, a recurring bill once a month, and notifications. Activity and the admin boundary are no longer in that file. They passed in `test_activity.py` and `test_admin_boundary.py`. `GET /users` returns 404.
+
+#### Stretch goal
+
+No-go. Budgets and analysis are still not in this build, and the plan holds stretch until those musts are done. Password reset, the formal ADA audit, and group budget goals stay stretch. Cole has not signed the activity or admin review.
+
 ---
 
 ## 3 Incidents
 
 This section defines the incidents found while testing the system. It grows as more are found. Each Incident ID is the test case it ties to plus a letter, so TC-SEC-02-A is the first incident from test case TC-SEC-02. The JIRA bug number is shown with it. BUG-09 came from a document review, not a test case, so it keeps only its bug number.
 
-| Incident ID | Bug | Title | Severity | Owner | Status (Nov 16) |
+| Incident ID | Bug | Title | Severity | Owner | Status (Dec 2) |
 |---|---|---|---|---|---|
 | [TC-DAT-01-A](#tc-dat-01-a-bug-01-two-migration-heads-after-pr-9) | BUG-01 | Two migration heads after PR #9 | Blocker | Mick | 🔁 Fixed in code |
 | [TC-EXP-13-A](#tc-exp-13-a-bug-02-expense-routes-read-a-removed-column) | BUG-02 | Expense routes read a removed column | Blocker | Mick, Lukas | 🔁 Fixed in code |
 | [TC-DAT-02-A](#tc-dat-02-a-bug-03-seed-leaves-balances-empty) | BUG-03 | Seed leaves Balances empty | Major | Mick | ❌ Open |
-| [TC-SEC-02-A](#tc-sec-02-a-bug-04-get-users-open-to-anyone) | BUG-04 | `GET /users` open to anyone | Major (security) | Lukas | ❌ Open |
+| [TC-SEC-02-A](#tc-sec-02-a-bug-04-get-users-open-to-anyone) | BUG-04 | `GET /users` open to anyone | Major (security) | Lukas | ✅ Closed Dec 2. The route is gone. `test_user_list_route_is_gone` expects 404. |
 | [TC-GRP-10-A](#tc-grp-10-a-bug-05-member-who-owes-money-removed-without-warning) | BUG-05 | Member who owes money removed without warning | Major | Lukas | 🔁 Fixed in code |
 | [TC-GRP-15-A](#tc-grp-15-a-bug-06-group-lists-live-only-in-the-browser) | BUG-06 | Group lists live only in the browser | Major | Lukas, Cole | ❌ Partly fixed |
 | [TC-EXP-02-A](#tc-exp-02-a-bug-07-no-category-on-expenses) | BUG-07 | No category on expenses | Major | Mick, Lukas, Cole | ❌ Open |
-| [TC-SEC-03-A](#tc-sec-03-a-bug-08-no-rate-limit-on-login) | BUG-08 | No rate limit on login | Major | Lukas | ❌ Open |
+| [TC-SEC-03-A](#tc-sec-03-a-bug-08-no-rate-limit-on-login) | BUG-08 | No rate limit on login | Major | Lukas | ❌ Open. Rate limiting is not built. |
 | [BUG-09](#bug-09-readme-out-of-date) | BUG-09 | README out of date | Minor | Xander | ❌ Open |
 
 ### TC-DAT-01-A (BUG-01): Two migration heads after PR #9
@@ -351,10 +377,10 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major (security) |
 | Steps Required to Produce Incident | 1. With no session, send `GET /users`. |
 | Responder | Lukas Viskovic, Developer |
-| Current Status | Open. `backend/app/api/routes/users.py` is unchanged at `83aaf1f`. |
-| Cause | The route has no login check. No screen in the frontend calls it. |
-| Resolution | Planned: remove the route, or require login and return only what a screen needs. Since nothing calls it, removing it breaks nothing. |
-| Addressed Date | TBD (was planned for Iteration 6). The Iteration 10 security audit (It10-1) checks login on every route at the latest. |
+| Current Status | Closed Dec 2. The route file is gone. `GET /users` returns 404. `test_admin_boundary::test_user_list_route_is_gone`. |
+| Cause | The route had no login check. No screen in the frontend calls it. |
+| Resolution | Removed. Nothing in the frontend called it. |
+| Addressed Date | December 2, 2026 |
 | Creation Phase | Implementation |
 | Detection Phase | Testing (Oct 30 security probes) |
 | Correction Time | TBD |
@@ -469,7 +495,7 @@ Every incident so far turned out to be a real defect in the code or the document
 |---|---|---|
 | A merge broke working code | BUG-01, BUG-02 | PR #9 was merged without a full test run, and it broke `main` the same day. |
 | A placeholder was never replaced | BUG-03, BUG-05, BUG-06 | The seed skipped the save service, the balance check was a stub, and the lists lived in the browser. Each one passed its own tests. |
-| Security gap | BUG-04, BUG-08 | An open user list and no rate limit on login. |
+| Security gap | BUG-08 | No rate limit on login. `GET /users` (BUG-04) was removed on Dec 2. |
 | Requirement gap | BUG-07 | No category on expenses. |
 | Documentation | BUG-09 | The README fell behind the code. |
 
@@ -481,7 +507,7 @@ Every incident so far turned out to be a real defect in the code or the document
 | Major | 6 | 1 | 1 | 4 |
 | Minor | 1 | 0 | 0 | 1 |
 
-Three Majors (BUG-03, BUG-04 and BUG-06) were planned for Iteration 6 and are still open. Under the severity rule in the Test Plan, a Major is fixed before the iteration's review, so these are due before the Iteration 8 review on Friday Nov 20.
+Three Majors from the Oct 30 list (BUG-03 and BUG-06) are still open. BUG-04 was closed on Dec 2 by removing `GET /users`. Rate limiting (BUG-08) is still not built.
 
 ---
 
@@ -494,7 +520,7 @@ These are the changes the system needs, sent to the developer who owns each one.
 | For | Change needed | Owner | Target |
 |---|---|---|---|
 | BUG-03 | Create the seed expenses through `create_expense_transaction`, so balances are filled in | Mick | Iteration 8 review (Nov 20) |
-| BUG-04 | Remove `GET /users`, or require login and return only what a screen needs | Lukas | Iteration 8 review (Nov 20) |
+| BUG-04 | Remove `GET /users` | Lukas | Done Dec 2. `test_user_list_route_is_gone` expects 404. |
 | BUG-06 | Replace `groupCache.js`, `eventCache.js` and `splitDefault.js` with the new group, event and split-default routes | Cole | Iteration 8 review (Nov 20) |
 | BUG-07 | Category on the expense routes and on Add Expense | Mick, Lukas, Cole | Iteration 8 (It8-1, It8-7, It8-12) |
 | BUG-08 | Rate limiting on login, register and receipt upload | Lukas | Iteration 10 (It10-1) |
@@ -511,6 +537,9 @@ These are the changes the system needs, sent to the developer who owns each one.
 | Seed uses real password hashes, so demo logins work | Sprint 4 and 5, Mick | Logged in as all four seed accounts |
 | Expense save is all or nothing | Sprint 4, Lukas | `test_failed_balance_update_rolls_back_expense` |
 | Opposite debts net into one balance | Sprint 4, Lukas | `test_opposite_debts_are_netted` |
+| `GET /users` removed (BUG-04) | Dec 2 | `test_user_list_route_is_gone` |
+| Activity lists only the caller's expenses and payments | Dec 2 | `test_activity_is_private_to_the_people_involved` |
+| Admin login, four counts, and the blocked paths | Dec 2 | `test_every_blocked_admin_path` |
 
 ### 5.3 Changes waiting for a re-test
 
@@ -526,7 +555,7 @@ These are the changes the system needs, sent to the developer who owns each one.
 
 ## 6 Not yet tested
 
-The 15-receipt accuracy run, a live model call, recurring bills, budgets, analysis, activity, notifications, site admin, HTTPS, load, the manual screen reader pass and the first-time-user check. Settle up was walked in a browser on Nov 24 (section 6.1). Review, edit and delete, and picture deletion have component tests (passed Nov 24) but were not walked in a browser on that date. The 7 day receipt cleanup job is not built. Each item has a case in the [Test Specification](testspec.md) and a slot in the [Test Plan schedule](testplan.md#10-schedule).
+The 15-receipt accuracy run, a live model call, recurring bills, budgets, analysis, notifications, HTTPS, load, the manual screen reader pass and the first-time-user check. Activity and the site-admin counts were covered by the Dec 2 API tests (section 2.4). The same day, in a local browser: an empty Activity page, a customer sent to Access denied from the dashboard, a staff login showing the four counts, and that staff session sent to Access denied from Home. Settle up was walked in a browser on Nov 24 (section 6.1). The 7 day receipt cleanup job is not built. Rate limiting is not built.
 
 ### 6.1 Run on November 24, 2026
 
@@ -557,6 +586,6 @@ Testing to date used automated unit, API and component tests, an end-to-end walk
 
 On Oct 30, all 422 automated tests passed on the pre-merge code. The run found nine incidents: two Blockers, six Majors and one Minor. By the Nov 16 code check, three are fixed in code (BUG-01, BUG-02, BUG-05), one is partly fixed (BUG-06) and five are open (BUG-03, BUG-04, BUG-07, BUG-08, BUG-09).
 
-On Nov 19 the local suites passed: 264 backend tests, 6 skipped, and 358 frontend tests. The skips are the Sprint 8 cases. Stretch is no-go this week.
+On Nov 19 the local suites passed: 264 backend tests, 6 skipped, and 358 frontend tests. The skips are the Sprint 8 cases. Stretch is no-go this week. On Nov 24 the same local suites passed again (587 frontend, 32 reader, 264 backend with 6 skipped) and a Selenium walkthrough of the user guide passed 10 steps.
 
-Further testing happens as features land. The Friday Nov 20 close-out was the Nov 19 local regression. On Nov 24 the frontend, temporary-reader, and backend suites passed, and a Selenium walkthrough of the user guide passed 10 steps, as recorded in section 6.1. There is no deployed server URL in the README. The full test pass on Wednesday Dec 2 produces the final report.
+On Dec 2 the local suites passed: 267 backend tests, 5 skipped, 587 frontend tests, and 32 reader tests. The skips are budgets, the mid-month edit rule, analysis, recurring bills, and notifications. Activity, the admin boundary, and the removal of `GET /users` passed. Stretch is no-go. There is no deployed server, so this is not a server regression. Capacity hours and the Dec 2 versus Dec 7 delivery date were not changed.

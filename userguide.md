@@ -9,7 +9,7 @@
 | Document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
-| Version and date | 1.2 Draft, November 24, 2026 (Iterations 0 to 7 in the app, except budgets, analysis, and admin) |
+| Version and date | 1.3 Draft, December 2, 2026 (activity and admin screens added; budgets, analysis, and notifications not built) |
 | Status | Draft. A section is added as each feature ships; complete in Iteration 10 (Dec 4). |
 
 ## Contents
@@ -17,8 +17,9 @@
 1. [What the app does](#1-what-the-app-does)
 2. [Installation](#2-installation)
 3. [Using the app](#3-using-the-app)
-4. [Coming in later iterations](#4-coming-in-later-iterations)
-5. [Troubleshooting](#5-troubleshooting)
+4. [What is not built](#4-what-is-not-built)
+5. [API](#5-api)
+6. [Troubleshooting](#6-troubleshooting)
 
 ---
 
@@ -28,16 +29,18 @@ The Shared Expense Management Tool keeps a shared ledger for people who split co
 
 It never connects to a bank and never moves money. When someone pays you back outside the app, you record it, and the balance changes.
 
-| Available now (Nov 24) | Coming later |
+| Available now (Dec 2) | Not built |
 |---|---|
-| Create an account, log in, log out | Budgets, monthly analysis, activity history (Iteration 8, not built) |
-| Profile, email and password changes | Admin dashboard (Iteration 9, not built) |
+| Create an account, log in, log out | Budgets and monthly analysis |
+| Profile, email and password changes | Notifications |
 | Groups, invitations, members | A hosted HTTPS address you can open from any device |
 | Events for part of a group | |
 | Add an expense with an even, custom or percentage split | |
 | Edit or delete a manual expense (group admin) | |
 | Balances, and settle up (Pay or Mark received) | |
+| Activity for expenses and payments you are part of | |
 | Upload a receipt, review it, and delete its picture | |
+| Site admin login, counts dashboard, and access denied | |
 | Works on a phone and a computer | |
 
 ---
@@ -289,22 +292,71 @@ The reader's API key stays on your computer in `temporary-reader/.env`. Do not c
 
 On the group page or on Balances, a group admin can edit or delete a manual expense. Delete asks first. Deleting puts the balances back. A $40.00 expense split $20.00 and $20.00, once deleted, leaves $0.00 between those two people. Today only a group admin can edit or delete. An expense that came from a confirmed receipt cannot be edited or deleted from these screens. The server says to use receipt review, and review is already closed after you save.
 
+## 3.14 Activity
+
+**Activity** is in the top bar, next to **Balances**. It lists expenses and payments you are part of, newest first. An expense appears if you paid it or you have a share. A payment appears if you paid it or you received it. Someone who is not part of those rows does not see them.
+
+The page does not list membership removals or notifications. Those are not stored.
+
+## 3.15 Site admin
+
+Commerce staff use a separate login at `/admin/login`. A customer account and a wrong password both get the same failure message. A staff account is a normal user who also has a row in `site_admins`. The first row is added with:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m scripts.make_site_admin person@example.com
+```
+
+The person must already have an account. The script does not create the account or set the password.
+
+After login, **Dashboard** shows four counts, in this order: **Uptime**, **Error log** (refused crossings of the admin boundary), **Total users**, and **Flagged issues**. Flagged issues stays at 0 because nothing flags an issue yet. The dashboard does not show an email, a group, or an expense.
+
+A staff session cannot open a customer's groups or expenses. The page for that refusal is **Access denied**. A customer who opens the dashboard gets the same page. Granting or revoking other staff accounts is not in the app.
+
 ---
 
-# 4 Coming in later iterations
+# 4 What is not built
 
-These sections will be written in full as each feature ships. Review, settle, edit, and picture deletion are in the app (sections 3.8, 3.12, and 3.13). Budget, analysis, activity, and admin screens get their sections when those screens exist.
+| Feature | What it would do |
+|---|---|
+| Budgets | A monthly goal per category. The app would show where you stand and would never block spending. The mid-month edit rule is still open. |
+| Monthly analysis | Spending by category and store, and how your share compares to the group. A new account would see an empty state. |
+| Notifications | A bell for events that involve you. The choices on Settings are saved, but nothing sends a notice. |
+| Recurring bills | An expense added once per month on its own. |
+| Receipt cleanup | A job that deletes a picture nobody confirms after 7 days. |
+| Rate limiting | A cap on login and upload attempts. |
 
-| Feature | What you will do | Iteration |
+---
+
+# 5 API
+
+The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vite server proxies `/api` to that host, so the browser calls `/api/...` and the cookie stays on the page origin. Send the session cookie (`credentials: include`). Amounts are decimal strings.
+
+| Method and path | Who | What it returns |
 |---|---|---|
-| Budgets | Set a monthly goal per category for yourself or a group. The app shows where you stand; it never blocks spending. Going over a goal is never blocked. The mid-month edit rule is still open. | 8 (not built as of Nov 24) |
-| Monthly analysis | See spending by category and store, and how your share compares to your group's split. A new account sees an empty state. | 8 |
-| Activity history | See every expense, settlement and membership change that involves you. Someone else does not see it. | 8 |
-| Admin dashboard | For Commerce Bank staff only: site-level numbers, never any one user's data. Login, dashboard, and access denied are not built. | 9 (Nov 23 to 25) |
+| `POST /auth/register` | Anyone | Creates an account. Password needs 8 characters, a capital letter, and a symbol. |
+| `POST /auth/login` | Anyone | Sets the session cookie. A bad email or password is `Invalid email or password.` |
+| `POST /auth/logout` | Signed in | Ends the session. A site admin may call this too. |
+| `GET /profile` | Customer | The signed-in profile. A site admin is refused. |
+| `POST /groups` | Customer | Creates a group. |
+| `GET /groups` | Customer | Groups the caller belongs to. |
+| `POST /expenses` | Customer | Adds an expense and its split. |
+| `GET /groups/{id}/expenses` | Accepted member | Expenses in that group. |
+| `GET /balances` | Customer | What the caller is owed and what they owe. |
+| `POST /groups/{id}/settlements` | Accepted member | Records a payment made outside the app. |
+| `POST /receipts` | Accepted member | Stores a JPEG or PDF. Does not start the reader. |
+| `GET /activity` | Customer | Expenses and payments the caller is part of. |
+| `POST /admin/login` | Staff | Same cookie as a customer login. Failure text matches `POST /auth/login`. |
+| `GET /admin/summary` | Staff | `uptime_seconds`, `denied_attempts`, `total_users`, `flagged_issues`. No email. |
+| `GET /admin/access-log` | Staff | The last refused crossings: actor id, path, and time. |
+
+`GET /users` is gone. A call returns 404.
+
+A site admin who calls a customer route gets 403 and a row in the access log. A customer who calls `/admin` or `/admin/summary` gets the same.
 
 ---
 
-# 5 Troubleshooting
+# 6 Troubleshooting
 
 | Problem | Why it happens | What to do |
 |---|---|---|
