@@ -12,7 +12,8 @@ FIELDS = ('subtotal', 'tax', 'tip', 'fees', 'discount', 'total')
 
 def upgrade():
     for field in FIELDS:
-        op.add_column('receipts', sa.Column(field, sa.Numeric(10, 2), nullable=True))
+        # The parallel database branch may already have added shared columns.
+        op.execute(f'ALTER TABLE receipts ADD COLUMN IF NOT EXISTS {field} NUMERIC(10, 2)')
 
 
 def downgrade():

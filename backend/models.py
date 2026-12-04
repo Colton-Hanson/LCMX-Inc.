@@ -31,7 +31,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, synonym
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -446,7 +446,8 @@ class Receipt(Base):
     tax = Column(Numeric(10, 2), nullable=True)
     tip = Column(Numeric(10, 2), nullable=True)
     fees = Column(Numeric(10, 2), nullable=True)
-    discount = Column(Numeric(10, 2), nullable=True)
+    discounts = Column(Numeric(10, 2), nullable=True)
+    discount = synonym("discounts")  # Existing backend/API spelling.
     total = Column(Numeric(10, 2), nullable=True)
 
     __table_args__ = (

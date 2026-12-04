@@ -1,7 +1,7 @@
 """Reviewed receipt totals and cent-exact allocation of receipt-wide adjustments."""
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 CENT = Decimal('0.01')
 MAX_MONEY = Decimal('99999999.99')
@@ -13,7 +13,24 @@ class ReceiptAmounts(BaseModel):
     tax: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     tip: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     fees: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
-    discount: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    discount: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2,
+                                    validation_alias=AliasChoices('discount', 'discounts'))
+
+    @model_validator(mode='before')
+    @classmethod
+    def reject_conflicting_discounts(cls, value):
+        if isinstance(value, dict) and 'discount' in value and 'discounts' in value:
+            left, right = value['discount'], value['discounts']
+            if left != right and (left is None or right is None or str(left) != str(right)):
+                # Let Pydantic validate individual monetary values; reject ambiguous pairs.
+                try:
+                    equal = left is not None and right is not None and Decimal(str(left)) == Decimal(str(right))
+                except (ArithmeticError, ValueError):
+                    equal = False
+                if not equal:
+                    raise ValueError('discount and discounts must agree when both are provided.')
+        return value
+
     total: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
 
 

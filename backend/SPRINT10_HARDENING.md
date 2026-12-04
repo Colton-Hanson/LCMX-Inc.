@@ -26,3 +26,15 @@ validation errors. Use a new strong password for the demo account.
 
 HTTPS and secure cookies still require deployment configuration (`COOKIE_SECURE=true`
 for HTTPS; leave false only for local HTTP development). Do not commit `.env`.
+
+## Receipt migration reconciliation
+
+The main branch migration e4d3ab3ef590 and our b53d7e0f92a4 share four columns.
+Both upgrades now add shared columns only when absent; the merge revision
+f86a0b3c25d7 joins both heads and copies the singular discount into the plural
+`discounts` column, retaining any existing matching values. Conflicting non-null
+values cause the migration to abort instead of silently overwriting money.
+The ORM supports both spellings, and receipt API requests accept both; existing
+responses retain `discount`. `subtotal` remains available. Back up both databases
+before upgrading. Downgrade across the merge is deliberately disabled; restore
+a pre-merge backup if rollback is needed. This is a PostgreSQL migration.
