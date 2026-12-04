@@ -250,6 +250,7 @@ def test_get_receipt_uploaded_returns_empty_items_without_file_path(receipt_deta
         "id": 321, "group_id": 17, "uploader": 11, "expense_id": None,
         "status": "uploaded", "store": None, "store_location": None,
         "receipt_date": None, "items": [],
+        "subtotal": None, "tax": None, "tip": None, "fees": None, "discount": None, "total": None,
     }
     assert receipt_detail_client["seen_groups"] == [(17, 11)]
 

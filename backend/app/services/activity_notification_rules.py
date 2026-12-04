@@ -19,7 +19,7 @@ NOTIFICATION_SETTING = {
     "member_removed": "notify_removed_from_group",
 }
 
-ACTIVITY_ONLY = frozenset({"member_joined", "member_left", "receipt_picture_deleted"})
+ACTIVITY_ONLY = frozenset({"member_joined", "member_left", "receipt_picture_deleted", "member_declined"})
 KNOWN_EVENTS = frozenset(NOTIFICATION_SETTING) | ACTIVITY_ONLY
 
 

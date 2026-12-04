@@ -17,6 +17,7 @@ from models import (
     Expense,
     ExpenseSplit,
     Group,
+    Receipt,
     Split,
     User,
     UserGroup,
@@ -38,16 +39,24 @@ def create_expense(
         expense_data,
         validation["shares"],
         db,
+        created_by=current_user.id,
     )
 
     return {
         "id": expense.id,
+        "created_by": getattr(expense, "created_by", None),
+        "receipt_id": None,
+        "is_receipt_linked": False,
         "group_id": expense.group_id,
         "description": expense.name,
         "amount": str(expense.amount),
         "paid_by": expense.paid_by,
         "event_id": getattr(expense, "event_id", None),
         "category": getattr(expense, "category", None),
+        "due_date": getattr(expense, "due_date", None),
+        "repeats_monthly": getattr(expense, "repeats_monthly", False),
+        "next_due_date": getattr(expense, "next_due_date", None),
+        "recurrence_source_id": getattr(expense, "recurrence_source_id", None),
         "created_at": expense.created_at,
         "shares": {
             user_id: str(amount)
@@ -59,13 +68,41 @@ def create_expense(
     }
 
 
+def _receipt_ids(db: Session, expenses):
+    """Resolve the receipt-side link used by confirm and attach in one query."""
+    ids = {expense.id: expense.group_id for expense in expenses}
+    if not ids:
+        return {}
+    rows = db.query(Receipt.expense_id, Receipt.id, Receipt.group_id).filter(
+        Receipt.expense_id.in_(ids)
+    ).order_by(Receipt.id).all()
+    result = {}
+    for expense_id, receipt_id, group_id in rows:
+        if ids.get(expense_id) == group_id:
+            result.setdefault(expense_id, receipt_id)
+    return result
+
+
+def _expense_metadata(expense, receipt_ids, is_admin):
+    receipt_id = receipt_ids.get(expense.id)
+    # Linked expenses use the confirmed-receipt edit endpoint.
+    can_change = bool(is_admin)
+    return {
+        "created_by": expense.created_by,
+        "receipt_id": receipt_id,
+        "is_receipt_linked": receipt_id is not None,
+        "can_edit": can_change,
+        "can_delete": can_change,
+    }
+
+
 @router.get("/groups/{group_id}/expenses")
 def list_group_expenses(
     group_id: int,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_group_membership(group_id, current_user, db)
+    membership = require_group_membership(group_id, current_user, db)
 
     expenses = (
         db.query(Expense)
@@ -81,6 +118,7 @@ def list_group_expenses(
         return []
 
     expense_ids = [expense.id for expense in expenses]
+    receipt_ids = _receipt_ids(db, expenses)
 
     split_rows = (
         db.query(ExpenseSplit.expense_id, Split.user_id, Split.amount)
@@ -97,12 +135,17 @@ def list_group_expenses(
     return [
         {
             "id": expense.id,
+            **_expense_metadata(expense, receipt_ids, membership.is_admin),
             "group_id": expense.group_id,
             "description": expense.name,
             "amount": str(expense.amount),
             "paid_by": expense.paid_by,
             "event_id": expense.event_id,
             "category": getattr(expense, "category", None),
+            "due_date": getattr(expense, "due_date", None),
+            "repeats_monthly": getattr(expense, "repeats_monthly", False),
+            "next_due_date": getattr(expense, "next_due_date", None),
+            "recurrence_source_id": getattr(expense, "recurrence_source_id", None),
             "created_at": expense.created_at,
             "shares": shares_by_expense[expense.id],
         }
@@ -189,6 +232,16 @@ def get_balances(
         else {}
     )
 
+    receipt_ids = _receipt_ids(db, [expense for expense, _, _ in expense_rows])
+    admin_groups = {
+        group_id for (group_id,) in db.query(UserGroup.group_id).filter(
+            UserGroup.user_id == current_user.id,
+            UserGroup.invite_status == "accepted",
+            UserGroup.is_admin.is_(True),
+            UserGroup.group_id.in_(relevant_group_ids),
+        ).all()
+    } if relevant_group_ids else set()
+
     expenses_by_pair = defaultdict(list)
     for expense, participant_id, share in expense_rows:
         if expense.paid_by == current_user.id:
@@ -208,6 +261,7 @@ def get_balances(
 
         expenses_by_pair[(expense.group_id, other_id)].append({
             "id": expense.id,
+            **_expense_metadata(expense, receipt_ids, expense.group_id in admin_groups),
             "group_id": expense.group_id,
             "description": expense.name,
             "amount": str(expense.amount),

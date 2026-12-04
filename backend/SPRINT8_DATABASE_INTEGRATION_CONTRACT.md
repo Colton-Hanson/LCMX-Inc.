@@ -1,5 +1,7 @@
 # Sprint 8 — Backend / database integration contract (proposal)
 
+> Historical proposal — superseded by [SPRINT8_BACKEND_HANDOFF.md](SPRINT8_BACKEND_HANDOFF.md). The implementation and current tests are described there; do not use this proposal as the current API or migration specification.
+
 This is a coordination checklist, **not** a migration or a final schema specification. No database models, Alembic revisions, or endpoints are created by this patch. Mick's database design remains the source of truth; resolve the naming and ownership of tables/queries before wiring these helpers into routes.
 
 ## 1. Categories, budgets, and goals

@@ -33,6 +33,7 @@ PAYLOAD = {
 def ctx(monkeypatch):
     db = MagicMock()
     expense = Expense(group_id=17, name="Dinner", amount=Decimal("50.00"), paid_by=11)
+    expense.repeats_monthly = False
     expense.id = 321
     db.get.side_effect = lambda model, id: expense if model is Expense and id == 321 else None
     db.query.return_value.filter.return_value.first.return_value = None
@@ -139,11 +140,9 @@ def test_put_rejects_invalid_payload(ctx, change):
     ctx.db.commit.assert_not_called()
 
 
-@pytest.mark.parametrize("method", ["put", "delete"])
-def test_linked_receipt_blocks_change_until_receipt_rules_finalized(ctx, method):
+def test_linked_receipt_requires_item_edit_route(ctx):
     ctx.db.query.return_value.filter.return_value.first.return_value = (4,)
-    call = getattr(ctx.client, method)
-    resp = call("/expenses/321", json=PAYLOAD) if method == "put" else call("/expenses/321")
+    resp = ctx.client.put("/expenses/321", json=PAYLOAD)
     assert resp.status_code == 409
     ctx.removed.assert_not_called()
     ctx.db.commit.assert_not_called()

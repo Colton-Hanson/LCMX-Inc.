@@ -1,30 +1,26 @@
-"""Grant site admin to an account that already exists.
-
-Usage (from backend/): py -3.12 -m scripts.make_site_admin person@example.com
-"""
-
+"""Bootstrap the first separate admin account: python -m scripts.make_site_admin email@example.com"""
+import getpass
 import sys
-
+from app.core.security import hash_password
 from app.db.session import SessionLocal
-from models import SiteAdmin, User
+from app.schemas.auth import RegisterRequest
+from models import Admin_Users
 
 
-def grant(email: str) -> str:
+def main(email: str):
+    payload = RegisterRequest(email=email, password=getpass.getpass('New admin password: '))
     db = SessionLocal()
     try:
-        user = db.query(User).filter(User.email == email.strip().lower()).first()
-        if user is None:
-            return "No account with that email."
-        if db.query(SiteAdmin).filter(SiteAdmin.user_id == user.id).first() is None:
-            db.add(SiteAdmin(user_id=user.id))
-            db.commit()
-        return "Site admin granted."
+        if db.query(Admin_Users).filter(Admin_Users.is_active.is_(True)).first():
+            raise SystemExit('An active admin already exists; use the admin API to grant access.')
+        db.add(Admin_Users(email=str(payload.email).lower(), password_hash=hash_password(payload.password), is_active=True))
+        db.commit()
+        print('Separate admin account created.')
     finally:
         db.close()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     if len(sys.argv) != 2:
-        print("Usage: py -3.12 -m scripts.make_site_admin person@example.com")
-        sys.exit(2)
-    print(grant(sys.argv[1]))
+        raise SystemExit('Usage: python -m scripts.make_site_admin email@example.com')
+    main(sys.argv[1])

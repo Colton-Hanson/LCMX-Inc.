@@ -105,6 +105,10 @@ def delete_receipt_picture(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    return _delete_picture(receipt_id, current_user, db)
+
+
+def _delete_picture(receipt_id, current_user, db, *, automatic=False):
     """Preserve extracted items, assignments, and expenses when deleting an image.
 
     Stage the picture with a same-directory rename before updating PostgreSQL.
@@ -122,7 +126,11 @@ def delete_receipt_picture(
         # Lock the group first, consistent with expense updates.
         db.query(Group).filter(Group.id == receipt.group_id).with_for_update().one()
         receipt = db.get(Receipt, receipt_id, with_for_update=True, populate_existing=True)
-        _check_manager(receipt, current_user, db)
+        if automatic:
+            if receipt.status != "confirmed":
+                raise HTTPException(status_code=409, detail="Receipt is not confirmed.")
+        else:
+            _check_manager(receipt, current_user, db)
         if receipt.status in ("uploaded", "reading"):
             raise HTTPException(status_code=409, detail="Wait until receipt reading is complete.")
         if receipt.file_path is None:
@@ -211,3 +219,19 @@ def attach_receipt_to_expense(
     except Exception:
         db.rollback()
         raise
+
+
+def purge_confirmed_picture(receipt_id, db):
+    """After confirmation commits, remove the private file if present.
+
+    A cleanup failure must not turn a successful financial save into a failed response.
+    The existing deletion helper retains the file/link on failure where possible.
+    """
+    import logging
+    try:
+        receipt = db.get(Receipt, receipt_id)
+        if receipt is not None and receipt.file_path is not None:
+            _delete_picture(receipt_id, None, db, automatic=True)
+    except Exception:
+        db.rollback()
+        logging.getLogger(__name__).warning("Confirmed receipt %s picture cleanup failed", receipt_id, exc_info=True)

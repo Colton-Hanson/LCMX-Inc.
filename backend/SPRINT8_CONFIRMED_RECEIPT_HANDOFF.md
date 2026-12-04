@@ -1,0 +1,9 @@
+# Sprint 8: confirmed receipt editing and deletion
+
+- `GET /receipts/{receipt_id}/confirmed`: admin-only editable receipt payload, including expense description, payer, category, event, store, amounts and each item's saved shares.
+- `PUT /receipts/{receipt_id}/confirmed`: submit the edited payload from GET. Each item includes its `id` (omit for a new item), name, quantity, unit_price, and either explicit `shares` (`[{user_id, amount}]`) or `member_ids` for an even split. Omit both for an unassigned item. Omit a removed item entirely. Use decimal strings. Send corrected subtotal and final total (or null/omit total to recompute when prices/adjustments change). Do not send stale shares after changing item prices. Keep description and store separate.
+- Returns the same confirmation response as POST /confirm, preserving expense_id. The changes to items, allocations, expense and balances are atomic. Do not use PUT /receipts/{id}/items on confirmed receipts.
+- `DELETE /expenses/{expense_id}` now also works for receipt-linked expenses. The linked receipt becomes abandoned with no expense link or financial assignments; extracted items remain. The old expense's balance contribution is reversed.
+- On successful scanned receipt confirmation, the backend tries to delete the private picture using the existing safe deletion routine. If filesystem cleanup fails, the confirmed financial save remains successful and cleanup is logged. The manual-attachment workflow is unchanged.
+- Group expense/balance rows now return can_edit/can_delete for receipt-linked expenses when the viewer is a group admin. Route edit to the confirmed receipt endpoint using receipt_id. Admin-only expense mutations remain the current policy pending team agreement.
+- Existing normal expense edit endpoint continues to reject receipt-linked expenses to avoid desynchronizing receipt data.

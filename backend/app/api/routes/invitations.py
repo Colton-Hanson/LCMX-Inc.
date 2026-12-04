@@ -1,3 +1,4 @@
+from app.services.activity_persistence import record_activity
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -94,6 +95,9 @@ def invite_user(
     )
 
     db.add(membership)
+    record_activity(db, event_type="group_invited", actor_id=current_user.id, group_id=group_id,
+                    involved_ids={invited_user.id}, extra_eligible={invited_user.id},
+                    title="Group invitation")
     db.commit()
 
     return {
@@ -152,6 +156,8 @@ def accept_invitation(
     db.query(UserGroup).filter(UserGroup.group_id == group_id).update(
         {UserGroup.split_percentage: None}, synchronize_session="fetch"
     )
+    record_activity(db, event_type="member_joined", actor_id=current_user.id, group_id=group_id,
+                    extra_eligible={current_user.id}, title="Member joined")
     db.commit()
 
     return {"message": "Invitation accepted."}
@@ -175,6 +181,8 @@ def decline_invitation(
         )
 
     membership.invite_status = "declined"
+    record_activity(db, event_type="member_declined", actor_id=current_user.id, group_id=group_id,
+                    involved_ids={current_user.id}, extra_eligible={current_user.id}, title="Invitation declined")
     db.commit()
 
     return {"message": "Invitation declined."}

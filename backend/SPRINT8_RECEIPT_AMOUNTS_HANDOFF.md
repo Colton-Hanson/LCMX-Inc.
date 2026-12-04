@@ -1,0 +1,7 @@
+# Sprint 8 receipt accounting
+
+The reader can store nullable `subtotal`, `tax`, `tip`, `fees`, `discount` and `total` on the Receipt model. All six are returned by GET /receipts/{id}. The same optional fields can be sent at the top level of PUT /receipts/{id}/items or POST /receipts/{id}/confirm. Send decimal strings. Omission preserves existing values; null clears a field. Subtotal, if provided, must match the reviewed line items at confirmation. `discount` is a positive reduction. A supplied final total is authoritative (the reader may not identify each individual adjustment); without it the backend calculates subtotal + tax + tip + fees - discount. The expense only includes assigned items and their proportional share of adjustments. Returned expense shares include adjustments; ItemAssignment.share remains the original item-level amount.
+
+For a backend-calculated even item split send `{"item_id": 123, "member_ids": [11, 12]}` instead of `shares`. The creator gets priority for an extra cent if included. Existing explicit shares remain exact and must add up to the item line total; the frontend should also prioritize the creator when calculating an automatic split locally. The confirm response continues to provide the final expense_id, amount and adjusted shares.
+
+If an OCR subtotal or total is wrong, the review UI should allow the user to correct or clear it. No OCR invocation change is included in this patch.

@@ -1,3 +1,4 @@
+from app.api.routes.budgets import router as budgets_router
 from fastapi import FastAPI
 from app.api.admin_boundary import guard_admin_boundary
 from app.api.routes.receipt_management import router as receipt_management_router
@@ -36,6 +37,7 @@ app.include_router(events_router)
 app.include_router(group_events_router)
 app.include_router(activity_router)
 app.include_router(analysis_router)
+app.include_router(budgets_router)
 app.include_router(admin_router)
 
 guard_admin_boundary(app)

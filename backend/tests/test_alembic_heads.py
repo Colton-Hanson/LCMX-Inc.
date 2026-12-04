@@ -13,4 +13,4 @@ def test_alembic_has_a_single_head():
 
     heads = ScriptDirectory.from_config(config).get_heads()
     # Equality also rejects a second head. Update the id when a migration lands.
-    assert heads == ["f0d760bffe16"]
+    assert heads == ["e75f9a2b14c6"]

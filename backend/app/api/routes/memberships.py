@@ -1,3 +1,4 @@
+from app.services.activity_persistence import record_activity
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -168,6 +169,8 @@ def remove_member(
     db.query(UserGroup).filter(UserGroup.group_id == group_id).update(
         {UserGroup.split_percentage: None}, synchronize_session="fetch"
     )
+    record_activity(db, event_type="member_removed", actor_id=current_user.id, group_id=group_id,
+                    involved_ids={user_id}, title="Member removed")
     db.delete(target)
     db.commit()
 

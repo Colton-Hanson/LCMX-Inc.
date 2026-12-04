@@ -22,7 +22,11 @@ test_engine = create_engine(engine.url.set(database="shared_expense_sprint4_test
 
 
 @pytest.fixture
-def scenario():
+def scenario(tmp_path, monkeypatch):
+    from app.api.routes import receipt_management
+    monkeypatch.setattr(receipt_management, "RECEIPT_UPLOAD_DIR", tmp_path)
+    photo = tmp_path / "receipt.jpg"
+    photo.write_bytes(b"test receipt")
     connection = test_engine.connect()
     transaction = connection.begin()
     db = Session(bind=connection, join_transaction_mode="create_savepoint")
@@ -37,12 +41,12 @@ def scenario():
         db.add(group)
         db.flush()
         db.add_all([
-            UserGroup(user_id=alice.id, group_id=group.id, invite_status="accepted"),
-            UserGroup(user_id=bob.id, group_id=group.id, invite_status="accepted"),
+            UserGroup(user_id=alice.id, group_id=group.id, invite_status="accepted", is_admin=False),
+            UserGroup(user_id=bob.id, group_id=group.id, invite_status="accepted", is_admin=False),
         ])
         receipt = Receipt(
             group_id=group.id, uploader=alice.id, status="read", expense_id=None,
-            file_path="/tmp/receipt-confirm-test.jpg", file_type="jpg", size=100,
+            file_path=str(photo), file_type="jpg", size=100,
         )
         db.add(receipt)
         db.flush()
@@ -56,7 +60,7 @@ def scenario():
         db.flush()
         db.commit()  # Keep fixture rows when the endpoint deliberately rolls back.
         yield {"db": db, "alice": alice, "bob": bob, "outsider": outsider,
-               "group": group, "receipt": receipt, "pizza": pizza, "soda": soda}
+               "group": group, "receipt": receipt, "pizza": pizza, "soda": soda, "photo": photo}
     finally:
         app.dependency_overrides.clear()
         db.close()
@@ -86,7 +90,7 @@ def send(data, assignments=None, *, actor="alice", other=None):
 
 
 def test_confirmation_persists_everything_atomically(scenario):
-    response = send(scenario)
+    response = send(scenario, other={"category": "Groceries"})
     assert response.status_code == 201, response.text
     body = response.json()
     assert body["amount"] == "18.00"
@@ -97,7 +101,9 @@ def test_confirmation_persists_everything_atomically(scenario):
     receipt = db.get(Receipt, scenario["receipt"].id)
     assert receipt.status == "confirmed"
     assert receipt.expense_id == body["expense_id"]
-    assert receipt.file_path == "/tmp/receipt-confirm-test.jpg"
+    assert db.get(Expense, body["expense_id"]).category == "groceries"
+    assert receipt.file_path is None
+    assert not scenario["photo"].exists()
     assert db.query(ItemAssignment).filter_by(receipt_item_id=scenario["pizza"].id).count() == 2
     assert db.query(ExpenseSplit).filter_by(expense_id=body["expense_id"]).count() == 2
     balance = db.query(Balance).filter_by(group_id=scenario["group"].id).one()
@@ -266,3 +272,16 @@ def test_failure_rolls_back_all_records(scenario):
     assert db.query(ItemAssignment).filter_by(receipt_item_id=scenario["pizza"].id).count() == 0
     assert db.query(ExpenseSplit).count() == 0
     assert db.get(Receipt, scenario["receipt"].id).status == "read"
+
+
+def test_reviewed_receipt_total_affects_expense_and_balances(scenario):
+    response = send(scenario, other={'subtotal':'18.00','tax':'1.80','tip':'3.60','total':'23.40'})
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body['amount'] == '23.40'
+    assert body['shares'] == {str(scenario['alice'].id): '7.80', str(scenario['bob'].id): '15.60'}
+    db = scenario['db']
+    assert db.get(Receipt, scenario['receipt'].id).total == Decimal('23.40')
+    assert db.get(Expense, body['expense_id']).amount == Decimal('23.40')
+    pair = db.get(Balance, (scenario['group'].id, min(scenario['alice'].id,scenario['bob'].id), max(scenario['alice'].id,scenario['bob'].id)))
+    assert pair.debt == Decimal('15.60')

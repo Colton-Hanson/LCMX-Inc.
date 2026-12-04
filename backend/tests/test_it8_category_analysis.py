@@ -21,7 +21,11 @@ def test_expense_category_is_optional():
     assert ExpenseCreate(**make_payload()).category is None
 
 
-@pytest.mark.parametrize("invalid", ["travel", "", "ALL", "rent; DROP TABLE expenses"])
+def test_custom_category():
+    assert ExpenseCreate(**make_payload(category=" Pet Care ")).category == "pet care"
+
+
+@pytest.mark.parametrize("invalid", ["x" * 31, "", "overall", "rent; DROP TABLE expenses"])
 def test_invalid_category_rejected(invalid):
     with pytest.raises(ValidationError):
         ExpenseCreate(**make_payload(category=invalid))
