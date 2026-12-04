@@ -410,6 +410,11 @@ class Receipt(Base):
     store = Column(String(255), nullable=True)
     store_location = Column(String(255), nullable=True)
     receipt_date = Column(Date, nullable=True)
+    total     = Column(Numeric(10, 2), nullable=True)  # final amount for the goods, NOT what's left after payments
+    tax       = Column(Numeric(10, 2), nullable=True)
+    tip       = Column(Numeric(10, 2), nullable=True)
+    fees      = Column(Numeric(10, 2), nullable=True)
+    discounts = Column(Numeric(10, 2), nullable=True)
 
     __table_args__ = (
     CheckConstraint(
@@ -427,7 +432,6 @@ class Receipt_Item(Base):
     __tablename__ = "receipt_items"
     receipt_id = Column(BigInteger, ForeignKey("receipts.id"), nullable=False)
     item_id = Column(BigInteger, ForeignKey("items.id"), nullable=False)
-
     __table_args__ = (
         PrimaryKeyConstraint("receipt_id", "item_id"),
     )
