@@ -108,7 +108,7 @@ def delete_receipt_picture(
     return _delete_picture(receipt_id, current_user, db)
 
 
-def _delete_picture(receipt_id, current_user, db, *, automatic=False):
+def _delete_picture(receipt_id, current_user, db, *, automatic=False, expiry_cutoff=None):
     """Preserve extracted items, assignments, and expenses when deleting an image.
 
     Stage the picture with a same-directory rename before updating PostgreSQL.
@@ -119,6 +119,7 @@ def _delete_picture(receipt_id, current_user, db, *, automatic=False):
     staged = None
     original = None
     committed = False
+    original_status = None
     try:
         receipt = db.get(Receipt, receipt_id)
         if receipt is None:
@@ -126,17 +127,31 @@ def _delete_picture(receipt_id, current_user, db, *, automatic=False):
         # Lock the group first, consistent with expense updates.
         db.query(Group).filter(Group.id == receipt.group_id).with_for_update().one()
         receipt = db.get(Receipt, receipt_id, with_for_update=True, populate_existing=True)
-        if automatic:
+        if expiry_cutoff is not None:
+            # Recheck under the locks: a reader or confirmation may have changed it.
+            if (receipt.expense_id is not None or receipt.status not in
+                    ("uploaded", "read", "failed", "abandoned") or receipt.file_path is None):
+                db.rollback()
+                return None
+        elif automatic:
             if receipt.status != "confirmed":
                 raise HTTPException(status_code=409, detail="Receipt is not confirmed.")
         else:
             _check_manager(receipt, current_user, db)
-        if receipt.status in ("uploaded", "reading"):
+        if expiry_cutoff is None and receipt.status in ("uploaded", "reading"):
             raise HTTPException(status_code=409, detail="Wait until receipt reading is complete.")
         if receipt.file_path is None:
             raise HTTPException(status_code=409, detail="Receipt picture was already removed.")
 
         original = _safe_picture_path(receipt.file_path)
+        original_status = receipt.status
+        if expiry_cutoff is not None:
+            if original.stat().st_mtime > expiry_cutoff:
+                db.rollback()
+                return None
+            # An expired upload can no longer be processed. Keep already extracted data.
+            if receipt.status == "uploaded":
+                receipt.status = "abandoned"
         staged = original.with_name(f".{original.name}.delete-{uuid4().hex}")
         # Rename stays on the same filesystem; rollback can restore the file.
         os.replace(original, staged)
@@ -153,6 +168,7 @@ def _delete_picture(receipt_id, current_user, db, *, automatic=False):
             try:
                 restored = db.get(Receipt, receipt_id, with_for_update=True)
                 restored.file_path = str(original)
+                restored.status = original_status
                 db.commit()
             except Exception:
                 db.rollback()

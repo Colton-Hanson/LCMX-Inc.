@@ -2,7 +2,7 @@
 
 ## Status and setup
 
-Backend tasks It8-7 through It8-11 are implemented. The latest tested migration head is `e75f9a2b14c6`. From `backend/`, activate the virtual environment, install the existing requirements, configure `.env` locally, and run `alembic upgrade head`. The PostgreSQL integration tests use a separate database named `shared_expense_sprint4_test`; create and migrate it too. Run `python -m pytest -q` before merging. Do not commit `.env`, passwords, local databases, uploads, or virtual environments.
+Backend tasks It8-7 through It8-11 are implemented. The latest tested migration head is `f86a0b3c25d7`. From `backend/`, activate the virtual environment, install the existing requirements, configure `.env` locally, and run `alembic upgrade head`. The PostgreSQL integration tests use a separate database named `shared_expense_sprint4_test`; create and migrate it too. Run `python -m pytest -q` before merging. Do not commit `.env`, passwords, local databases, uploads, or virtual environments.
 
 Use the existing frontend `/api` proxy; paths below are backend paths. Send money as decimal strings, dates as `YYYY-MM-DD`, and months as `YYYY-MM`. All customer endpoints require an authenticated customer; group routes also enforce membership.
 
@@ -99,3 +99,7 @@ The old `test_sprint8_pending.py` file consisted of five unconditional skipped f
 | Private notifications | `test_it8_notifications.py::test_expense_activity_and_notifications`, `test_membership_invitation_and_removal_notifications` |
 
 The last user-run PostgreSQL suite before closeout was 337 passed, 5 skipped, 0 failed. With only these redundant placeholders removed, expect 337 passed and zero skips. The Starlette TestClient deprecation warning remains nonblocking.
+
+## Sprint 10 hardening
+
+See [SPRINT10_HARDENING.md](SPRINT10_HARDENING.md) for security, deployment, migration reconciliation and maintenance instructions. Final regression: 360 passed, 0 failed, 0 skipped.

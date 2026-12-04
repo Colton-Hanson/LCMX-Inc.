@@ -1,5 +1,7 @@
 from app.api.routes.budgets import router as budgets_router
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.openapi.docs import get_swagger_ui_html
 from app.api.rate_limit import install_rate_limit
 from app.api.admin_boundary import guard_admin_boundary
@@ -22,6 +24,14 @@ app = FastAPI(
     title="Shared Expense Management API",
     version="0.1.0",
 )
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    # Never echo raw submitted values (including passwords or verification tokens).
+    errors = [{key: error[key] for key in ("loc", "msg", "type") if key in error}
+              for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 
 app.include_router(receipt_management_router)
 app.include_router(expenses.router)

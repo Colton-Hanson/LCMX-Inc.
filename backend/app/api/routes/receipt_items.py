@@ -76,8 +76,23 @@ def replace_receipt_items(
                 detail="Only fully read, unconfirmed receipts can be edited.",
             )
 
+        previous = db.query(Item).join(Receipt_Item, Receipt_Item.item_id == Item.id).filter(
+            Receipt_Item.receipt_id == receipt_id).all()
+        old_subtotal = sum((item.line_total for item in previous), Decimal("0.00"))
         saved_items = save_corrected_items(receipt_id, payload.items, db)
-
+        new_subtotal = sum((item.line_total for item in saved_items), Decimal("0.00"))
+        if new_subtotal > MAX_LINE_TOTAL:
+            raise HTTPException(status_code=422, detail="Receipt subtotal is too large.")
+        # Do not silently retain a stale OCR total after a monetary correction.
+        # A newly supplied reviewed total remains authoritative.
+        changed = old_subtotal != new_subtotal or any(
+            field in payload.model_fields_set and getattr(payload, field) != getattr(receipt, field)
+            for field in ("tax", "tip", "fees", "discount")
+        )
+        if changed and "total" not in payload.model_fields_set:
+            receipt.total = None
+        if "subtotal" not in payload.model_fields_set and (changed or receipt.subtotal is not None):
+            receipt.subtotal = new_subtotal
         update_amounts(receipt, payload)
         db.commit()
         return CorrectedItemsResponse(
