@@ -138,7 +138,7 @@ Only needed when you want an uploaded receipt to be read. Without it, the receip
 1. Start the database and the backend first.
 2. On Windows, double-click `temporary-reader\Start_Receipt_Reader.bat`.
 3. The first time, paste the API key when it asks. It is saved in `temporary-reader\.env`. Git ignores that file. Never commit it.
-4. Leave the window open. The reader uses Haiku 5.5, medium effort, with thinking off.
+4. Leave the window open. The reader uses Claude Haiku 5.5, medium effort, with thinking off. A local Qwen model was chosen and is not connected yet.
 
 ## 2.5 Optional: sample data
 
@@ -346,6 +346,16 @@ python -m scripts.process_recurring_expenses
 
 Run it once a day. A bill is added once for a given month. Running the job again the same day does not add a second copy. A due date on the 31st lands on the last day of a shorter month.
 
+## 3.20 Accessibility notes from the Dec 6 review
+
+These are the recommended changes. They are not in the code yet.
+
+- Status messages and receipt error titles are focused by script. Their focus ring is turned off, so a keyboard user cannot see where focus landed. The ring should use the same amber outline as the rest of the app.
+- A dialog traps Tab and closes on Escape. The page underneath is still available to a screen reader. That page should be marked inert while the dialog is open, and restored when it closes.
+- On a phone, the Monthly Report subtitle is hidden and the title is forced onto one line. The subtitle should stay, and the title should be allowed to wrap so a 320px screen does not scroll sideways.
+
+A full screen reader pass has not been run.
+
 ---
 
 # 4 What is not built
@@ -362,7 +372,7 @@ Run it once a day. A bill is added once for a given month. Running the job again
 
 The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vite server proxies `/api` to that host, so the browser calls `/api/...` and the cookie stays on the page origin. Send the session cookie (`credentials: include`). Amounts are decimal strings.
 
-`POST /auth/login`, `POST /admin/login`, `POST /auth/register`, and `POST /receipts` are rate limited. Too many tries in a minute returns 429 and `Too many requests. Try again later.` The same list is published at `GET /api/docs`.
+`POST /auth/login`, `POST /admin/login`, `POST /auth/register`, and `POST /receipts` are rate limited. Too many tries in a minute returns 429 and `Too many requests. Try again later.` The count is kept in that one server process. The local run is one process, so the cap is the real cap. A second worker would keep its own count. The same list is published at `GET /api/docs`.
 
 | Method and path | Who | What it returns |
 |---|---|---|

@@ -63,7 +63,7 @@ This document describes the web application, REST API, PostgreSQL database, rece
 |---|---|
 | Overall maturity | As of Dec 2, 2026, local `main` includes Iterations 0 to 7, plus activity and the site-admin counts dashboard. Budgets, analysis, recurring bills, and notifications are not built. |
 | Views complete | Sections below were drafted Oct 29. The status snapshot and Section 12 catalog were updated Nov 24. Older diagrams may still show receipt and settlement work as proposed. |
-| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts, calls `claude-haiku-5-5` with the key in that folder's git-ignored `.env`, and writes status back. Demo hosting is not final. Rate limiting is not built. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). The 7 day receipt cleanup job is not built. Budgets, analysis, and notifications are not built. Activity and the site-admin counts dashboard are in the repo. |
+| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts, calls `claude-haiku-5-5` with the key in that folder's git-ignored `.env`, and writes status back. Demo hosting is not final. Rate limiting is per process, and the local run is one process. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). The 7 day receipt cleanup job is not built. Budgets, analysis, and notifications are not built. Activity and the site-admin counts dashboard are in the repo. |
 | Next update | After Iteration 8 or 9 lands a budget, analysis, or admin route. |
 
 ## 1.3 System narrative

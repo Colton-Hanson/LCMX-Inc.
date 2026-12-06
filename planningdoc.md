@@ -144,7 +144,7 @@ Priority: **M** = MUST, **S** = SHOULD, **C** = COULD (as in the Requirements Sp
 | 16 | Comments, reactions, advice | FR-SOC-03, FR-ANL-06 | C | It9 only if every MUST is done, else cut | Candidate |
 | 17 | Standalone split creation (UC-03) and saved group ratio | FR-SPL-01, 02, 05, 09 | M/S/C | Confirm whether It4 splits satisfy UC-03 | Open |
 | 18 | Password reset | FR-ACC-11 | S | Depends on OI-02; otherwise stretch goal | Open |
-| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Rate limiting is in the repo. The written security audit, the ADA checklist, and the load check are not done. |
+| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Rate limiting is in the repo and counts inside one server process. The Dec 6 WCAG recommendations (focus ring, dialog inert, report title wrap and subtitle) are written in the user guide and are not in the code yet. The manual screen reader pass and the load check are not done. The local Qwen reader is not connected. |
 | 20 | User Guide, Test Documentation, final documents | NFR-QUA-02 | M | It3 to It10 | User guide, test spec, and this plan updated Dec 6 for the features now in the repo. Hours, the presentation, and the live checks are still open. |
 
 ## 3.2 Work breakdown structure

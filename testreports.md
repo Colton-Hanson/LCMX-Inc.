@@ -593,6 +593,8 @@ Local suites after merging `frontend-sprint8-10` into local `main` and scoring a
 
 Stretch is not a go from this run. Comments, reactions, password reset, the live load check, and the two outside-user sessions were not run. Live server regression: not run. Load check result for Xander: blank. First-time users: blank. Rehearsal: blank. Backup video: blank.
 
+The Dec 6 review did not find a security defect in the merged code. The login limit is one process, which is already how the local server runs. The WCAG recommendations (focus ring on script-focused messages, inert page under a dialog, report subtitle kept, title allowed to wrap) are written in the user guide, section 3.20. They are not in the code yet. The manual screen reader pass was not run. The receipt reader is still Claude Haiku 5.5. The local Qwen model is not connected.
+
 ---
 
 ## 7 Summary
