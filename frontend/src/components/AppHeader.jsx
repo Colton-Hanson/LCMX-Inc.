@@ -2,12 +2,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import Icon from './Icons.jsx';
 import Logo from './Logo.jsx';
+import ProfilePhoto from './ProfilePhoto.jsx';
+import NotificationsBell from './NotificationsBell.jsx';
 import { logoutUser } from '../api/auth.js';
 import { initialsFor } from '../lib/initials.js';
-import { avatarClass } from './Avatar.jsx';
 import '../topbar.css';
 
 const APP_NAME = 'Shared Expense Management Tool';
+
+// Main links: path, full name, short phone label.
+const NAV = [
+  ['/home', 'Home', 'HM'],
+  ['/groups', 'Groups', 'GRP'],
+  ['/balances', 'Balances', 'BAL'],
+  ['/budgets', 'Budgets', 'BGT'],
+  ['/report', 'Monthly Report', 'RPT'],
+  ['/activity', 'Activity', 'ACT'],
+];
 
 // The bar across the top of every page.
 //   no props  -> logged out version: just the logo and the app name
@@ -25,10 +36,16 @@ export default function AppHeader({ user, loading = false }) {
       </Link>
       {signedIn && (
         <nav className="app-nav" aria-label="Main">
-          <NavLink className="app-nav-link" to="/home">Home</NavLink>
-          <NavLink className="app-nav-link" to="/groups">Groups</NavLink>
-          <NavLink className="app-nav-link" to="/balances">Balances</NavLink>
-          <NavLink className="app-nav-link" to="/activity">Activity</NavLink>
+          {NAV.map(([to, full, short]) => (
+            // No aria-label: the accessible name is the visible text plus the hidden full name ("HM Home" on a phone),
+            // so a voice-control user can say what they see (WCAG 2.5.3 Label in Name).
+            <NavLink key={to} className={`app-nav-link${to === '/home' ? ' nav-home' : ''}`} to={to}>
+              <span className="nav-full">{full}</span>
+              {/* On a phone Home is the pie mark, sitting in a soft box so it reads as a button. The hidden name below says "Home". */}
+              <span className="nav-short">{to === '/home' ? <Logo size={26} /> : short}</span>
+              <span className="visually-hidden nav-hidden-name"> {full}</span>
+            </NavLink>
+          ))}
         </nav>
       )}
       {/* Add expense button: icon only on phones (the text stays for screen readers). */}
@@ -38,6 +55,7 @@ export default function AppHeader({ user, loading = false }) {
           <span className="app-add-text">Add <span className="cap">expense</span></span>
         </Link>
       )}
+      {user && <NotificationsBell />}
       {user && <AccountMenu user={user} />}
     </header>
   );
@@ -95,7 +113,7 @@ function AccountMenu({ user }) {
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className={`account-avatar ${avatarClass(user.name || user.email)}`}>{initial}</span>
+        <ProfilePhoto profile={user} initial={initial} />
         <span className="visually-hidden">Account menu</span>
         <svg className="account-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
           <path d="M6 9l6 6 6-6" />

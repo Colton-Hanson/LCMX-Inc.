@@ -14,7 +14,10 @@ import BalancesPage from './pages/BalancesPage.jsx';
 import ReceiptUploadPage from './pages/ReceiptUploadPage.jsx';
 import ReceiptStatusPage from './pages/ReceiptStatusPage.jsx';
 import ReceiptReviewPage from './pages/ReceiptReviewPage.jsx';
+import ReceiptEditPage from './pages/ReceiptEditPage.jsx';
 import ActivityPage from './pages/ActivityPage.jsx';
+import ReportPage from './pages/ReportPage.jsx';
+import BudgetsPage from './pages/BudgetsPage.jsx';
 import AdminLoginPage from './pages/AdminLoginPage.jsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import AdminDeniedPage from './pages/AdminDeniedPage.jsx';
@@ -46,9 +49,12 @@ export default function App() {
         <Route path="/groups/:groupId/expenses/new" element={<AddExpensePage />} />
         <Route path="/balances" element={<BalancesPage />} />
         <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/report" element={<ReportPage />} />
+        <Route path="/budgets" element={<BudgetsPage />} />
         <Route path="/receipts/new" element={<ReceiptUploadPage />} />
         <Route path="/receipts/:receiptId" element={<ReceiptStatusPage />} />
         <Route path="/receipts/:receiptId/review" element={<ReceiptReviewPage />} />
+        <Route path="/receipts/:receiptId/edit" element={<ReceiptEditPage />} />
         {DevReceiptPreview && (
           <Route path="/dev/receipt-preview" element={<Suspense fallback={null}><DevReceiptPreview /></Suspense>} />
         )}

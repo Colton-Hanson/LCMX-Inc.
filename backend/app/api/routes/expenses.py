@@ -83,15 +83,17 @@ def _receipt_ids(db: Session, expenses):
     return result
 
 
-def _expense_metadata(expense, receipt_ids, is_admin):
+def _expense_metadata(expense, receipt_ids, is_admin, user_id=None):
     receipt_id = receipt_ids.get(expense.id)
-    # Linked expenses use the confirmed-receipt edit endpoint.
     can_change = bool(is_admin)
+    # The Dec 6 rule: the person who added an expense OR a group admin may edit it, scanned ones included
+    # (a scanned expense is edited through /receipts/{id}/confirmed). Delete stays group-admin only.
+    can_edit = can_change or (user_id is not None and expense.created_by == user_id)
     return {
         "created_by": expense.created_by,
         "receipt_id": receipt_id,
         "is_receipt_linked": receipt_id is not None,
-        "can_edit": can_change,
+        "can_edit": can_edit,
         "can_delete": can_change,
     }
 
@@ -135,7 +137,7 @@ def list_group_expenses(
     return [
         {
             "id": expense.id,
-            **_expense_metadata(expense, receipt_ids, membership.is_admin),
+            **_expense_metadata(expense, receipt_ids, membership.is_admin, current_user.id),
             "group_id": expense.group_id,
             "description": expense.name,
             "amount": str(expense.amount),
@@ -261,7 +263,7 @@ def get_balances(
 
         expenses_by_pair[(expense.group_id, other_id)].append({
             "id": expense.id,
-            **_expense_metadata(expense, receipt_ids, expense.group_id in admin_groups),
+            **_expense_metadata(expense, receipt_ids, expense.group_id in admin_groups, current_user.id),
             "group_id": expense.group_id,
             "description": expense.name,
             "amount": str(expense.amount),

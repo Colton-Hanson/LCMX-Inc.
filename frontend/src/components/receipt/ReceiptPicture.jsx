@@ -27,7 +27,8 @@ export default function ReceiptPicture({ receiptId, store, gone = false, load = 
       if (res.ok) {
         url = URL.createObjectURL(res.blob);
         setPic({ phase: res.blob.type === 'application/pdf' ? 'pdf' : 'image', url });
-      } else if (res.status === 404) {
+      } else if (res.status === 404 || res.status === 409) {
+        // The server deletes the picture right after a receipt is saved, so 404 (or 409) just means "already removed".
         setPic({ phase: 'removed', url: '' });
       } else {
         setPic({ phase: 'error', url: '' });

@@ -73,6 +73,20 @@ describe('Recent expenses card', () => {
     expect(expensesApi.getGroupExpenses).toHaveBeenCalledWith(5);
   });
 
+  it('tags a monthly bill with its next due date, and a copy the backend made', async () => {
+    expensesApi.getGroupExpenses.mockResolvedValue(
+      ok([
+        { ...expense(3, 'Rent', 1, '900.00', { 1: '450.00', 2: '450.00' }), repeats_monthly: true, next_due_date: '2026-12-31' },
+        { ...expense(2, 'Rent copy', 1, '900.00', { 1: '450.00', 2: '450.00' }), recurrence_source_id: 3 },
+        expense(1, 'Gas', 1, '12.00', { 1: '12.00' }),
+      ])
+    );
+    await openGroup();
+    expect(await card().findByText('Repeats monthly · next due Dec 31')).toBeInTheDocument();
+    expect(card().getByText('Monthly copy')).toBeInTheDocument();
+    expect(card().queryAllByText(/Repeats monthly|Monthly copy/)).toHaveLength(2); // the plain expense has no tag
+  });
+
   it('shows only the 5 newest and says how many there are', async () => {
     const many = [7, 6, 5, 4, 3, 2, 1].map((n) => expense(n, `Expense ${n}`, 1, '1.00', { 1: '1.00' }));
     expensesApi.getGroupExpenses.mockResolvedValue(ok(many));
@@ -136,8 +150,8 @@ describe('Group page and top bar links', () => {
   it('has Home, Groups and Balances links and an Add expense button in the top bar', async () => {
     await openGroup();
     const nav = within(screen.getByRole('navigation', { name: 'Main' }));
-    expect(nav.getByRole('link', { name: 'Balances' })).toHaveAttribute('href', '/balances');
-    expect(nav.getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/groups');
+    expect(nav.getByRole('link', { name: /Balances$/ })).toHaveAttribute('href', '/balances');
+    expect(nav.getByRole('link', { name: /Groups$/ })).toHaveAttribute('href', '/groups');
     const bar = within(screen.getByRole('banner'));
     expect(bar.getByRole('link', { name: 'Add expense' })).toHaveAttribute('href', '/expenses/new');
   });

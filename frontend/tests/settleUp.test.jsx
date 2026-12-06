@@ -178,7 +178,9 @@ describe('Balances: the two cards and the list', () => {
 
   it('says the app does not move money', async () => {
     await openPage();
-    expect(screen.getByText(/This app does not move money\. “Pay” records that a payment was made outside the app\./)).toBeInTheDocument();
+    expect(screen.getByText('This app does not move money.')).toBeInTheDocument();
+    expect(screen.getByText('“Pay” records a payment made outside the app.')).toBeInTheDocument();
+    expect(screen.getByText('A recorded payment can’t be undone.')).toBeInTheDocument();
   });
 
   it('works with the keyboard', async () => {
@@ -411,7 +413,7 @@ describe('Settlement history', () => {
     await openPage();
     const row = screen.getByRole('button', { name: 'Mark received from Maya' }).closest('li');
     await within(screen.getByRole('region', { name: 'Settlement history' })).findAllByRole('listitem'); // the payments have loaded
-    expect(within(row).queryByText('Received (manual)')).not.toBeInTheDocument();
+    expect(row.querySelector('.pill-manual')).toBeNull(); // the pill, not the note under the list that explains it
   });
 
   it('shows the full amount and how much has been received, from the server’s payments only', async () => {
@@ -440,7 +442,7 @@ describe('Settlement history', () => {
     proposedApi.getGroupSettlements.mockResolvedValue(ok([byMe]));
     await openOwedOnly();
     const row = (await screen.findByText('paid you')).closest('li');
-    expect(within(row).getByText('Received (manual)')).toBeInTheDocument();
+    expect(row.querySelector('.pill-manual')).not.toBeNull();
     expect(within(row).queryByText('Payment received')).not.toBeInTheDocument();
   });
 
@@ -472,7 +474,7 @@ describe('Settlement history', () => {
 
   it('has no pill when nothing was marked by you', async () => {
     await openPage();
-    expect(screen.queryByText('Received (manual)')).not.toBeInTheDocument();
+    expect(document.querySelector('.pill-manual')).toBeNull();
   });
 
   it('says there are no payments yet when the list is empty', async () => {
@@ -510,7 +512,7 @@ describe('Settle up: accessibility checks', () => {
     proposedApi.getGroupSettlements.mockResolvedValue(ok([{ id: 2, group_id: 5, paid_by: 2, recipient: 1, amount: '10.00', recorded_by: 1, settlement_time: new Date().toISOString().slice(0, 19) }]));
     const user = await openOwedOnly();
     await user.click(screen.getByRole('button', { name: 'Show both' }));
-    await screen.findByText('Received (manual)');
+    await waitFor(() => expect(document.querySelector('.pill-manual')).not.toBeNull());
     expect(await checkA11y()).toHaveNoViolations();
   });
 

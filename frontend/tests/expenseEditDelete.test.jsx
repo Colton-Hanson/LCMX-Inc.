@@ -69,9 +69,13 @@ const actionNames = () => screen.queryAllByRole('button', { name: /^(Edit|Delete
 // The payer and creator rule sits behind PAYER_AND_CREATOR_MAY_CHANGE, which is off.
 describe('Who may change an expense', () => {
   const e = { paid_by: 2, created_by: 3 };
-  it('follows the server: admin only, with the payer and creator rule switched off', () => {
+  it('falls back to admin only when the server sends no flags', () => {
     expect(PAYER_AND_CREATOR_MAY_CHANGE).toBe(false);
-    expect(CHANGE_RULE_TEXT).toBe('Only a group admin can change this expense.');
+    expect(CHANGE_RULE_TEXT).toBe('Only the person who added this expense or a group admin can change it.');
+  });
+  it('follows the server can_edit flag when it is sent', () => {
+    expect(canChangeExpense({ expense: { paid_by: 4, created_by: 4, can_edit: true }, myId: 4 })).toBe(true);
+    expect(canChangeExpense({ expense: { paid_by: 4, created_by: 4, can_edit: false }, myId: 4, isAdmin: true })).toBe(false);
   });
   it('does not let the person who paid', () => expect(canChangeExpense({ expense: e, myId: 2 })).toBe(false));
   it('does not let the person who added it', () => expect(canChangeExpense({ expense: e, myId: 3 })).toBe(false));
@@ -122,7 +126,7 @@ describe('Expense details dialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Pizza' });
     expect(within(dialog).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    expect(within(dialog).getByText('Only a group admin can change this expense.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Only the person who added this expense or a group admin can change it.')).toBeInTheDocument();
     expect(await checkA11y()).toHaveNoViolations();
   });
 
@@ -285,6 +289,9 @@ describe('Editing an expense', () => {
       amount: '30.00',
       paidBy: 1,
       eventId: null,
+      category: null,
+      dueDate: "",
+      repeatsMonthly: false,
       participantIds: [1, 2, 3],
       splitMethod: 'custom',
       splitValues: { 1: '10.00', 2: '10.00', 3: '10.00' },
@@ -456,6 +463,15 @@ describe('Balances page: expenses under each person', () => {
     expect(link).toHaveClass('exp-edit-link');
     expect(screen.queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument();
     expect(document.querySelector('.icon-btn')).toBeNull();
+  });
+
+  it('Cancel on an expense edited from Balances comes back to Balances, not the group page', async () => {
+    const user = await openBalances();
+    await user.click(screen.getByRole('button', { name: 'Edit Pizza' }));
+    await screen.findByRole('heading', { name: 'Edit expense' });
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'Who owes you', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recent expenses' })).not.toBeInTheDocument();
   });
 
   it('opens the details from an expense line, with Edit but no Delete on this page', async () => {

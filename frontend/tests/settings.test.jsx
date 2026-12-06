@@ -60,7 +60,8 @@ describe('Settings page', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('sam@umkc.edu');
     expect(screen.getByLabelText('Someone marks a payment as paid')).not.toBeChecked();
     expect(screen.getByLabelText('Someone invites me to a group')).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Upload a photo' })).toBeDisabled();
+    // Photo upload works since Dec 6 (it used to be turned off), so the button is on.
+    expect(screen.getByRole('button', { name: 'Upload a photo' })).toBeEnabled();
   });
 
   it('sends a 401 from the profile load to the login page', async () => {
@@ -423,5 +424,57 @@ describe('Settings page', () => {
     const menu = screen.getByRole('link', { name: 'Settings' });
     expect(menu).toHaveAttribute('href', '/settings');
     expect(within(document.body).getByText('sam@umkc.edu', { selector: '.account-email' })).toBeInTheDocument();
+  });
+});
+
+describe('Profile photo', () => {
+  const picture = (type = 'image/png', size = 100) => {
+    const file = new File(['x'], 'me.png', { type });
+    Object.defineProperty(file, 'size', { value: size });
+    return file;
+  };
+
+  it('uploads a picture, shows it, and offers Change and Remove', async () => {
+    api.uploadProfilePhoto.mockResolvedValue(ok({ ...profile, photo_url: 'uploads/profile_photos/1.jpg' }));
+    const user = userEvent.setup({ applyAccept: false });
+    renderSettings();
+    await user.click(await screen.findByRole('button', { name: 'Upload a photo' }));
+    await user.upload(screen.getByLabelText('Choose a profile photo'), picture());
+    expect(api.uploadProfilePhoto).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Photo updated.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument();
+    expect(document.querySelector('img.account-photo')).not.toBeNull();
+  });
+
+  it('refuses a file that is not a picture or is too big, without asking the server', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    renderSettings();
+    await screen.findByRole('button', { name: 'Upload a photo' });
+    await user.upload(screen.getByLabelText('Choose a profile photo'), picture('application/pdf'));
+    expect(await screen.findByText('Choose a JPEG, PNG or WebP picture.')).toBeInTheDocument();
+    await user.upload(screen.getByLabelText('Choose a profile photo'), picture('image/png', 3 * 1024 * 1024));
+    expect(await screen.findByText(/larger than 2 MB/)).toBeInTheDocument();
+    expect(api.uploadProfilePhoto).not.toHaveBeenCalled();
+  });
+
+  it('shows the server message when the upload is refused', async () => {
+    api.uploadProfilePhoto.mockResolvedValue({ ok: false, status: 422, data: { detail: 'Choose a JPEG, PNG or WebP picture that opens normally.' } });
+    const user = userEvent.setup({ applyAccept: false });
+    renderSettings();
+    await screen.findByRole('button', { name: 'Upload a photo' });
+    await user.upload(screen.getByLabelText('Choose a profile photo'), picture());
+    expect(await screen.findByText('Choose a JPEG, PNG or WebP picture that opens normally.')).toBeInTheDocument();
+  });
+
+  it('removes the picture', async () => {
+    api.getProfile.mockResolvedValue(ok({ ...profile, photo_url: 'uploads/profile_photos/1.jpg' }));
+    api.deleteProfilePhoto.mockResolvedValue(ok({ ...profile, photo_url: null }));
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole('button', { name: 'Remove photo' }));
+    expect(api.deleteProfilePhoto).toHaveBeenCalled();
+    expect(await screen.findByText('Photo removed.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload a photo' })).toBeInTheDocument();
   });
 });

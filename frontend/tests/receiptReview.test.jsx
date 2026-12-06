@@ -78,7 +78,8 @@ describe('Receipt math', () => {
   it('splits evenly and gives every leftover cent to the first person', () => {
     expect(splitEvenly(700, [1, 2])).toEqual({ 1: 350, 2: 350 });
     expect(splitEvenly(100, [1, 2, 3])).toEqual({ 1: 34, 2: 33, 3: 33 });
-    expect(splitEvenly(200, [1, 2, 3])).toEqual({ 1: 68, 2: 66, 3: 66 });
+    // One leftover cent each to the first people (the server's rule), not all of them to the first person.
+    expect(splitEvenly(200, [1, 2, 3])).toEqual({ 1: 67, 2: 67, 3: 66 });
     expect(splitEvenly(1, [1, 2, 3])).toEqual({ 1: 1, 2: 0, 3: 0 });
     expect(splitEvenly(500, [])).toEqual({});
   });
@@ -128,7 +129,8 @@ describe('Confirm body', () => {
 
   it('skips items with no price and items nobody is on, and drops zero shares', () => {
     const assignments = buildAssignments([{ cents: 0, in: [1] }, { cents: 500, in: [] }, { cents: 2, in: [1, 2, 3] }], [1, 2, 3]);
-    expect(assignments).toEqual([{ item_id: 3, shares: [{ user_id: 1, amount: '0.02' }] }]);
+    // 2 cents over three people: one cent each to the first two (the server's rule), nothing for the third.
+    expect(assignments).toEqual([{ item_id: 3, shares: [{ user_id: 1, amount: '0.01' }, { user_id: 2, amount: '0.01' }] }]);
   });
 });
 
@@ -150,19 +152,19 @@ describe('Check and assign: what it shows', () => {
   it('starts with everyone in on every item and shows each person’s share', async () => {
     await openReview();
     expect(within(row('Milk')).getByRole('button', { name: 'Who is in on Milk: Everyone (3)' })).toBeInTheDocument();
-    // 7.00 -> 2.34 2.33 2.33, 4.25 -> 1.43 1.41 1.41, 1.00 -> 0.34 0.33 0.33
-    expect(shareRows()).toEqual(['SSam (you)34%$4.11', 'MMaya33%$4.07', 'DDevin33%$4.07']);
+    // 7.00 -> 2.34 2.33 2.33, 4.25 -> 1.42 1.42 1.41, 1.00 -> 0.34 0.33 0.33 (a leftover cent each to the first people, Sam first)
+    expect(shareRows().map((t) => t.replace(/ \+1¢.*$/, ''))).toEqual(['SSam (you)33%$4.10', 'MMaya33%$4.08', 'DDevin33%$4.07']);
     const totals = screen.getByText('Split between people').closest('dl');
     expect(totals).toHaveTextContent('Receipt total$12.25');
-    expect(totals).toHaveTextContent('Left out (not assigned)$0.00');
+    expect(totals).not.toHaveTextContent('Left out'); // the row only appears when something is actually left out
     expect(totals).toHaveTextContent('Split between people$12.25');
   });
 
-  it('shows the mini receipt, the picture and the delete picture button', async () => {
+  it('shows the mini receipt and the picture, with no delete button', async () => {
     await openReview();
     expect(screen.getByRole('group', { name: 'Receipt: Corner Market, 10/03/26, 3 items, total 12.25' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Photo of the receipt from Corner Market/ })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Delete receipt picture' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete receipt picture' })).not.toBeInTheDocument();
   });
 
   it('shows Picture removed when the picture was deleted', async () => {
@@ -347,14 +349,17 @@ describe('Check and assign: saving and cancelling', () => {
   it('confirms the receipt with each item split in cents, then goes to the group', async () => {
     const user = await openReview();
     await user.click(screen.getByRole('button', { name: 'Save expense' }));
-    // Milk 7.00 -> 2.34 2.33 2.33, Bread 4.25 -> 1.43 1.41 1.41, Gum 1.00 -> 0.34 0.33 0.33
+    // Milk 7.00 -> 2.34 2.33 2.33, Bread 4.25 -> 1.42 1.42 1.41, Gum 1.00 -> 0.34 0.33 0.33
     const share = (user_id, amount) => ({ user_id, amount });
     expect(receiptsApi.confirmReceipt).toHaveBeenCalledWith(9, {
       paid_by: 1,
       description: 'Corner Market',
+      // The amounts on screen go with the request, so the server's total is the total shown (no tax or tip on this receipt).
+      subtotal: '12.25',
+      total: '12.25',
       assignments: [
         { item_id: 1, shares: [share(1, '2.34'), share(2, '2.33'), share(3, '2.33')] },
-        { item_id: 2, shares: [share(1, '1.43'), share(2, '1.41'), share(3, '1.41')] },
+        { item_id: 2, shares: [share(1, '1.42'), share(2, '1.42'), share(3, '1.41')] },
         { item_id: 3, shares: [share(1, '0.34'), share(2, '0.33'), share(3, '0.33')] },
       ],
     });
@@ -383,6 +388,8 @@ describe('Check and assign: saving and cancelling', () => {
     expect(receiptsApi.confirmReceipt).toHaveBeenCalledWith(9, {
       paid_by: 2,
       description: 'Groceries run',
+      subtotal: '12.25',
+      total: '12.25',
       assignments: [
         { item_id: 1, shares: [{ user_id: 1, amount: '3.50' }, { user_id: 2, amount: '3.50' }] },
         { item_id: 2, shares: [{ user_id: 1, amount: '2.13' }, { user_id: 2, amount: '2.12' }] },

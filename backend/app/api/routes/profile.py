@@ -1,11 +1,19 @@
+import os
+from io import BytesIO
+from pathlib import Path
+
 import jwt
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from fastapi import (
     APIRouter,
     Depends,
+    File,
     HTTPException,
+    UploadFile,
     status,
 )
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.db.session import get_db
@@ -166,4 +174,66 @@ def confirm_email_change(
     return {
         "message": "Email address verified and updated."
     }
+
+
+# ---- Profile photo (Dec 6; see frontend/CHANGES_DEC6.md) ----------------------------------------------------------
+# The profile already had a photo_url column and PATCH accepted a path inside uploads/, but there was no way to
+# upload a picture. These three routes add it. The file is checked with Pillow, cropped to a square, made 256 px wide
+# and saved again as a JPEG (so nothing from the original file, including hidden metadata, is kept).
+PROFILE_PHOTO_DIR = Path(os.getenv("PROFILE_PHOTO_DIR", str(Path(__file__).resolve().parents[3] / "uploads" / "profile_photos")))
+MAX_PHOTO_BYTES = int(os.getenv("MAX_PROFILE_PHOTO_MB", "2")) * 1024 * 1024
+MAX_PHOTO_PIXELS = 25_000_000
+PHOTO_SIZE = 256
+
+
+def _photo_path(user_id: int) -> Path:
+    return PROFILE_PHOTO_DIR / f"{int(user_id)}.jpg"
+
+
+@router.post("/photo", response_model=ProfileResponse)
+def upload_profile_photo(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    data = file.file.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail=f"The photo is larger than {MAX_PHOTO_BYTES // (1024 * 1024)} MB.")
+    if not data:
+        raise HTTPException(status_code=422, detail="The uploaded file is empty.")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if image.format not in {"JPEG", "PNG", "WEBP"} or image.width * image.height > MAX_PHOTO_PIXELS:
+                raise ValueError("unsupported image")
+            image.load()
+            picture = ImageOps.exif_transpose(image).convert("RGB")
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(status_code=422, detail="Choose a JPEG, PNG or WebP picture that opens normally.")
+    picture = ImageOps.fit(picture, (PHOTO_SIZE, PHOTO_SIZE), method=Image.Resampling.LANCZOS)
+    PROFILE_PHOTO_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    picture.save(_photo_path(current_user.id), format="JPEG", quality=85)
+    current_user.photo_url = f"uploads/profile_photos/{current_user.id}.jpg"
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.get("/photo")
+def get_profile_photo(current_user: User = Depends(get_current_user)):
+    path = _photo_path(current_user.id)
+    if not current_user.photo_url or not path.is_file():
+        raise HTTPException(status_code=404, detail="No profile photo.")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=0, must-revalidate"})
+
+
+@router.delete("/photo", response_model=ProfileResponse)
+def delete_profile_photo(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _photo_path(current_user.id).unlink(missing_ok=True)
+    current_user.photo_url = None
+    db.commit()
+    db.refresh(current_user)
+    return current_user
 

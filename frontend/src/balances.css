@@ -7,12 +7,12 @@
 }
 
 /* The two totals side by side, stacked on phones */
-.bal-totals { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: stretch; } /* both boxes the same height */
+.bal-totals { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; } /* both boxes the same height */
 .bal-totals .bal-tab { display: flex; flex-direction: column; }
 .bal-totals .bal-tab-btn { flex: 1 1 auto; }
 .panel.bal-total { flex: 1 1 240px; gap: 4px; }
 .bal-label { display: block; margin: 0; color: var(--text-muted); font-size: 0.875rem; }
-.bal-value { display: block; margin: 0; font-size: 2.25rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; }
+.bal-value { display: block; margin: 0; font-size: 2rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; }
 
 /* Inside the Owed to you card: the full amount on the left, "Actual amount received" on the right (as in the mockup) */
 .bal-owed-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 24px; }
@@ -29,7 +29,9 @@
 .bal-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px; align-items: start; }
 
 /* "owes you" / "You owe" in the teal used for group names, so it stands out from the email */
-.bal-verb { color: var(--teal-link); }
+/* The person's name is the teal part; 'You owe' / 'owes you' is plain white. */
+.bal-verb { color: var(--text); font-weight: 600; }
+.bal-title .person, .bal-title .person-tap { color: var(--teal-link); font-weight: 700; }
 
 /* Amounts */
 .bal-amount { margin-left: auto; min-width: 84px; text-align: right; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -37,8 +39,8 @@
 .bal-neg { color: var(--money-out); }
 
 /* Expense lines under each person: the summary line, and the full list when opened */
-.bal-summary { display: flex; align-items: center; gap: 4px; }
-.bal-summary-text { flex: 1 1 auto; min-width: 0; color: var(--text-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.bal-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.bal-sum-row { display: flex; align-items: center; gap: 4px; min-height: 24px; }
 .bal-lines { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .bal-lines li { display: flex; justify-content: space-between; gap: 12px; }
 .bal-lines li span:first-child { overflow-wrap: anywhere; }
@@ -48,8 +50,8 @@
 /* Avatar stays at the top of the row while the expense list is open */
 .bal-page .row-item:has(.bal-caret[aria-expanded="true"]) { align-items: flex-start; }
 
-/* Caret that opens and closes one person's expense list (48px target, drawn small) */
-.bal-caret { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; margin: -12px -8px -12px 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-radius: 8px; }
+/* Caret that opens and closes one person's expense list (a 40 by 36 target, drawn small; it never overlaps the name above it) */
+.bal-caret { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 36px; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-radius: 8px; }
 .bal-caret:hover { color: var(--text); }
 .bal-caret .ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s ease; }
 .bal-caret[aria-expanded="true"] .ic { transform: rotate(180deg); }
@@ -62,7 +64,6 @@
 .bal-list-head .btn { flex: none; min-height: 32px; padding: 2px 10px; font-size: .8125rem; font-weight: 400; white-space: nowrap; }
 /* "Show both": small, tight and plain (not bold) */
 .bal-tab .bal-both { min-height: 30px; padding: 2px 9px; font-size: .8125rem; font-weight: 400; gap: 6px; }
-.bal-summary.is-open { justify-content: flex-end; }
 
 /* "Edit" under an expense line: small text link in the palette blue, always underlined */
 /* amount on top, Edit right under it, both on the right of the line */
@@ -89,3 +90,40 @@
 .person-email { color: var(--text-muted); font-size: 0.8125rem; font-weight: 400; overflow-wrap: anywhere; animation: soft-in 0.15s ease-out; }
 @keyframes soft-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .person-email, .bal-more { animation: none; transition: none; } }
+
+/* Row summary: group, expenses, +N more, one line each. */
+.bal-sum-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bal-sum-group { color: var(--text); opacity: .85; }
+/* Who you owe: the title stays on one line, a little lower than the buttons beside it. */
+.bal-list-head h2 { font-size: 1.0625rem; margin-top: 8px; }
+.bal-list-head h2:not(.is-long) { white-space: nowrap; } /* the short titles stay on one line; the long one may wrap */
+
+/* Smaller, ordered text under the name. */
+.bal-sum-line, .bal-sum-row .bal-more { font-size: .75rem; }
+.bal-note--one { font-size: .75rem; margin: 6px 0 0; }
+
+/* The caret sits right after "N expenses"; its 48px tap area is drawn small. */
+
+/* Every width: a three column row. Avatar | name, group, expenses + caret | amount over its day, with the action under it.
+   The open list spans the text and amount columns. display: contents lets the pieces sit on the grid directly. */
+  .row-item.bal-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: start; }
+  .row-item.bal-row > .av { grid-column: 1; grid-row: 1 / span 2; }
+  .row-item.bal-row .row-grow, .row-item.bal-row .bal-detail { display: contents; }
+  .row-item.bal-row .bal-title { grid-column: 2; grid-row: 1; }
+  .row-item.bal-row .bal-summary, .row-item.bal-row .row-sub { grid-column: 2; grid-row: 2; }
+  .row-item.bal-row .bal-detail > div[id]:not([hidden]) { grid-column: 2 / -1; grid-row: 3; }
+  .row-item.bal-row .bal-side { grid-column: 3; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 6px; margin: 0; }
+  .row-item.bal-row .bal-side .chk { min-width: 0; padding-right: 0; }
+
+/* A long single expense is cut with an ellipsis so it never runs into the caret or the amount column. */
+.bal-summary, .bal-sum-row { min-width: 0; max-width: 100%; }
+.bal-sum-row .bal-sum-items { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bal-sum-row .bal-caret, .bal-sum-row .bal-more { flex: none; }
+/* The long title ("Between you and others") wraps beside the month box instead of running under it. */
+.bal-list-head h2.is-long { white-space: normal; flex: 1 1 0; }
+/* The month box and Expand all stack in a column this wide, so the title beside them keeps its room. */
+.bal-list-head .bal-list-tools { flex: 0 0 auto; max-width: 9.75rem; justify-content: flex-end; }
+
+/* Settlement history: the other person's name is teal, "(manual)" is the same yellow as the pill. */
+.hist-name { color: var(--teal-link); font-weight: 600; }
+.hist-manual { color: var(--manual); font-weight: 600; }

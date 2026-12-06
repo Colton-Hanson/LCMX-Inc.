@@ -91,10 +91,42 @@ Each of these was checked against the backend code (`GET /groups/{id}/expenses`,
 - **Scanned expenses can't be edited or deleted.** Edit returns 409 "edit its items through receipt review" (review closes after confirm) and delete returns 409 "detach the receipt first". There is no detach route. `POST /receipts/{id}/attach` exists but is not used, because nothing gives the frontend a receipt id for an expense.
 - **Edit and delete are admin only.** The backend marks this as a temporary rule until the team decides the real edit policy. The frontend follows whatever the server returns (switch: `PAYER_AND_CREATOR_MAY_CHANGE`).
 - **Receipt reading is not started automatically.** Nothing in the backend sends an uploaded receipt to the reader, so a real upload stays at `uploaded` until a reader is run (the backend handoff says the same). The stand-in reader is in the `temporary-reader` folder at the top of the repo and will be deleted when the real reader is built into the backend.
-- **Settlements have no edit or undo route** (only `POST` and `GET`), so a mistaken payment can't be reversed.
 
-## Tests
+## Tests (Sprint 7)
 
 37 test files, 587 tests, all pass. The production build passes. A real-browser accessibility scan (axe) after the fix round was clean on Settings, the group page, Add expense and Balances at 375 px and 428 px wide, with no sideways scrolling. The Sprint 7 files are `settleUp`, `deletePicture`, `expenseEditDelete`, `receiptReview`, `avatar`, `people`, `rowOrder` and `peopleGrid`, plus updates to `balances`, `balancesLib`, `addExpense`, `createGroup`, `invites`, `splitDefault`, `splitDefaultPanel`, `expensesApi`, `receiptScreens` and `useReceiptStatus`.
 
 Also walked in a real browser against a copy of the iteration 7 backend, all passing: A add, edit (with event) and delete an expense; B settle up (part, then the rest, history, server errors); C a plain member sees no Edit or Delete, and a direct 403 shows the server message; D upload, read, review, assign and confirm; E delete the picture (items stay, 409 while waiting); F edit or delete the receipt-linked expense (server 409). Details and screenshot names are in `SPRINT7_FINDINGS.md`.
+
+
+## Sprint 8 and 10 (Dec 6)
+
+What was added on top of Sprint 7 (details for each page are in `README.md`):
+
+- **Monthly Report** (`/report`, SCRUM-151): the mockup's Analysis page, called Monthly Report. Numbers come from `GET /groups/{id}/analysis`, the rows from `GET /groups/{id}/expenses`, who owes what from `GET /balances`, Budget check from the budget routes. Suggestions and Trends by week are worked out in the browser from the expense list. The one deliberate difference from the mockup: the split wheel has no lines around it; each slice shows a tip (name, amount, percent, what they owe) on hover, focus or tap, and the same numbers are in a list. Animations are the mockup's (row 0.4 s, arrow 0.35 s, drawer 0.4 s, pop-in, 1.6 s flash, 0.15 s switch) and stop under `prefers-reduced-motion`.
+- **Add expense** (SCRUM-149): category (four suggestions, or type your own), due date, "repeats monthly" (needs a due date).
+- **Budgets** (`/budgets`, SCRUM-150) and **notifications bell** (SCRUM-152).
+- **Receipts:** the status card, the review screen and the mini receipt show Items subtotal, Tax, tip & fees, Discount and the Receipt total. When the server has cleared the total (it does after an item edit), it is built from the parts. The review screen copies the server's rounding, so the cents shown are the cents saved, and a leftover cent is marked "+1¢" and explained. Review also sends the category and the amounts. A picture that is already gone (the server deletes it after saving) shows "Picture removed".
+- **Edit and delete a scanned expense:** the person who made an expense or a group admin can edit any expense (`can_edit` from the server). A scanned one opens `/receipts/:id/edit`. Delete is for group admins (`can_delete`); the receipt is kept as abandoned with its items.
+- **Home:** the three balance cards and the Recent activity column from the mockup. The cards link to Balances (and the month card to the Monthly Report).
+- **Enter by hand (Add expense):** one expense, nothing else: title, total, who paid, category, due date, repeats monthly, who is in and how it is split, with a mini receipt that follows the title and total, then Save expense or Cancel. (A typed-receipt route, `POST /receipts/manual`, and `createManualReceipt` exist but the screen does not use them.)
+- **Profile photo (Settings):** upload, change and remove (`/profile/photo`); shown in Settings and the top bar.
+- **Nav:** Home, Groups, Balances, Budgets, Monthly Report, Activity (Activity untouched). Phone labels HM, GRP, BAL, BGT, RPT, ACT; each link is the short label plus a visually hidden full name (accessible name "HM Home"), no `aria-label`, so voice control works.
+
+### Phone and polish round (Dec 6, checked at 375 px, iPhone SE)
+- **Monthly Expense Report** (page title; the nav label stays "Monthly Report"): one line, centered. On a phone the three totals come first, then the search box and the expense list, then the small metrics, Views, Budget check and Suggestions. Touching or sliding a finger over the split wheel shows the tip at once (no tap needed); the tip sits above the fingertip. The name list beside the wheel holds three names to a column and slides sideways for more.
+- **Balances:** opens on the current month when it has expenses (else all months). Each row is three short lines under the name (group, then the one expense or "N expenses" with the caret beside it); the amount, its day and Mark received or Pay sit in a right column. The name is teal, "owes you" / "You owe" is white. The notes under the list are four short lines; "Received (manual)" is the same yellow as its pill. Editing an expense from Balances and cancelling or saving comes back to Balances.
+- **Home on a phone:** Add an expense is the first card. The Home link is the pie mark in a soft box (its accessible name is still "Home"). **Groups:** every card has a teal outline and fills teal while pressed, and the pie mark follows the name.
+- One red (#ff6b6b) for every amount owed and every error.
+- **Monthly bills:** an expense made with "Repeats monthly" shows "Repeats monthly · next due <date>" in Recent expenses, and a copy made by the backend shows "Monthly copy". The copies come from `python -m scripts.process_recurring_expenses`, which has to be run daily by whatever scheduler the host has (nothing schedules it today; run it by hand for a demo).
+- **Receipt reader** (`temporary-reader/`): `preprocess.py` crops and straightens a photo before the model sees it (OpenCV; the stored picture is never changed; any doubt returns the original). The worker no longer stops after three identical errors; it keeps running until closed.
+
+### Backend changes made this weekend (all in `CHANGES_DEC6.md`)
+The edit rule (creator or group admin, scanned expenses too) in `expense_mutations.py`, `expenses.py` and `receipt_confirmation.py`, with tests in `backend/tests/test_dec6_creator_edit.py`. No migration. The backend team and the scrum master need to be told (`projectrequirements.md` still says admin only).
+
+### Checks run Dec 6
+- `npm test` (from a `C:\` path): 47 files, 686 tests passed (run alone or with `--maxWorkers=2 --testTimeout=60000` if the PC is busy: under heavy load a few tests time out and pass when re-run). `npm run build`: OK. Backend `pytest`: 375 passed. Reader `pytest`: 32 passed.
+- Real browser (Brave) at 1280 and 375 with the seeded data, as alice: axe 0 violations on Home, Groups, a group, Balances, Budgets (personal and group), Monthly Report, Activity, Settings, Add expense and the receipt editor; no sideways scroll. A member who is not an admin can edit what they made (200) and gets 403 on someone else's receipt; nobody but admins can delete. Saving the receipt editor without changes kept the amount and every share to the cent (the screen matched the server).
+
+### Not verified
+- Automatic crop and straighten end to end: it was checked on real photos offline and by tests, but the reader that read the last test upload was started before it was added. Restart the reader window to use it.

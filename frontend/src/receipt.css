@@ -3,7 +3,7 @@
 .rcpt, .rc-dlg-scope {
   --sf: #151c22; --ink: #e3e8ec; --mute: rgba(227, 232, 236, .74); --line: #2b363f; --soft: #1c252c;
   --pri: #3bb4b0; --prih: #5cc7c3; --onpri: #06201f; --prisoft: #12302f; --priink: #7fd6d2;
-  --ok: #5fd08a; --oksoft: #15301f; --bad: #ff8a80; --badsoft: #3a1d1b;
+  --ok: #5fd08a; --oksoft: #15301f; --bad: #ff6b6b; --badsoft: #3a1d1b;
 }
 .rcpt p { margin: 0; }
 .rcpt .mute, .rc-dlg-scope .mute { color: var(--mute); }
@@ -126,3 +126,4 @@
 @media (max-width: 359px) {
   .rcpt .steps li { padding: 0 4px; font-size: .6875rem; }
 }
+.rv-remove { margin-left: auto; min-width: 44px; padding: 0 10px; }

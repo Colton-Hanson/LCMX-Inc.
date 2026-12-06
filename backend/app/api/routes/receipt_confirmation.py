@@ -98,6 +98,14 @@ class ConfirmedReceiptEdit(ReceiptConfirmationRequest):
     store_location: str | None = Field(default=None, max_length=255)
 
 
+EDIT_CONFIRMED_DENIED = "Only the person who added this expense or a group administrator can edit confirmed receipts."
+
+
+def _may_edit_confirmed(membership, expense, user):
+    """A group admin, or the person who created the linked expense (the Dec 6 edit rule)."""
+    return bool(membership.is_admin or (expense is not None and expense.created_by == user.id))
+
+
 @router.put("/{receipt_id}/confirmed", response_model=ConfirmationResponse)
 def edit_confirmed_receipt(
     receipt_id: int,
@@ -137,11 +145,12 @@ def _confirm(receipt_id, payload, current_user, db, *, editing=False):
         membership = require_group_membership(receipt.group_id, current_user, db)
         expense = None
         if editing:
-            if not membership.is_admin:
-                raise HTTPException(status_code=403, detail="Only group administrators can edit confirmed receipts.")
+            # Dec 6 rule: the person who made the expense or a group admin may edit it (see frontend/CHANGES_DEC6.md).
+            expense = db.get(Expense, receipt.expense_id, with_for_update=True) if receipt.expense_id is not None else None
+            if not _may_edit_confirmed(membership, expense, current_user):
+                raise HTTPException(status_code=403, detail=EDIT_CONFIRMED_DENIED)
             if receipt.status != "confirmed" or receipt.expense_id is None:
                 raise HTTPException(status_code=409, detail="Receipt is not linked to a confirmed expense.")
-            expense = db.get(Expense, receipt.expense_id, with_for_update=True)
             if expense is None or expense.group_id != receipt.group_id:
                 raise HTTPException(status_code=409, detail="Receipt expense is unavailable.")
             old_ids = db.query(Receipt_Item.item_id).filter(Receipt_Item.receipt_id == receipt_id)
@@ -306,11 +315,11 @@ def get_confirmed_receipt_edit(
     if receipt is None:
         raise HTTPException(status_code=404, detail="Receipt not found.")
     membership = require_group_membership(receipt.group_id, current_user, db)
-    if not membership.is_admin:
-        raise HTTPException(status_code=403, detail="Only group administrators can edit confirmed receipts.")
+    expense = db.get(Expense, receipt.expense_id) if receipt.expense_id is not None else None
+    if not _may_edit_confirmed(membership, expense, current_user):
+        raise HTTPException(status_code=403, detail=EDIT_CONFIRMED_DENIED)
     if receipt.status != "confirmed" or receipt.expense_id is None:
         raise HTTPException(status_code=409, detail="Receipt is not linked to a confirmed expense.")
-    expense = db.get(Expense, receipt.expense_id)
     if expense is None or expense.group_id != receipt.group_id:
         raise HTTPException(status_code=409, detail="Receipt expense is unavailable.")
     items = db.query(Item).join(Receipt_Item, Receipt_Item.item_id == Item.id).filter(

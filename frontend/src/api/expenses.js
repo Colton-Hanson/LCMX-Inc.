@@ -15,13 +15,18 @@ import { API_PREFIX, request } from './http.js';
 // Success is 201 with { id, group_id, description, amount, paid_by, created_at, shares, rounding_adjusted_member_ids }
 // where shares is { userId: "3.34" }. A 422 carries data.detail as a plain sentence for a split that does not add up.
 //   eventId       optional id of one of the group's events
-export const createExpense = ({ groupId, description, amount, paidBy, eventId, participantIds, splitMethod, splitValues }) =>
+//   category      optional label, 1 to 30 characters (the server lowercases it)
+//   dueDate       optional "YYYY-MM-DD"; repeatsMonthly needs it
+export const createExpense = ({ groupId, description, amount, paidBy, eventId, category, dueDate, repeatsMonthly, participantIds, splitMethod, splitValues }) =>
   request('POST', `${API_PREFIX}/expenses`, {
     group_id: groupId,
     description: String(description ?? '').trim(),
     amount: String(amount),
     paid_by: paidBy,
     event_id: eventId ?? null,
+    category: category ? String(category).trim() : null,
+    due_date: dueDate || null,
+    repeats_monthly: Boolean(repeatsMonthly),
     participant_ids: participantIds,
     split_method: splitMethod,
     split_values: splitValues,

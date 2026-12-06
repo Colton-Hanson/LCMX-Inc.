@@ -1,7 +1,7 @@
 // Step 3 of scanning a receipt: check the items and pick who shares each one (SCRUM-134).
 // Loads the receipt and the group's members, then shows the review screen or why it can't be shown.
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import '../receipt.css';
 import '../sprint7.css';
 import Message from '../components/Message.jsx';
@@ -101,6 +101,7 @@ export default function ReceiptReviewPage() {
 function ReadyReview({ receipt }) {
   const { profile, onExpired } = useAuth();
   const navigate = useNavigate();
+  const { state: routeState } = useLocation(); // Add expense passes the category picked there
   const { status, members, reload } = useGroupMembers(receipt.group_id);
   // The group's name comes from the server; "Group" shows until it arrives.
   const group = useKnownGroup(receipt.group_id) ?? { id: receipt.group_id, name: 'Group', type: '' };
@@ -120,7 +121,7 @@ function ReadyReview({ receipt }) {
 
   return (
     <ReviewFrame>
-      {AI_NOTE}
+      {receipt.file_type !== 'img' && AI_NOTE /* a receipt typed by hand was not read by the AI */}
       {status === 'loading' && <p className="mute" role="status">Loading the group’s members…</p>}
       {status === 'error' && (
         <div className="d-flex flex-column align-items-start gap-3">
@@ -139,6 +140,7 @@ function ReadyReview({ receipt }) {
           saveItems={saveItems}
           saveExpense={saveExpense}
           onExpired={onExpired}
+          initialCategory={routeState?.category ?? ''}
           onSaved={({ description, cents, count }) =>
             navigate(`/groups/${receipt.group_id}`, {
               state: { group, notices: [{ kind: 'ok', text: `Expense “${description}” saved: ${formatMoney(cents)} shared by ${count} ${count === 1 ? 'person' : 'people'}.` }] },

@@ -50,6 +50,8 @@ Sprint 6: SCRUM-112 Receipt upload screen, SCRUM-114 Reading screen and summary,
 
 Sprint 7: SCRUM-134 Check and assign (receipt review), SCRUM-135 Edit and delete expense, SCRUM-136 Settle up, SCRUM-137 Delete receipt picture. (SCRUM-133, the receipt reader, is the stand-in in `temporary-reader/` until the real one is in the backend.)
 
+Sprint 8 and 10 (Dec 6; the full handoff is `SPRINT_8_10_FRONTEND_HANDOFF.md`): SCRUM-149 category, due date and "repeats monthly" on Add expense. SCRUM-150 Budgets page. SCRUM-151 Monthly Report page (the mockup's Analysis page). SCRUM-152 notifications bell with an unread badge. Receipt screens now show tax, tip and fees and the real total; saved scanned expenses can be edited and deleted. SCRUM-158 keyboard, screen-reader and axe pass (see `SPRINT7_FRONTEND_HANDOFF.md`, "Sprint 8 and 10").
+
 React + Vite. Lives in the `frontend/` folder. For the database and backend setup, follow the main README. For what the frontend still needs from the backend, see `SPRINT7_FRONTEND_HANDOFF.md` (latest), `SPRINT6_FRONTEND_HANDOFF.md`, `SPRINT4_FRONTEND_HANDOFF.md` and `BACKEND_NOTES.md`.
 
 ## More about running it
@@ -70,15 +72,20 @@ Windows PowerShell blocking `npm`? Use `npm.cmd` instead, or run this once in th
 |---|---|---|
 | `/register` | `RegisterPage.jsx` (SCRUM-11) | Email and password checks, then logs the user in and goes to `/home` |
 | `/login` | `LoginPage.jsx` (SCRUM-12) | One generic message for a wrong email or password |
-| `/home` | `HomePage.jsx` (SCRUM-71) | Greeting, "Your groups", and "Pending invites" with Accept and Decline. An accepted group appears right away, no refresh. |
-| `/groups` | `GroupsPage.jsx` | Pending invites at the top, then cards for your groups from the server (three per row on wide screens), and a Create group button |
+| `/home` | `HomePage.jsx` (SCRUM-71) | Greeting, three balance cards (Owed to you and You owe open Balances, the month card opens the Monthly Report), Add an expense (first on a phone), "Your groups" (teal names with the pie mark) and "Pending invites" with Accept and Decline. Recent activity is a column on the right: the 10 newest entries, no scrolling, "See all" at the top and "+N more entries" at the bottom, both to Activity. |
+| `/groups` | `GroupsPage.jsx` | Pending invites at the top, then a card for each of your groups (teal outline, teal name with the pie mark, fills teal while pressed) and a Create group button |
 | `/groups/new` | `CreateGroupPage.jsx` (SCRUM-68) | Group name, type, and people to invite by email. Cancel saves nothing. Success opens the group page. |
-| `/groups/:groupId` | `GroupPage.jsx` | The group's name, type, events, members and recent expenses, with buttons for Add expense, New event and Group settings. Each event shows the pie logo and a "Split between N people" caret that opens the people in it with their share, plus the expenses that belong to it. Recent expenses and Events each have an Expand all / Collapse all button. |
+| `/groups/:groupId` | `GroupPage.jsx` | The group's name, type, events, members and recent expenses, with buttons for Add expense, New event and Group settings. Recent expenses and Events each have Expand all / Collapse all. A monthly bill shows "Repeats monthly · next due <date>" and a copy the backend made shows "Monthly copy". Each event is its own section with the pie logo and one caret: closed it says who paid and how many split it; open it lists each payer in name order with their expenses and "Owed to <payer>: <names and amounts>". |
 | `/groups/:groupId/events/new` | `CreateEventPage.jsx` (SCRUM-70) | Event name, then All members or Pick members (shown by short name, like "Alice R."). Create event stays off while nobody is selected. |
 | `/groups/:groupId/settings` | `GroupSettingsPage.jsx` (SCRUM-69) | Member list with Admin, Member and Pending, add a member, remove with a balance warning. A Default split card sets how new expenses in the group start (Even, or a percentage for each member). Make admin is turned off for now. |
-| `/expenses/new` and `/groups/:groupId/expenses/new` | `AddExpensePage.jsx` (SCRUM-83, SCRUM-84) | Title, total, group, who paid, an optional event, and who is in the split (Even, Custom or Percentage), with each person's share shown live and a colour bar. The "Who is in this expense?" box is a button that puts everyone in or takes everyone out. Choosing "No event" keeps the people already picked. Save is blocked until the amounts add up. The group's default split is the starting choice and can be changed. Cancel discards the form. A user with no group sees a prompt to create one. |
-| `/balances` | `BalancesPage.jsx` (SCRUM-85, SCRUM-136) | Two totals, then the lists "Who owes you" and "Who you owe", with one row per person per group (newest first) and the expenses behind each amount. Pay and Mark received open a dialog. Settlement history is below. The green paid message has a grey X. |
-| `/settings` | `SettingsPage.jsx` (SCRUM-38, SCRUM-40) | A "<- Home" link, then three cards: Profile, Password and Notifications. Errors show under the field they belong to. |
+| `/expenses/new` and `/groups/:groupId/expenses/new` | `AddExpensePage.jsx` (SCRUM-83, 84, 149) | Enter by hand: one expense with a title, total, who paid, category (four suggestions or your own), due date, "Repeats monthly" (needs a due date), "Create a receipt" (ticked by default; it shows or hides the mini receipt beside the split), an optional event, and who is in the split (Even, Custom or Percentage) with each person's share shown live. The "Who is in this expense?" box puts everyone in or takes everyone out. Save expense or Cancel. A user with no group sees a prompt to create one. |
+| `/balances` | `BalancesPage.jsx` (SCRUM-85, SCRUM-136) | Two totals, then "Who owes you" and "Who you owe" (one row per person per group), opening on the current month when it has expenses. Each row: the person (teal), the group, and the one expense or "N expenses" with a caret; the amount, its day and Mark received or Pay sit on the right. Opening a row lists its expenses across the row with Edit under each amount. Pay and Mark received open a dialog. Settlement history shows the other person in teal and "(manual)" in yellow. Editing an expense from here returns here. |
+| `/report` | `ReportPage.jsx` (SCRUM-151) | Monthly Report, built from the mockup's Analysis page. Left: the three numbers (Total expenses, Your portion, You still owe), the "% you paid" and Biggest expense tiles, Views (Expenses, Who owes what still with a window per person, By category, Paid vs your split, Biggest expenses, Receipts, Trends by week), Budget check and Suggestions. Right: search (press `/`), Group and Month or range, filter chips (All, Has receipt, You paid, Over $100, Daily totals), a colour bar of who paid, and the expense table. A row opens a split wheel with no lines (hover, focus or tap a slice for the name, amount, percent and what they owe), the share list, and See Receipt (the real slip). The address keeps the choices (`?group=1&from=2026-10&to=2026-12`). |
+| `/budgets` | `BudgetsPage.jsx` (SCRUM-150) | Personal or group goals for a month, with a progress bar per category, a Set a goal card (group goals are for group admins) and the note that goals never block a purchase |
+| `/receipts/:receiptId/edit` | `ReceiptEditPage.jsx` | Edit a saved scanned expense (the person who made it, or a group admin): the same screen as the first review, saved together with `PUT /receipts/{id}/confirmed` |
+| `/activity` | `ActivityPage.jsx` | Unchanged since Sprint 7 |
+| `/home` (also) | `HomePage.jsx` | See the row above. |
+| `/settings` | `SettingsPage.jsx` (SCRUM-38, SCRUM-40) | A "<- Home" link, then three cards: Profile (with photo upload since Dec 6), Password and Notifications. Errors show under the field they belong to. |
 | | Profile card | Name and email. Changing the email asks for a verification code first. |
 | | Password card | Hidden until "Change password" is pressed. A change logs the user out everywhere, so they log in again. |
 | | Notifications card | Four checkboxes for which notifications to get |
@@ -96,7 +103,17 @@ Windows PowerShell blocking `npm`? Use `npm.cmd` instead, or run this once in th
 | `src/main.jsx` | Starts the app and loads the fonts, Bootstrap and `styles.css` |
 | `src/App.jsx` | Which page shows at which URL, and which pages need a login |
 | `src/pages/` | The pages in the table above |
-| `src/components/AppHeader.jsx` | The top bar: logo, app name, and when signed in, the Home, Groups and Balances links, the Add expense button and the account menu |
+| `src/components/AppHeader.jsx` | The top bar: logo, app name, and when signed in, the links Home, Groups, Balances, Budgets, Monthly Report and Activity (on a phone: HM, GRP, BAL, BGT, RPT, ACT, with the full name still in the accessible name), the Add expense button, the notifications bell and the account menu |
+| `src/components/HomeSummary.jsx`, `RecentActivity.jsx`, `src/lib/useHomeData.js` | The balance cards and the Recent activity column on Home |
+| `src/components/ProfilePhoto.jsx` | The round profile picture (uploaded photo, or initials) in the top bar and on Settings |
+| `src/pages/ReceiptEditPage.jsx` | see Pages |
+| `src/components/NotificationsBell.jsx` | The bell with the unread badge (`GET /notifications/unread-count`, refreshed on load and when the window gets focus), the list, mark one or all read |
+| `src/components/report/` | `SplitWheel.jsx` (the wheel without lines, slices with tips), `Collapse.jsx` (the 0.4 s sliding drawer), `OwesPopup.jsx` (the window with a search) |
+| `src/lib/reportView.js`, `src/lib/report.js`, `src/lib/months.js` | Report helpers: month and range choices, wheel geometry, who owes what from `/balances`, week trend, budget check |
+| `src/lib/receiptAllocation.js` | The server's receipt rounding (`allocate_receipt_amount`) so the cents on the review screen are the cents that are saved |
+| `src/lib/receiptBreakdown.js`, `src/lib/receiptExtras.js` | Items subtotal, tax tip and fees, discount and total (built from the parts when the server has no total) for the status card, the review screen and the mini receipt |
+| `src/api/analysis.js`, `budgets.js`, `notifications.js` | The Sprint 8 backend calls |
+| `src/report.css`, `budgets.css` | The CSS for those pages (the report copies the mockup's values) |
 | `src/components/RequireAuth.jsx` | The route guard described above |
 | `src/components/` (others) | Logo, text box, email box, password box, the password rules checklist, and for groups: the avatar, boxed messages, the invite-by-email row and the pop-up dialog. Sprint 4 added the invite cards (`PendingInvites.jsx`), the recent expenses card (`RecentExpenses.jsx`), the split rows (`SplitWho.jsx`) and the Default split card (`SplitDefaultPanel.jsx`). |
 | `src/lib/splitDefault.js` | Helpers for a group's default split (equal shares, scaling to the people in an expense, checking typed percentages). The default itself is read and saved through the backend. |
@@ -120,7 +137,7 @@ Windows PowerShell blocking `npm`? Use `npm.cmd` instead, or run this once in th
 | `src/styles.css` | Our CSS (dark teal theme). Everything else comes from Bootstrap. |
 | `src/addExpense.css`, `balances.css`, `groupExpenses.css`, `invites.css`, `topbar.css` | The CSS for the Sprint 4 screens |
 | `vite.config.js` | Dev-server settings, including the `/api` forwarding |
-| `tests/` | Automated tests (37 files, 587 tests) for the forms, pages, route guard, validators, `auth.js`, `groups.js`, the group screens, expenses, split math, balances, settle up, receipts, avatars and the default split |
+| `tests/` | Automated tests (47 files, 686 tests) for the forms, pages, route guard, validators, `auth.js`, `groups.js`, the group screens, expenses, split math, balances, settle up, receipts, avatars and the default split |
 
 **Groups and default split come from the server.** The group list (`GET /groups`), one group (`GET /groups/{id}`), its events (`GET /groups/{id}/events`) and its default split (`GET` and `PUT /groups/{id}/split-default`) are all real backend routes. Nothing about groups is saved in the browser, so a new computer, browser or profile shows the same groups.
 
@@ -146,7 +163,12 @@ Windows PowerShell blocking `npm`? Use `npm.cmd` instead, or run this once in th
 | `createExpense` | `POST /expenses` `{group_id, description, amount, paid_by, participant_ids, split_method, split_values}` | 201 expense with each person's `shares` | 422 a split that does not add up (the server's sentence is shown), 403 not an accepted member |
 | `getGroupExpenses` | `GET /groups/{id}/expenses` | 200 `[{id, group_id, description, amount, paid_by, created_at, shares}]`, newest first | 403 not an accepted member |
 | `getBalances` | `GET /balances` | 200 `{group_balances, overall_balances, total_net}` (ids and amounts only) | 401 sends the user to login |
+| `getGroupAnalysis` | `GET /groups/{id}/analysis?start_month=&end_month=` | 200 totals, categories, months, member and store metrics (zeros for an empty range) | 422 range over 12 months, 403 |
+| `getBudget`, `saveGoal` | `GET /groups/{id}/budgets/{month}`, `GET /budgets/me/{month}`, `PUT .../goals/{category}` | 200 goals with progress | 403 (not an admin), 422 and 409 (goal rules) |
+| `getNotifications`, `getUnreadCount`, `markNotificationRead`, `markAllNotificationsRead` | `GET /notifications`, `GET /notifications/unread-count`, `PUT /notifications/{id}/read`, `PUT /notifications/read-all` | 200 | 401 |
+| `getConfirmedReceipt`, `saveConfirmedReceipt` | `GET` and `PUT /receipts/{id}/confirmed` | 200 | 403 not the creator or an admin, 409 not saved yet |
+| `uploadProfilePhoto`, `deleteProfilePhoto` | `POST` and `DELETE /profile/photo`, picture at `GET /profile/photo` | 200 profile | 413 over 2 MB, 422 not a picture |
+| `createManualReceipt` (not used by a screen now) | `POST /receipts/manual` (a receipt typed by hand, no picture) | 201 `{id, status: 'read', file_type: 'img'}` | 403 not a member |
+| `createExpense` (also) | `category`, `due_date`, `repeats_monthly` | 201 | 422 with the server's sentence |
 | `reassignAdmin` | none yet | placeholder | the backend has no route, so Make admin is turned off |
 
----
-Formatted with AI, all information is original and did not change.

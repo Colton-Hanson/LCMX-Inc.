@@ -21,7 +21,7 @@
 .bal-both[aria-pressed='true'] { border-color: var(--teal); color: var(--teal-link); }
 .bal-both .ic { width: 16px; height: 16px; }
 /* The two cards and the two columns share one split, so their edges line up on a desktop. Stacked when narrow. */
-.bal-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.bal-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .bal-cols > .bal-main, .bal-cols > .bal-hist { min-width: 0; }
 @media (max-width: 900px) { .s7 .bal-cols, .s7 .bal-totals { grid-template-columns: minmax(0, 1fr); } }
 .bal-row .row-grow { flex: 1 1 180px; }
@@ -128,7 +128,7 @@
 
 /* ---------- Receipt review ---------- */
 .rv-cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-.rv-main { flex: 1 1 640px; min-width: 0; }
+.rv-main { flex: 1 1 600px; min-width: 0; }
 .rv-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .rv-fields { display: flex; flex-wrap: wrap; gap: 16px; }
 .rv-fields > .s7-field { flex: 1 1 160px; }
@@ -184,7 +184,7 @@
 .flagmsg { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--warn); font-size: .9375rem; font-weight: 600; }
 .rv-total { display: flex; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); font-weight: 600; }
 .rv-money { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--raised); }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--raised); }
 .bar i { display: block; height: 100%; background: var(--avatar); }
 .bar i.av-2 { background: var(--avatar-2); } .bar i.av-3 { background: var(--avatar-3); } .bar i.av-4 { background: var(--avatar-4); } .bar i.av-5 { background: var(--avatar-5); }
 .prow { display: flex; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -225,3 +225,47 @@
 /* An open people panel and the not-assigned line go under the whole item row */
 .irow .pk-panel { order: 5; }
 .irow > .flagmsg { order: 6; }
+/* Subtotal, tax, tip, fees and discount rows on a saved receipt. */
+.slip .sl-x { padding-top: 6px; margin-top: 6px; border-top: 1px dashed rgba(14, 19, 23, .55); }
+.slip .sl-x > div { display: flex; justify-content: space-between; gap: 12px; }
+.slip .sl-x > div span:last-child { flex: none; white-space: nowrap; }
+
+/* Balances: month filter next to Expand all, and the expense lines indented under the person's name */
+.bal-list-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.bal-month .form-select { min-height: 44px; min-width: 9.5rem; border-radius: 8px; }
+.bal-lines { padding-right: 8px; }
+
+/* Receipt review: the Even / Custom / Percentage switch under "Everyone's share", and the boxes it brings */
+.rv-split-seg { align-self: flex-start; }
+.rv-typed { display: inline-flex; align-items: center; gap: 4px; flex: none; margin: 0; color: var(--text-muted); font-weight: 600; }
+.rv-typed .form-in { width: 5.25rem; min-height: 40px; padding: 4px 8px; text-align: right; }
+.rv-side .prow .rv-money { min-width: 6.25rem; text-align: right; } /* keeps the typed boxes in one column */
+
+/* Receipt review, right column: a bit wider, centred headings, slightly smaller text, +1c on the left of the money */
+.rv-side { flex: 1 1 380px; }
+.rv-side .panel > h2 { text-align: center; }
+.rv-side .panel { font-size: .9375rem; }
+.rv-split-seg { align-self: center; }
+.rv-side .prow .rc-expand { flex: 1 1 6rem; min-width: 6rem; }
+.rv-side .prow .rv-money { min-width: 6.5rem; text-align: right; white-space: nowrap; }
+.rv-side .prow .split-extra { margin-right: 4px; }
+.rv-typed .form-in { width: 4.5rem; }
+.ev-exps-details { flex: 1 1 100%; padding-left: 46px; }
+/* Balances month dropdown: smaller and tighter */
+.bal-month .form-select { min-height: 40px; min-width: 0; width: auto; padding: 4px 30px 4px 10px; font-size: .875rem; border-radius: 8px; }
+.bal-list-tools { gap: 14px; margin-right: 6px; }
+.bal-month .form-select { text-align: center; text-align-last: center; padding: 4px 28px 4px 28px; } /* text centred; equal padding keeps it centred around the arrow */
+.bal-month { display: inline-block; margin: 0; }
+.bal-month .form-select { width: 8.5rem; min-width: 0; padding: 4px 24px 4px 12px; background-position: right 8px center; text-align: center; text-align-last: center; }
+
+/* Month box: room on the right so the arrow never sits over the month name. */
+.bal-month .form-select { width: 9.5rem; padding: 4px 28px 4px 10px; background-position: right 10px center; text-align: left; text-align-last: left; }
+/* Notes under the list: one short line each. */
+.bal-foot { display: flex; flex-direction: column; gap: 2px; font-size: .8125rem; }
+.bal-foot p { margin: 0; }
+.bal-manual-word { color: var(--manual); font-weight: 600; }
+.pill-manual { color: var(--manual); }
+
+/* Phone: the amount and the Mark received / Pay buttons end on the same edge as the caret above them. */
+@media (max-width: 575.98px) {
+}

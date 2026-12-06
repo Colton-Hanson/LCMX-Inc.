@@ -42,7 +42,7 @@ describe('Home page', () => {
     api.getProfile.mockResolvedValue(loggedIn);
     renderHome();
     expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Sam$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Home$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Account menu/ })).toBeInTheDocument();
   });
 
@@ -50,7 +50,7 @@ describe('Home page', () => {
     api.getProfile.mockReturnValue(new Promise(() => {})); // never answers, so the page stays in its loading state
     const { container } = renderHome();
     expect(container.querySelector('.app-header--signed-in')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Home$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Account menu/ })).not.toBeInTheDocument();
   });
 

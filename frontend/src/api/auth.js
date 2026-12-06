@@ -15,7 +15,7 @@
 // backend, so the browser only talks to its own origin and the httpOnly session cookie is sent automatically.
 // The shared request helper lives in http.js, and the group and event calls live in groups.js.
 
-import { API_PREFIX, normalizeEmail, request } from './http.js';
+import { API_PREFIX, normalizeEmail, request, requestForm } from './http.js';
 
 const REGISTER_PATH = `${API_PREFIX}/auth/register`;
 const LOGIN_PATH = `${API_PREFIX}/auth/login`;
@@ -56,3 +56,14 @@ export const confirmEmailChange = (token) =>
 // Changes the password. On success the server ends every session, so the user must log in again.
 export const changePassword = ({ currentPassword, newPassword }) =>
   request('POST', CHANGE_PASSWORD_PATH, { current_password: currentPassword, new_password: newPassword });
+
+// Profile photo. The file (JPEG, PNG or WebP, up to 2 MB) is made into a 256 px square JPEG by the server.
+// uploadProfilePhoto and deleteProfilePhoto resolve to the new profile; the picture itself is at GET /profile/photo
+// (see PROFILE_PHOTO_URL), which answers 404 when there is none.
+export const PROFILE_PHOTO_URL = `${PROFILE_PATH}/photo`;
+export const uploadProfilePhoto = (file) => {
+  const form = new FormData();
+  form.append('file', file);
+  return requestForm('POST', PROFILE_PHOTO_URL, form);
+};
+export const deleteProfilePhoto = () => request('DELETE', PROFILE_PHOTO_URL);

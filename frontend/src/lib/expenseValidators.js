@@ -24,3 +24,14 @@ export function validateExpenseTotal(text) {
   if (cents > MAX_TOTAL_CENTS) return 'That total is too large.';
   return '';
 }
+
+// Category: optional, 1 to 30 letters, digits, spaces or - _ & ' (same rule as the server).
+export const CATEGORY_PRESETS = ['Food', 'Rent', 'Entertainment', 'Other'];
+export function validateCategory(text) {
+  const value = String(text ?? '').trim().replace(/\s+/g, ' ');
+  if (!value) return '';
+  if (value.length > 30) return 'Use 30 characters or fewer for the category.';
+  if (value.toLowerCase() === 'overall') return '“Overall” is saved for budget totals. Pick another name.';
+  if (!/^[\p{L}\p{N} \-_&']+$/u.test(value)) return 'Use letters, numbers, spaces, or - _ & \' only.';
+  return '';
+}

@@ -133,10 +133,13 @@ describe('Balances screen', () => {
   it('shows the expenses behind each balance, the ones that make it up first, and "+N more"', async () => {
     await openPage();
     const maya = listItems('Owes you')[0];
-    expect(maya).toHaveTextContent('Lake House · Groceries $20.00, Gas $15.00, Pizza $5.00 +2 more');
-    expect(listItems('Owes you')[1]).toHaveTextContent('Lake House · Tickets $4.00');
-    expect(listItems('You owe')[0]).toHaveTextContent('Lake House · Dinner $12.50');
-    expect(listItems('You owe')[1]).toHaveTextContent('Group 6 · Coffee $5.00');
+    // Three short lines under the name: the group, then the one expense, or "N expenses" when there are several.
+    expect(maya).toHaveTextContent('Lake House');
+    expect(maya).toHaveTextContent('5 expenses');
+    expect(listItems('Owes you')[1]).toHaveTextContent('Tickets $4.00');
+    expect(listItems('You owe')[0]).toHaveTextContent('Dinner $12.50');
+    expect(listItems('You owe')[1]).toHaveTextContent('Group 6');
+    expect(listItems('You owe')[1]).toHaveTextContent('Coffee $5.00');
   });
 
   it('lists every expense when opened, with a minus on the one that takes away from the total', async () => {
@@ -169,7 +172,8 @@ describe('Balances screen', () => {
     const caret = maya.getByRole('button', { name: 'Show the expenses for Maya' });
     expect(caret).toHaveAttribute('aria-expanded', 'false');
     expect(maya.queryAllByRole('listitem')).toHaveLength(0);
-    expect(maya.getByText(/Lake House · Groceries/)).toBeInTheDocument();
+    expect(maya.getByText('Lake House')).toBeInTheDocument();
+    expect(maya.getByText('5 expenses')).toBeInTheDocument();
   });
 
   it('opens and closes one row with its caret, and the label follows', async () => {

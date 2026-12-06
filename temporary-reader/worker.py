@@ -6,7 +6,7 @@ It writes through the backend's own models, so it uses the same rules.
 
 Settings:
   RECEIPT_READER_API_KEY    the API key (required, never printed)
-  RECEIPT_READER_MODEL      optional model name (default: claude-haiku-5-5)
+  RECEIPT_READER_MODEL      optional model name (default: the one set in reader.py)
   RECEIPT_READER_EFFORT     optional effort (default: medium)
   RECEIPT_READER_THINKING   optional; default disabled so the call does not think
   RECEIPT_READER_MAX_CALLS  optional cap on live calls, counted across restarts
@@ -28,6 +28,7 @@ sys.dont_write_bytecode = True  # no cache files inside the backend folder
 
 from dotenv import dotenv_values, load_dotenv
 
+from preprocess import prepare_for_reader
 from reader import ReaderError, make_client, read_receipt, to_backend
 
 POLL_SECONDS = 2
@@ -37,17 +38,13 @@ RUNS = Path(os.environ.get("RECEIPT_READER_RUN_DIR", str(HERE / "runs"))).resolv
 USAGE_FILE = RUNS / "usage.jsonl"      # one line per live call: ids, tokens, stop reason
 RESULTS_FILE = RUNS / "results.jsonl"  # what the reader found, for scoring
 BACKEND_DIR = Path(os.environ.get("BACKEND_DIR", str(HERE.parent / "backend"))).resolve()
-SAME_ERROR_LIMIT = 3
+WARN_AFTER_SAME_ERRORS = 3  # only a warning in the log, the worker keeps going
 
 log = logging.getLogger("reader")
 
 
 class BudgetSpent(ReaderError):
     """The live call cap was reached."""
-
-
-class StopWorker(Exception):
-    """The same API error happened too many times in a row."""
 
 
 class CountingClient:
@@ -88,8 +85,8 @@ class CountingClient:
             name = type(error).__name__
             self.same_error = self.same_error + 1 if name == self.last_error else 1
             self.last_error = name
-            if self.same_error >= SAME_ERROR_LIMIT:
-                raise StopWorker(name) from error
+            if self.same_error >= WARN_AFTER_SAME_ERRORS:
+                log.warning("the same API error (%s) has now happened %s times in a row; still running", name, self.same_error)
             raise
         self.last_error = None
         self.same_error = 0
@@ -201,6 +198,9 @@ def save_result(models, Session, receipt_id, found):
             db.add(item)
             db.flush()
             db.add(models.Receipt_Item(receipt_id=receipt_id, item_id=item.id))
+        # Receipt amounts, so the review screen and mini receipt show the real total.
+        for field in ("subtotal", "tax", "tip", "fees", "discounts", "total"):
+            setattr(receipt, field, stored[field])
         receipt.status = "read"
         db.commit()
         log.info("receipt %s: reading -> read (%s items)", receipt_id, len(stored["items"]))
@@ -224,7 +224,7 @@ def record(receipt_id, seconds, found=None, error=None):
 
 
 def handle(models, Session, client, receipt_id):
-    """Reads one claimed receipt. Any failure becomes status failed, and the same API error three times stops the worker."""
+    """Reads one claimed receipt. Any failure becomes status failed. The worker keeps running until it is closed."""
     with Session() as db:
         receipt = db.get(models.Receipt, receipt_id)
         file_type = receipt.file_type
@@ -235,14 +235,11 @@ def handle(models, Session, client, receipt_id):
     spent = lambda: round(time.monotonic() - started, 2)  # noqa: E731
     try:
         data = stored_file(file_path)
+        data, file_type = prepare_for_reader(data, file_type)  # crop and straighten, only the copy the model sees
         found = read_receipt(data, file_type, client=client)
         save_result(models, Session, receipt_id, found)
         record(receipt_id, spent(), found=found)
         log.info("receipt %s: read in %s seconds", receipt_id, spent())
-    except StopWorker:
-        mark_failed(models, Session, receipt_id, StopWorker())
-        record(receipt_id, spent(), error="StopWorker")
-        raise
     except Exception as error:  # any problem ends as failed, only the error type is logged
         mark_failed(models, Session, receipt_id, error)
         record(receipt_id, spent(), error=type(error).__name__)
@@ -266,11 +263,7 @@ def main():
         if receipt_id is None:
             time.sleep(POLL_SECONDS)
             continue
-        try:
-            handle(models, Session, client, receipt_id)
-        except StopWorker as stop:
-            log.info("stopping: the same API error (%s) happened %s times in a row", stop, SAME_ERROR_LIMIT)
-            return
+        handle(models, Session, client, receipt_id)
 
 
 if __name__ == "__main__":

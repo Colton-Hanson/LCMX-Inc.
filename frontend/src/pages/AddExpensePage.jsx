@@ -8,6 +8,7 @@ import Icon from '../components/Icons.jsx';
 import ExpenseDialog from '../components/ExpenseDialog.jsx';
 import FlowTrace from '../components/FlowTrace.jsx';
 import Message from '../components/Message.jsx';
+import MiniReceipt from '../components/receipt/MiniReceipt.jsx';
 import NotAvailable from '../components/NotAvailable.jsx';
 import SplitWho from '../components/SplitWho.jsx';
 import TextField from '../components/TextField.jsx';
@@ -21,9 +22,9 @@ import { labelsFor } from '../lib/people.js';
 const MAX_STACK = 4; // avatars shown in the "who is in" box before it says +N
 import { defaultBasisPoints } from '../lib/splitDefault.js';
 import { messageFromResult } from '../lib/apiErrors.js';
-import { canChangeExpense } from '../lib/expensePermissions.js';
+import { canDeleteExpense } from '../lib/expensePermissions.js';
 import { usePageTitle } from '../lib/usePageTitle.js';
-import { validateExpenseTitle, validateExpenseTotal } from '../lib/expenseValidators.js';
+import { CATEGORY_PRESETS, validateCategory, validateExpenseTitle, validateExpenseTotal } from '../lib/expenseValidators.js';
 import {
   calculateSplit,
   evenShares,
@@ -82,7 +83,9 @@ function AddExpense({ urlGroupId }) {
 
 // Group picker at the top, the expense form underneath. Changing the group switches the form to that group's members and default split.
 function AddExpenseForm({ urlGroupId, known }) {
-  const stateEdit = useLocation().state?.edit ?? null;
+  const routeState = useLocation().state;
+  const stateEdit = routeState?.edit ?? null;
+  const returnTo = routeState?.returnTo ?? null; // where Cancel and the back link go (for example /balances), else the group page
   const edit = stateEdit && stateEdit.group_id === urlGroupId ? stateEdit : null; // the expense being edited, if any
   const heading = edit ? 'Edit expense' : 'Add expense';
   usePageTitle(heading);
@@ -117,8 +120,8 @@ function AddExpenseForm({ urlGroupId, known }) {
   return (
     <main className="page-wrap">
       <div>
-        <Link className="back-link" to={`/groups/${group.id}`} state={{ group }}>
-          ← {group.name}
+        <Link className="back-link" to={returnTo ?? `/groups/${group.id}`} state={returnTo ? undefined : { group }}>
+          ← {returnTo ? 'Back' : group.name}
         </Link>
         <div className="add-top">
           <div className="add-top-main">
@@ -184,6 +187,7 @@ function ExpenseForm(props) {
 }
 
 function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, setTotalText }) {
+  const returnTo = useLocation().state?.returnTo ?? null; // set when the edit started on another page, like Balances
   const groupId = group.id;
   const navigate = useNavigate();
   const { profile, onExpired } = useAuth();
@@ -200,6 +204,14 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
   const [values, setValues] = useState(edit ? { ...(edit.shares ?? {}) } : null); // typed amounts or percentages, by user id; null until something is typed
   const [events, setEvents] = useState([]); // the group's events, for the event picker
   const [eventId, setEventId] = useState(edit?.event_id != null ? String(edit.event_id) : ''); // the chosen event, '' for none
+  const [category, setCategory] = useState(edit?.category ?? ''); // free text; the chips fill in a preset
+  const [dueDate, setDueDate] = useState(edit?.due_date ?? ''); // '' for none
+  const [showReceipt, setShowReceipt] = useState(true); // the mini receipt beside the split. It is only a view: saving still saves one expense
+  const [repeats, setRepeats] = useState(Boolean(edit?.repeats_monthly));
+  const [categoryError, setCategoryError] = useState('');
+  const [dueError, setDueError] = useState('');
+  const catId = useId();
+  const dueId = useId();
   const [editOff, setEditOff] = useState(false); // the server can't save edits yet
   const [deleting, setDeleting] = useState(false); // the delete question is open (edit screen only)
   const [titleError, setTitleError] = useState('');
@@ -234,7 +246,7 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
   const split = calculateSplit({ totalCents, memberIds: participantIds, method, values: shownValues });
   // Deleting lives here, for the people allowed to change this expense (same rule as before).
   const isAdmin = members.some((m) => m.user_id === profile.id && m.is_admin);
-  const canDelete = Boolean(edit) && canChangeExpense({ expense: edit, myId: profile.id, isAdmin });
+  const canDelete = Boolean(edit) && canDeleteExpense({ expense: edit, myId: profile.id, isAdmin });
   const labels = labelsFor(members); // short names, like "Alice R.", instead of emails
   const emailOf = (id) => labels[id] ?? ''; // (the name is kept for the code below, it now holds the short name)
   const nobody = participantIds.length === 0;
@@ -294,9 +306,13 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
     setSubmitError('');
     const titleProblem = validateExpenseTitle(title);
     const totalProblem = validateExpenseTotal(totalText);
+    const categoryProblem = validateCategory(category);
+    const dueProblem = repeats && !dueDate ? 'Pick a due date so we know when it repeats.' : '';
     setTitleError(titleProblem);
     setTotalError(totalProblem);
-    if (titleProblem || totalProblem) {
+    setCategoryError(categoryProblem);
+    setDueError(dueProblem);
+    if (titleProblem || totalProblem || categoryProblem || dueProblem) {
       setFocusTick((n) => n + 1);
       return;
     }
@@ -315,6 +331,9 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
       amount: formatCents(totalCents),
       paidBy,
       eventId: eventId === '' ? null : Number(eventId),
+      category: category.trim() ? category.trim().replace(/\s+/g, ' ') : null,
+      dueDate,
+      repeatsMonthly: repeats,
       participantIds,
       splitMethod: method,
       splitValues: splitValuesForRequest({ method, memberIds: participantIds, values: shownValues, shares: split.shares }),
@@ -335,7 +354,8 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
     }
     const count = participantIds.length;
     const text = `Expense “${res.data?.description ?? title.trim()}” ${edit ? 'updated' : 'saved'}: ${formatMoney(totalCents)} shared by ${count} ${count === 1 ? 'person' : 'people'}.`;
-    navigate(`/groups/${groupId}`, { state: { group, notices: [{ kind: 'ok', text }] } });
+    if (returnTo) navigate(returnTo);
+    else navigate(`/groups/${groupId}`, { state: { group, notices: [{ kind: 'ok', text }] } });
   }
 
   if (status === 'denied') {
@@ -394,7 +414,7 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
             <label htmlFor={paidById} className="form-label fw-semibold">Paid by</label>
             <select
               id={paidById}
-              className="form-select form-select-lg"
+              className="form-select form-select-lg paid-select"
               value={paidBy ?? ''}
               onChange={(e) => setPayerId(Number(e.target.value))}
             >
@@ -424,6 +444,64 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
               <p id={eventHelpId} className="text-body-secondary small mt-1 mb-0">Picking an event puts its members in the split.</p>
             </div>
           )}
+
+          <div className="field">
+            <label htmlFor={catId} className="form-label fw-semibold">Category <span className="fw-normal text-body-secondary">(optional)</span></label>
+            <div className="cat-chips" role="group" aria-label="Category suggestions">
+              {CATEGORY_PRESETS.map((c) => {
+                const on = category.trim().toLowerCase() === c.toLowerCase();
+                return (
+                  <button key={c} type="button" className={`chip cat-chip${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => { setCategory(on ? '' : c); setCategoryError(''); }}>
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              id={catId}
+              className={`form-control form-control-lg cat-own mt-2${categoryError ? ' is-invalid' : ''}`}
+              placeholder="Or type your own"
+              maxLength={30}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              onBlur={() => setCategoryError(validateCategory(category))}
+              aria-invalid={categoryError ? 'true' : undefined}
+              aria-describedby={categoryError ? `${catId}-err` : undefined}
+              autoComplete="off"
+            />
+            {categoryError && <p id={`${catId}-err`} className="error form-error text-danger small mt-1 mb-0" role="alert">{categoryError}</p>}
+          </div>
+
+          <div className="field due-row">
+            <div>
+              <label htmlFor={dueId} className="form-label fw-semibold">Due date <span className="fw-normal text-body-secondary">(optional)</span></label>
+              <input
+                id={dueId}
+                type="date"
+                className={`form-control form-control-lg due-input${dueError ? ' is-invalid' : ''}`}
+                value={dueDate}
+                onChange={(e) => { setDueDate(e.target.value); if (e.target.value) setDueError(''); }}
+                aria-invalid={dueError ? 'true' : undefined}
+                aria-describedby={dueError ? `${dueId}-err` : undefined}
+              />
+            </div>
+            {dueError && <p id={`${dueId}-err`} className="error form-error text-danger small mb-0" role="alert">{dueError}</p>}
+          </div>
+
+          {/* Two options on one line: repeat each month, and show the mini receipt (only a view, nothing extra is saved). */}
+          <div className="field opt-row">
+            <label className="repeat-check">
+              <input type="checkbox" checked={repeats} onChange={(e) => { setRepeats(e.target.checked); if (!e.target.checked) setDueError(''); }} />
+              <span>Repeats monthly</span>
+            </label>
+            {!edit && (
+              <label className="repeat-check">
+                <input type="checkbox" checked={showReceipt} onChange={(e) => setShowReceipt(e.target.checked)} />
+                <span>Create a receipt</span>
+              </label>
+            )}
+          </div>
+          {repeats && dueDate && !dueError && <p className="text-body-secondary small mb-0 text-center">A copy is added on the same day each month.</p>}
 
           <fieldset className="plain">
             <legend>Who is in this expense?</legend>
@@ -608,11 +686,23 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
       {submitError && <Message kind="error" alert>{submitError}</Message>}
       {editOff && <NotAvailable id={editOffId}>Editing an expense isn’t available yet. Nothing was changed.</NotAvailable>}
 
+      {!edit && showReceipt && (
+        // The slip fills in as the title and total are typed, so it is clear what the receipt will start from.
+        <div className="add-slip">
+          <MiniReceipt
+            store={group.name}
+            date={new Date(dueDate ? `${dueDate}T12:00:00` : Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            lines={[{ key: 'first', label: title.trim() || 'Item', amount: formatMoney(totalCents ?? 0) }]}
+            total={formatMoney(totalCents ?? 0)}
+          />
+        </div>
+      )}
+
       <div className="btn-row">
         <button type="submit" className="btn btn-tint btn-shine" disabled={submitting || status !== 'ready' || editOff} aria-describedby={editOff ? editOffId : undefined}>
           <span className="btn-text">{submitting ? 'Saving expense…' : edit ? 'Save changes' : 'Save expense'}</span>
         </button>
-        <Link className="btn btn-ghost" to={`/groups/${groupId}`} state={{ group }}>Cancel</Link>
+        <Link className="btn btn-ghost" to={returnTo ?? `/groups/${groupId}`} state={returnTo ? undefined : { group }}>Cancel</Link>
         {canDelete && (
           <button type="button" className="btn btn-danger-outline" onClick={() => setDeleting(true)}>Delete expense</button>
         )}
@@ -627,7 +717,9 @@ function ExpenseFormFields({ group, edit, saved, title, setTitle, totalText, set
           startOnDelete
           onEdit={() => {}}
           onDeleted={(e) =>
-            navigate(`/groups/${groupId}`, { state: { group, notices: [{ kind: 'ok', text: `Expense “${e.description}” deleted. Balances are updated.` }] } })
+            returnTo
+              ? navigate(returnTo)
+              : navigate(`/groups/${groupId}`, { state: { group, notices: [{ kind: 'ok', text: `Expense “${e.description}” deleted. Balances are updated.` }] } })
           }
           onExpired={onExpired}
           onClose={() => setDeleting(false)}

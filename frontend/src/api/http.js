@@ -33,3 +33,20 @@ export async function request(method, path, body) {
   }
   return { ok: res.ok, status: res.status, data };
 }
+
+// Same as request, but sends a form (a file upload). The browser sets the Content-Type itself, with the boundary.
+export async function requestForm(method, path, form) {
+  let res;
+  try {
+    res = await fetch(path, { method, credentials: 'include', body: form });
+  } catch {
+    return { ok: false, status: 0, network: true };
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    // no body
+  }
+  return { ok: res.ok, status: res.status, data };
+}

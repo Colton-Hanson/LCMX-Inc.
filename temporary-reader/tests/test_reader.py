@@ -223,7 +223,9 @@ def test_to_backend_keeps_only_what_the_backend_stores():
         "total": "7.32",
     }))
     stored = to_backend(found)
-    assert set(stored) == {"store", "store_location", "receipt_date", "items"}
+    assert set(stored) == {"store", "store_location", "receipt_date", "items", "subtotal", "tax", "tip", "fees", "discounts", "total"}
+    assert stored["discounts"] == Decimal("0.50") and stored["fees"] is None
+    assert stored["total"] == Decimal("7.32")
     assert stored["items"][0] == {"name": "Apples", "quantity": 2, "unit_price": Decimal("1.25"), "line_total": Decimal("2.50")}
     banana = stored["items"][2]
     assert banana["quantity"] == 1 and banana["unit_price"] == banana["line_total"] == Decimal("0.81")

@@ -39,10 +39,12 @@ PROMPT = """Read this store receipt. Reply with JSON only, no other text, in exa
 Rules:
 - items: only the things bought, in the same order as on the receipt, every page.
 - quantity is a string: a whole number like "2", or a decimal like "1.37" for weighed or pumped amounts. Use "1" when no quantity is shown.
+- name is the item's name only. Leave out any product code, SKU or item number printed before it (write "SUMMER DRES", not "2457600 SUMMER DRES").
 - unit_price is the price of one unit as printed (it may have 3 decimals, like "3.459"). line_total is the printed amount for that line.
 - discounts: discount, coupon, savings and markdown lines, as positive amounts.
 - fees: shipping, delivery, service, bag or deposit charges that are not items.
-- tax is the total tax. tip is a tip or gratuity. total is the final amount paid.
+- tax is the total tax. tip is a tip or gratuity.
+- total is the LAST figure that already includes tax and any tip. Never use a payment line (tendered, cash, change due, card or gift card charged, balance after a partial payment).
 - Money is a string with two decimals, like "4.79". No currency signs, no minus signs.
 - store_location is the street address or city line printed under the store name.
 - Write receipt_date as YYYY-MM-DD whatever format the receipt uses.
@@ -180,7 +182,7 @@ def to_backend(found):
 
     The backend needs a whole quantity of at least 1, a 2 decimal unit price and an exact
     line total. A weighed or rounded line is stored as quantity 1 at its printed line total,
-    with the amount kept in the name. Tax, tip, fees and discounts are not stored.
+    with the amount kept in the name. Fees and discounts are stored as one sum each.
     """
     items = []
     for line in found["items"]:
@@ -198,7 +200,24 @@ def to_backend(found):
         "store_location": found["store_location"],
         "receipt_date": found["receipt_date"],
         "items": items,
+        "subtotal": sum((i["line_total"] for i in items), Decimal("0.00")),
+        "tax": _money(found.get("tax")),
+        "tip": _money(found.get("tip")),
+        "fees": _sum_charges(found.get("fees")),
+        "discounts": _sum_charges(found.get("discounts")),
+        "total": _money(found.get("total")),
     }
+
+
+def _money(value):
+    return Decimal(value) if value is not None else None
+
+
+def _sum_charges(lines):
+    """Adds up fee or discount lines. None when there are none."""
+    if not lines:
+        return None
+    return sum((Decimal(c["amount"]) for c in lines), Decimal("0.00"))
 
 
 def file_block(file_bytes, file_type):

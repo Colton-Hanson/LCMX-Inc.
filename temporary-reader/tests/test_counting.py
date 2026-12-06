@@ -72,13 +72,10 @@ def test_cap_refuses_the_next_call(runs):
     assert len(rows(runs)) == 1
 
 
-def test_same_error_three_times_stops_the_worker(runs):
+def test_same_error_many_times_never_stops_the_worker(runs):
     client = worker.CountingClient(FakeSdk(fail=RuntimeError("x")), max_calls=10)
-    for _ in range(2):
+    for _ in range(5):  # each failure is logged and raised as itself, nothing ends the loop
         with pytest.raises(RuntimeError):
             with client.messages.stream() as stream:
                 stream.get_final_message()
-    with pytest.raises(worker.StopWorker):
-        with client.messages.stream() as stream:
-            stream.get_final_message()
-    assert [r["error"] for r in rows(runs)] == ["RuntimeError"] * 3
+    assert [r["error"] for r in rows(runs)] == ["RuntimeError"] * 5

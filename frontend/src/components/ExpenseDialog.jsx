@@ -7,6 +7,9 @@ import Message from './Message.jsx';
 import NotAvailable from './NotAvailable.jsx';
 import MiniReceipt from './receipt/MiniReceipt.jsx';
 import { deleteExpense, isNotAvailable } from '../api/proposed.js';
+import { getReceipt } from '../api/receipts.js';
+import { receiptSlip } from '../lib/receiptExtras.js';
+import { formatReceiptDate } from '../lib/money.js';
 import { messageFromResult } from '../lib/apiErrors.js';
 import { CHANGE_RULE_TEXT } from '../lib/expensePermissions.js';
 import { formatCents, formatMoney, toCents } from '../lib/splits.js';
@@ -36,7 +39,7 @@ const dayOf = (value) => {
 //   onDeleted(expense)  called after it is deleted
 export default function ExpenseDialog({ expense, groupName, nameOf, canChange, startOnDelete = false, allowDelete = true, remove = deleteExpense, onEdit, onDeleted, onExpired, onClose }) {
   const offId = useId();
-  const [step, setStep] = useState(startOnDelete && canChange ? 'delete' : 'details');
+  const [step, setStep] = useState(startOnDelete && (typeof expense.can_delete === 'boolean' ? expense.can_delete : canChange) ? 'delete' : 'details');
   const [busy, setBusy] = useState(false);
   const [off, setOff] = useState(false);
   const [error, setError] = useState('');
@@ -45,6 +48,22 @@ export default function ExpenseDialog({ expense, groupName, nameOf, canChange, s
   useEffect(() => {
     if (off) keepRef.current?.focus();
   }, [off]);
+
+  // A scanned expense shows its real receipt; a typed one keeps the one-line slip.
+  const [receipt, setReceipt] = useState(null);
+  useEffect(() => {
+    if (expense.receipt_id == null) return undefined;
+    let cancelled = false;
+    getReceipt(expense.receipt_id).then((res) => {
+      if (!cancelled && res?.ok && res.data) setReceipt(res.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [expense.receipt_id]);
+  const slip = receipt ? receiptSlip(receipt) : null;
+  // The server flag wins; without it, delete follows the edit rule.
+  const mayDelete = allowDelete && (typeof expense.can_delete === 'boolean' ? expense.can_delete : canChange);
 
   const people = Object.entries(expense.shares ?? {}).map(([id, amount]) => ({ id, name: nameOf(Number(id)), amount: money(amount) }));
   const total = money(expense.amount);
@@ -76,7 +95,7 @@ export default function ExpenseDialog({ expense, groupName, nameOf, canChange, s
     return (
       <Dialog
         title="Delete this expense?"
-        description={`This deletes “${expense.description}” (${total}) and each person’s share of it. Balances in ${groupName} are worked out again without it, so what people owe each other will change. Kept: the group, its other expenses, payments already recorded, and the items on any receipt. This can’t be undone.`}
+        description={`This deletes “${expense.description}” (${total}) and each person’s share of it. Balances in ${groupName} are worked out again without it, so what people owe each other will change. Kept: the group, its other expenses, payments already recorded, and the items on any receipt${expense.is_receipt_linked ? ' (this one’s receipt is kept as abandoned, with its items)' : ''}. This can’t be undone.`}
         onClose={onClose}
       >
         {people.length > 0 && (
@@ -111,29 +130,41 @@ export default function ExpenseDialog({ expense, groupName, nameOf, canChange, s
           {shares}
         </div>
       )}
-      <MiniReceipt
-        store={groupName}
-        date={date}
-        lines={[{ key: expense.id, label: String(expense.description ?? '').toUpperCase(), amount: plain(expense.amount) }]}
-        total={plain(expense.amount)}
-      />
+      {slip ? (
+        <MiniReceipt
+          store={receipt.store || groupName}
+          location={receipt.store_location}
+          date={formatReceiptDate(receipt.receipt_date) || date}
+          lines={slip.lines}
+          extras={slip.extras}
+          total={slip.total}
+        />
+      ) : (
+        <MiniReceipt
+          store={groupName}
+          date={date}
+          lines={[{ key: expense.id, label: String(expense.description ?? '').toUpperCase(), amount: plain(expense.amount) }]}
+          total={plain(expense.amount)}
+        />
+      )}
       {!canChange && (
         <p className="sm-mute">{CHANGE_RULE_TEXT}</p>
       )}
+      {canChange && expense.is_receipt_linked && (
+        <p className="sm-mute">This expense came from a scanned receipt. Edit opens the receipt, where you can change its items and who shares them.</p>
+      )}
       <div className="btn-row">
         {canChange && (
-          <>
-            <button type="button" className="btn btn-tint" onClick={() => onEdit(expense)}>
-              <Icon name="edit" size={18} />
-              Edit
-            </button>
-            {allowDelete && (
-              <button type="button" className="btn btn-danger-outline" onClick={() => setStep('delete')}>
-                <Icon name="trash" size={18} />
-                Delete
-              </button>
-            )}
-          </>
+          <button type="button" className="btn btn-tint" onClick={() => onEdit(expense)}>
+            <Icon name="edit" size={18} />
+            Edit
+          </button>
+        )}
+        {mayDelete && (
+          <button type="button" className="btn btn-danger-outline" onClick={() => setStep('delete')}>
+            <Icon name="trash" size={18} />
+            Delete
+          </button>
         )}
         <button type="button" className="btn btn-ghost" data-autofocus onClick={onClose}>Close</button>
       </div>

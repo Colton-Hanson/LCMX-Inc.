@@ -103,24 +103,26 @@ describe('Balances: names and the +N more link', () => {
     expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [line(2, '25.00', many.map((e) => spent(e.id, e.created_at)))] }));
     expensesApi.getGroupExpenses.mockResolvedValue(ok(many));
     await openPage();
-    const more = screen.getByRole('button', { name: 'Show 2 more expenses for Maya' });
-    expect(more).toHaveTextContent('+2 more');
+    const more = screen.getByRole('button', { name: 'Show the 5 expenses for Maya' });
+    expect(more).toHaveTextContent('5 expenses');
     await user.click(more);
     expect(screen.getByRole('button', { name: 'Hide the expenses for Maya' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('button', { name: /^Item \d$/ })).toHaveLength(5);
-    expect(screen.queryByRole('button', { name: /more expenses for Maya/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Show the \d+ expenses for Maya$/ })).not.toBeInTheDocument();
   });
 
-  it('hides the grey summary line while a row is open and brings it back when closed', async () => {
+  it('keeps the group name while a row is open, and hides the expenses text until it is closed again', async () => {
     const user = userEvent.setup();
     const many = [1, 2].map((id) => ({ id, group_id: 5, description: `Item ${id}`, amount: '10.00', paid_by: 1, event_id: null, created_at: '2020-01-05T12:00:00', shares: { 1: '5.00', 2: '5.00' } }));
     expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [line(2, '10.00', many.map((e) => spent(e.id, e.created_at)))] }));
     expensesApi.getGroupExpenses.mockResolvedValue(ok(many));
     await openPage();
-    expect(document.querySelector('.bal-summary-text')).not.toBeNull();
+    expect(document.querySelector('.bal-sum-group')).not.toBeNull();
+    expect(screen.getByText('2 expenses')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show the expenses for Maya' }));
-    expect(document.querySelector('.bal-summary-text')).toBeNull();
+    expect(document.querySelector('.bal-sum-group')).not.toBeNull(); // the group stays, so there is no empty gap
+    expect(screen.queryByText('2 expenses')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Hide the expenses for Maya' }));
-    expect(document.querySelector('.bal-summary-text')).not.toBeNull();
+    expect(screen.getByText('2 expenses')).toBeInTheDocument();
   });
 });

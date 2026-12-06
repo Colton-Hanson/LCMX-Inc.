@@ -251,11 +251,12 @@ def test_get_receipt_uploaded_returns_empty_items_without_file_path(receipt_deta
         "status": "uploaded", "store": None, "store_location": None,
         "receipt_date": None, "items": [],
         "subtotal": None, "tax": None, "tip": None, "fees": None, "discount": None, "total": None,
+        "file_type": "jpg",  # added Dec 6 so the app can tell a receipt typed by hand ('img') from a scan
     }
     assert receipt_detail_client["seen_groups"] == [(17, 11)]
 
 
-# A receipt the reader finished returns the line items in order.
+# A receipt the AI finished returns the line items in order.
 def test_get_receipt_read_returns_ordered_items(receipt_detail_client):
     receipt_detail_client["receipt"].status = "read"
     receipt_detail_client["receipt"].store = "Grocery Market"

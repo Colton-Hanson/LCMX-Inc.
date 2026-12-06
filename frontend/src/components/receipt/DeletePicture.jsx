@@ -38,16 +38,18 @@ export default function DeletePicture({ receiptId, remove = deleteReceiptPicture
     const res = await remove(receiptId);
     setBusy(false);
     if (res.status === 401) return onExpired?.();
-    if (res.ok) {
+    // 404 means the picture is already gone (the server deletes it right after a receipt is saved), which is what
+    // the person wanted anyway.
+    if (res.ok || res.status === 404) {
       setOpen(false);
-      setDeleted(true);
+      setDeleted(res.ok ? true : 'already');
       onDeleted?.();
     } else if (isNotAvailable(res)) setOff(true);
     else setError(messageFromResult(res, 'We couldn’t delete the picture. Please try again.'));
   }
 
   if (deleted) {
-    return <Message kind="ok" role="status" boxRef={doneRef} tabIndex={-1}>Picture deleted. All items are kept.</Message>;
+    return <Message kind="ok" role="status" boxRef={doneRef} tabIndex={-1}>{deleted === 'already' ? 'The picture was already removed. All items are kept.' : 'Picture deleted. All items are kept.'}</Message>;
   }
 
   return (

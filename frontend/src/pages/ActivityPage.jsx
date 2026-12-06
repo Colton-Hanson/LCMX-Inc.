@@ -4,9 +4,9 @@ import { useAuth } from '../components/RequireAuth.jsx';
 import { getActivity } from '../api/admin.js';
 import { usePageTitle } from '../lib/usePageTitle.js';
 
-const KIND = { expense: 'Expense', settlement: 'Payment' };
+const KIND = { expense: 'Expense', settlement: 'Payment', membership: 'Group' };
 
-// Recent activity from the mockup heading. Membership changes are not stored, so they are not shown.
+// Recent activity from the mockup heading. Membership rows (someone joined or left) have no amount, so no dollar sign is drawn for them.
 export default function ActivityPage() {
   usePageTitle('Activity');
   const { onExpired } = useAuth();
@@ -54,7 +54,7 @@ export default function ActivityPage() {
                     <span className="row-title">{row.title}</span>
                     <span className="text-body-secondary">{row.group_name} · {KIND[row.kind] ?? row.kind}</span>
                   </span>
-                  <span>${row.amount}</span>
+                  {row.amount != null && <span>${row.amount}</span>}
                 </div>
               </li>
             ))}

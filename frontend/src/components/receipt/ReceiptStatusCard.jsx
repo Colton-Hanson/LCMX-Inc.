@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatCents, summarizeReceipt, toCents } from '../../lib/money.js';
+import { formatCents, summarizeReceipt } from '../../lib/money.js';
 import { slipDate, slipLines } from '../../lib/receiptMath.js';
+import { breakdownSlipRows, itemsCents, receiptBreakdown } from '../../lib/receiptBreakdown.js';
 import { KEEP_RULE } from './DeletePicture.jsx';
 import ExpandText from './ExpandText.jsx';
 import MiniReceipt from './MiniReceipt.jsx';
@@ -47,6 +48,8 @@ export default function ReceiptStatusCard({ state, receipt, fileName, elapsed, s
   }, [state]);
 
   const summary = state === 'read' ? summarizeReceipt(receipt) : null;
+  // Items subtotal, tax/tip/fees, discount and the real total (worked out from the parts when the server has no total).
+  const breakdown = state === 'read' ? receiptBreakdown(receipt, itemsCents(receipt?.items)) : null;
   const uploaded = (
     <CheckRow title="Upload successful" bold>
       {fileName && <ExpandText className="mute sm">{fileName}</ExpandText>}
@@ -87,6 +90,9 @@ export default function ReceiptStatusCard({ state, receipt, fileName, elapsed, s
             <dt>Date</dt><dd>{summary.date || '-'}</dd>
             <dt>Items</dt><dd>{summary.itemCount} found</dd>
             <dt>Items subtotal</dt><dd className="money">{summary.total}</dd>
+            {breakdown.taxTipFeesCents !== 0 && <><dt>Tax, tip &amp; fees</dt><dd className="money">{formatCents(breakdown.taxTipFeesCents)}</dd></>}
+            {breakdown.discountCents !== 0 && <><dt>Discount</dt><dd className="money">{`-${formatCents(breakdown.discountCents)}`}</dd></>}
+            <dt>Receipt total</dt><dd className="money">{formatCents(breakdown.totalCents)}</dd>
           </dl>
           <p className="mute sm">The AI can make mistakes. You will check every item on the next screen before anything is saved.</p>
           <MiniReceipt
@@ -94,7 +100,8 @@ export default function ReceiptStatusCard({ state, receipt, fileName, elapsed, s
             location={receipt?.store_location}
             date={slipDate(receipt?.receipt_date)}
             lines={slipLines(receipt?.items ?? [])}
-            total={formatCents((receipt?.items ?? []).reduce((sum, item) => sum + (toCents(item.line_total) ?? 0), 0)).replace('$', '')}
+            extras={breakdownSlipRows(breakdown)}
+            total={formatCents(breakdown.totalCents).replace('$', '')}
           />
           {receipt && <PictureSection receipt={receipt} myId={myId} isAdmin={isAdmin} onExpired={onExpired} load={loadPicture} remove={removePicture} />}
         </>

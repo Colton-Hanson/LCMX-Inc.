@@ -140,50 +140,60 @@ function GroupDetails({ groupId }) {
               <ul className="list-unstyled m-0 mt-3">
                 {events.map((ev) => {
                   const spent = groupExpenses.filter((e) => e.event_id === ev.id); // the expenses that belong to this event
-                  // Everyone with a share of those expenses (from the server's shares), so the shares add up to the totals.
-                  // The event's members come first. Someone the server put on an event expense who is NOT in the event is
-                  // listed after them and marked, instead of being left out.
-                  const sharers = [...new Set(spent.flatMap((e) => Object.keys(e.shares ?? {}).map(Number)))];
-                  const everyone = [...ev.member_ids.filter((id) => labels[id]), ...sharers.filter((id) => !ev.member_ids.includes(id))];
-                  const people = everyone.map((id) => {
-                    const cents = spent.reduce((sum, e) => sum + (toCents(e.shares?.[id]) ?? 0), 0);
-                    return { id, name: labels[id] ?? 'Former member', outside: !ev.member_ids.includes(id), share: spent.length > 0 ? formatMoney(cents) : '' };
+                  // Who paid what in this event, by payer name. For each payer: their expenses, and what every other person owes
+                  // them (the sum of that person's shares on the expenses this payer paid). All from the server's paid_by and shares.
+                  const nameOf = (id) => labels[id] ?? 'Former member';
+                  const byName = (x, y) => nameOf(x).localeCompare(nameOf(y));
+                  const payerIds = [...new Set(spent.map((e) => e.paid_by))].sort(byName);
+                  const payers = payerIds.map((id) => {
+                    const theirs = spent.filter((e) => e.paid_by === id).sort((x, y) => x.description.localeCompare(y.description));
+                    const owes = {};
+                    theirs.forEach((e) => Object.entries(e.shares ?? {}).forEach(([uid, amount]) => {
+                      if (Number(uid) !== id) owes[uid] = (owes[uid] ?? 0) + (toCents(amount) ?? 0);
+                    }));
+                    const owedBy = Object.keys(owes).map(Number).sort(byName).filter((uid) => owes[uid] > 0);
+                    return { id, theirs, total: theirs.reduce((sum, e) => sum + (toCents(e.amount) ?? 0), 0), owedBy, owes };
                   });
-                  const count = people.length;
+                  const sharers = new Set(spent.flatMap((e) => Object.keys(e.shares ?? {}).map(Number)));
+                  const names = payerIds.map(nameOf);
+                  const payersText = names.length <= 2 ? names.join(' and ') : `${names[0]}, ${names[1]} and ${names.length - 2} ${names.length - 2 === 1 ? 'other' : 'others'}`;
                   return (
                     <li key={ev.id} className="row-item">
                       <Logo size={32} /> {/* the pie logo marks every event */}
                       <span className="row-grow">
                         <span className="row-title">{ev.name}</span>
                       </span>
-                      {/* Same caret as the expenses: closed, "Split between N people"; open, each person with their circle. */}
-                      <details className="exp-split" open={eventRows.isOpen(ev.id)} onToggle={(e) => eventRows.setOpen(ev.id, e.currentTarget.open)}>
-                        <summary>{`Split between ${count} ${count === 1 ? 'person' : 'people'}`}</summary>
-                        <ul className="exp-split-list ev-people" aria-label={`Members in ${ev.name}`}>
-                          {people.map((p) => (
-                            <li key={p.id}>
-                              <Avatar text={p.name} />
-                              <span className="ev-pname">
-                                {p.name}
-                                {p.outside && <span className="ev-out"> · not in this event</span>}
-                              </span>
-                              {p.share && <span className="ev-pshare">{p.share}</span>}
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                      <ul className="ev-exps" aria-label={`Expenses in ${ev.name}`}>
-                        {spent.length === 0 && <li className="text-body-secondary small">No expenses yet</li>}
-                        {spent.map((e) => (
-                          <li key={e.id}>
-                            <span className="ev-exp-name">
-                              {e.description}
-                              <span className="ev-exp-by"> · {labels[e.paid_by] ?? 'Former member'} paid</span>
+                      {/* One caret per event: closed, who paid and how many split it; open, each payer in name order with
+                          their expenses and who owes them what. */}
+                      <details className="exp-split ev-details" open={eventRows.isOpen(ev.id)} onToggle={(e) => eventRows.setOpen(ev.id, e.currentTarget.open)}>
+                        <summary>
+                          <span className="ev-sum">
+                            <span>{spent.length === 0 ? 'No expenses yet' : `${payersText} paid for the event`}</span>
+                            <span className="ev-sum-sub">
+                              {spent.length === 0
+                                ? `${ev.member_ids.length} ${ev.member_ids.length === 1 ? 'person' : 'people'} in it`
+                                : `${sharers.size} ${sharers.size === 1 ? 'person' : 'people'} split it · ${spent.length} ${spent.length === 1 ? 'expense' : 'expenses'}`}
                             </span>
-                            <span className="ev-exp-amt">{money(e.amount)}</span>
-                          </li>
-                        ))}
-                      </ul>
+                          </span>
+                        </summary>
+                        {spent.length > 0 && (
+                          <ul className="ev-payers" aria-label={`Who paid in ${ev.name}`}>
+                            {payers.map((pr) => (
+                              <li key={pr.id}>
+                                <div className="ev-payer-head"><b>{nameOf(pr.id)} paid</b><span>{formatMoney(pr.total)}</span></div>
+                                <ul className="ev-exps" aria-label={`Expenses ${nameOf(pr.id)} paid in ${ev.name}`}>
+                                  {pr.theirs.map((e) => (
+                                    <li key={e.id}><span className="ev-exp-name">{e.description}</span><span className="ev-exp-amt">{money(e.amount)}</span></li>
+                                  ))}
+                                </ul>
+                                {pr.owedBy.length > 0 && (
+                                  <p className="ev-owes">Owed to {nameOf(pr.id)}: {pr.owedBy.map((uid) => `${nameOf(uid)} ${formatMoney(pr.owes[uid])}`).join(', ')}</p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
                     </li>
                   );
                 })}

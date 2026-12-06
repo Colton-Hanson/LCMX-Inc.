@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import EmailField from '../components/EmailField.jsx';
-import { avatarClass } from '../components/Avatar.jsx';
+import ProfilePhoto from '../components/ProfilePhoto.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import PasswordRules from '../components/PasswordRules.jsx';
 import { useAuth } from '../components/RequireAuth.jsx';
@@ -12,6 +12,8 @@ import {
   getProfile,
   requestEmailChange,
   updateProfile,
+  uploadProfilePhoto,
+  deleteProfilePhoto,
 } from '../api/auth.js';
 import { messageFromResult } from '../lib/apiErrors.js';
 import { initialsFor } from '../lib/initials.js';
@@ -155,6 +157,36 @@ function ProfileCard({ profile, onProfile, onExpired }) {
     setBusy(false);
   }
 
+  // Profile photo: pick a file, send it, and show the new picture. The server crops it to a square.
+  const photoInput = useRef(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  async function handlePhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again later
+    if (!file) return;
+    setPhotoError('');
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setPhotoError('Choose a JPEG, PNG or WebP picture.');
+    if (file.size > 2 * 1024 * 1024) return setPhotoError('That picture is larger than 2 MB. Choose a smaller one.');
+    setPhotoBusy(true);
+    const res = await uploadProfilePhoto(file);
+    setPhotoBusy(false);
+    if (res.status === 401) return onExpired();
+    if (!res.ok) return setPhotoError(messageFromResult(res, 'We couldn’t upload that picture. Please try again.'));
+    onProfile({ ...res.data, photo_version: Date.now() }); // photo_version makes the browser load the new picture
+    setNotice('Photo updated.');
+  }
+  async function handleRemovePhoto() {
+    setPhotoError('');
+    setPhotoBusy(true);
+    const res = await deleteProfilePhoto();
+    setPhotoBusy(false);
+    if (res.status === 401) return onExpired();
+    if (!res.ok) return setPhotoError(messageFromResult(res, 'We couldn’t remove the picture. Please try again.'));
+    onProfile(res.data);
+    setNotice('Photo removed.');
+  }
+
   // Send the code to finish the email change, then reload the profile so the new email shows up.
   async function handleConfirm(e) {
     e.preventDefault();
@@ -197,14 +229,20 @@ function ProfileCard({ profile, onProfile, onExpired }) {
 
   return (
     <SettingsCard id="profile" title="Profile">
-      {/* Photo upload isn't built yet, so the button is turned off and says why. */}
       <div className="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <span className={`account-avatar avatar-lg ${avatarClass(profile.name || profile.email)}`} aria-hidden="true">{initial}</span>
+        <ProfilePhoto profile={profile} className="avatar-lg" initial={initial} decorative />
         <div>
-          <button type="button" className="btn btn-ghost" disabled aria-describedby="photo-note">
-            Upload a photo
-          </button>
-          <p id="photo-note" className="text-body-secondary small mb-0 mt-1">Photo upload isn’t available yet.</p>
+          <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="visually-hidden" aria-label="Choose a profile photo" tabIndex={-1} onChange={handlePhoto} />
+          <div className="d-flex flex-wrap gap-2">
+            <button type="button" className="btn btn-ghost" disabled={photoBusy} onClick={() => photoInput.current?.click()} aria-describedby="photo-note">
+              {photoBusy ? 'Uploading…' : profile.photo_url ? 'Change photo' : 'Upload a photo'}
+            </button>
+            {profile.photo_url && (
+              <button type="button" className="btn btn-ghost" disabled={photoBusy} onClick={handleRemovePhoto}>Remove photo</button>
+            )}
+          </div>
+          <p id="photo-note" className="text-body-secondary small mb-0 mt-1">A JPEG, PNG or WebP picture, up to 2 MB. It is cropped to a square.</p>
+          <p className="error form-error text-danger small mb-0 mt-1" role="alert">{photoError}</p>
         </div>
       </div>
 

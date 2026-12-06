@@ -13,6 +13,8 @@
   padding: 0 14px;
 }
 .app-header .app-add + .account-menu { margin-left: 0; }
+/* Add expense, the bell and the avatar always sit together on the right, whatever the width. */
+.app-header--signed-in .account-menu { margin-left: 0; }
 
 @media (max-width: 575.98px) {
   /* Plus sign only; the words stay available to screen readers */
@@ -38,4 +40,125 @@
   .app-header { padding: 0 4px; gap: 2px; }
   .app-header .app-nav { gap: 0; }
   .app-header .app-nav-link { padding: 0 2px; font-size: 0.8125rem; }
+}
+
+.nav-short { display: none; }
+/* Only phones need the hidden full name (the visible text there is the short label). */
+.nav-hidden-name { display: none; }
+
+/* Notifications bell, next to the account menu. */
+.bell-menu { position: relative; flex: none; }
+.bell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.bell-button:hover { background: var(--raised); }
+.bell-button .ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bell-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--teal);
+  color: var(--on-teal);
+  font-size: .7rem;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+.bell-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1000;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .65);
+  animation: bell-in .2s ease-out;
+}
+@keyframes bell-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bell-popover { animation: none; } }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
+.bell-title { margin: 0; font-weight: 800; }
+.bell-all { min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--teal-link); font-weight: 700; cursor: pointer; }
+.bell-all:hover { background: var(--raised); }
+.bell-empty { margin: 0; padding: 8px 6px; color: var(--text-muted); }
+.bell-list { list-style: none; margin: 0; padding: 0; }
+.bell-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.bell-item:hover { background: var(--raised); }
+.bell-item.is-new { color: var(--text); font-weight: 600; }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: var(--teal); }
+.bell-text { min-width: 0; overflow-wrap: anywhere; }
+.bell-when { display: block; font-size: .8125rem; font-weight: 400; color: var(--text-muted); }
+
+/* Narrow screens: the nav moves to its own row so nothing scrolls sideways. */
+@media (max-width: 899.98px) {
+  .app-header.app-header--signed-in { height: auto; min-height: var(--header-h); flex-wrap: wrap; row-gap: 2px; padding-top: 6px; padding-bottom: 6px; }
+  .app-header--signed-in .app-nav { order: 10; flex: 1 1 100%; margin-left: 0; justify-content: space-between; }
+  .app-header--signed-in .app-brand-name { display: none; }
+}
+@media (max-width: 575.98px) {
+  .app-header .bell-button { padding: 0 4px; }
+  /* Short labels on phones so the six links fit in one row. */
+  .app-header .nav-full { display: none; }
+  .app-header .nav-short { display: inline; }
+  .app-header .nav-hidden-name { display: inline; }
+  .app-header--signed-in .app-nav { gap: 0; flex-wrap: wrap; justify-content: space-around; }
+  .app-header--signed-in .app-nav-link { padding: 0 8px; font-size: 0.9375rem; letter-spacing: .04em; }
+  /* Pin the bell menu to the screen edges so it never runs off the left side. */
+  .bell-popover { position: fixed; top: 56px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 72px); }
+}
+@media (max-width: 374px) {
+  .app-header--signed-in .app-nav-link { padding: 0 4px; }
+}
+
+/* Phones: ONE row. The logo is left out (HM goes Home), the six short links share the middle, then +, bell, avatar. */
+@media (max-width: 575.98px) {
+  .app-header.app-header--signed-in { height: var(--header-h); min-height: 0; flex-wrap: nowrap; row-gap: 0; padding: 0 6px; gap: 2px; }
+  .app-header--signed-in .app-brand { display: none; }
+  .app-header--signed-in .app-nav { order: 0; flex: 1 1 auto; min-width: 0; margin: 0; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .app-header--signed-in .app-nav-link { padding: 0 4px; font-size: .8125rem; letter-spacing: .02em; min-height: 44px; }
+  .app-header .app-add { margin-left: 0; min-width: 40px; padding: 0 8px; }
+  .app-header .bell-button, .app-header .account-button { min-width: 36px; padding: 0 4px; }
+}
+@media (max-width: 374px) {
+  .app-header--signed-in .app-nav-link { padding: 0 2px; font-size: .75rem; }
+}
+
+/* Phones: Home is the pie mark in a soft teal box, so it looks like something to tap. */
+@media (max-width: 575.98px) {
+  .app-header .nav-home .nav-short { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 34px; border-radius: 10px; background: rgba(59, 180, 176, .16); border: 1px solid rgba(59, 180, 176, .55); }
+  .app-header .nav-home.active .nav-short { background: rgba(59, 180, 176, .3); }
+  .app-header .nav-home:active .nav-short { background: rgba(59, 180, 176, .42); }
 }

@@ -14,10 +14,11 @@ import { getBalances, getGroupExpenses } from '../api/expenses.js';
 import { getMembers, getMyGroups } from '../api/groups.js';
 import { getGroupSettlements, isNotAvailable, recordSettlement } from '../api/proposed.js';
 import { buildBalances, FORMER_MEMBER } from '../lib/balances.js';
-import { canChangeExpense } from '../lib/expensePermissions.js';
+import { canChangeExpense, editTarget } from '../lib/expensePermissions.js';
 import { labelsFor } from '../lib/people.js';
-import { formatDay, historyText, newestFirst, receivedThisMonth, toDate } from '../lib/settle.js';
+import { formatDay, historyParts, newestFirst, receivedThisMonth, toDate } from '../lib/settle.js';
 import { formatCents, formatMoney, toCents } from '../lib/splits.js';
+import { currentMonth, monthLabel } from '../lib/report.js';
 import { usePageTitle } from '../lib/usePageTitle.js';
 import '../balances.css';
 import '../receipt.css';
@@ -119,7 +120,6 @@ function useSettlements(groupIds) {
 // "+$12.50" or "−$12.50" (a real minus sign); a zero amount has no sign.
 const signed = (cents, sign) => (cents > 0 ? sign : '') + formatMoney(cents);
 
-const SHOWN_LINES = 3; // expense lines shown in the row before "+N more"
 // The yellow "Received (manual)" pill on a row where the person STILL owes more (a part payment you recorded).
 // Switched off for now: next to "Mark received" it looked confusing. The code stays; set this to true to bring it back.
 const SHOW_MANUAL_PILL_ON_PARTIAL = false;
@@ -137,34 +137,31 @@ function RowDetail({ row, expense, allowed, onOpen, onEdit, open, onToggle }) {
   const listId = useId();
   const { lines, groupName } = row;
   if (lines.length === 0) return <span className="row-sub">{groupName}</span>;
-  const more = lines.length - SHOWN_LINES;
   const hasOffset = lines.some((l) => l.offset);
-  const text = `${groupName} · ${lines.slice(0, SHOWN_LINES).map(lineText).join(', ')}`;
   return (
     <div className="bal-detail">
       {/* The grey summary line is only there while the row is closed. Open, the list below says it all. */}
       <div className={`bal-summary${open ? ' is-open' : ''}`}>
-        {!open && (
-          <span className="bal-summary-text">
-            {text}
-            {more > 0 && (
-              <>
-                {' '}
-                <button type="button" className="bal-more" aria-label={`Show ${more} more expenses for ${row.name}`} onClick={onToggle}>{`+${more} more`}</button>
-              </>
-            )}
-          </span>
-        )}
-        <button
-          type="button"
-          className="bal-caret"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-label={`${open ? 'Hide' : 'Show'} the expenses for ${row.name}`}
-          onClick={onToggle}
-        >
-          <svg className="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-        </button>
+        {/* Under the name: the group, then the one expense or "N expenses" with the caret right beside it.
+            The group stays when the list is open; the expenses text goes, because the list below says it all. */}
+        <span className="bal-sum-line bal-sum-group">{groupName}</span>
+        <div className="bal-sum-row">
+          {!open && (lines.length === 1 ? (
+            <span className="bal-sum-line bal-sum-items">{lineText(lines[0])}</span>
+          ) : (
+            <button type="button" className="bal-more" aria-label={`Show the ${lines.length} expenses for ${row.name}`} onClick={onToggle}>{`${lines.length} expenses`}</button>
+          ))}
+          <button
+            type="button"
+            className="bal-caret"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-label={`${open ? 'Hide' : 'Show'} the expenses for ${row.name}`}
+            onClick={onToggle}
+          >
+            <svg className="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </div>
       </div>
       <div id={listId} hidden={!open}>
         {open && (
@@ -273,7 +270,13 @@ function History({ history, myId, names, groupNames, onRetry }) {
               <li className="hist-row" key={s.id}>
                 <Avatar text={names[s.group_id]?.[other] ?? '?'} />
                 <div className="hist-body">
-                  <p>{historyText(s, myId, names[s.group_id])}</p>
+                  <p>
+                    {historyParts(s, myId, names[s.group_id]).map((part, i) => (
+                      typeof part === 'string' ? part
+                        : part.name != null ? <span key={i} className="hist-name">{part.name}</span>
+                        : <span key={i} className="hist-manual">{part.manual}</span>
+                    ))}
+                  </p>
                   <p className="sm-mute">{groupNames[s.group_id] ?? `Group ${s.group_id}`}</p>
                 </div>
                 <div className="hist-end">
@@ -298,6 +301,12 @@ export function BalancesView({ data, history, myId, onRecord, onChanged, onRetry
   const navigate = useNavigate();
   const [open, setOpen] = useState(null); // the expense shown in the details dialog
   const [expanded, setExpanded] = useState(() => new Set()); // keys of the rows whose expense list is open
+  // Opens on the current month when it has anything in it, so the list is short. '' = all months, or 'YYYY-MM'.
+  const [month, setMonth] = useState(() => {
+    const now = currentMonth();
+    const has = [...data.owedToYou, ...data.youOwe].some((r) => r.lines.some((l) => String(l.at ?? '').startsWith(now)));
+    return has ? now : '';
+  });
   const [view, setView] = useState(() => (data.owedToYou.length === 0 && data.youOwe.length > 0 ? 'owe' : 'owed'));
   const [dialog, setDialog] = useState(null); // { row, owes }
   const [off, setOff] = useState(false); // the server can't record payments yet
@@ -352,12 +361,24 @@ export function BalancesView({ data, history, myId, onRecord, onChanged, onRetry
   const newestFirstRows = (list) => [...list].sort((a, b) => activityAt(b) - activityAt(a)); // ties keep their order
   const whenOf = (row) => (activityAt(row) > 0 ? formatDay(new Date(activityAt(row)).toISOString()) : '');
 
-  const rows = [
+  const allRows = [
     ...(view !== 'owe' ? newestFirstRows(data.owedToYou).map((row) => ({ row, kind: 'owed' })) : []),
     ...(view !== 'owe' ? newestFirstRows(receivedRows).map((row) => ({ row, kind: 'received' })) : []),
     ...(view !== 'owed' ? newestFirstRows(data.youOwe).map((row) => ({ row, kind: 'owe' })) : []),
     ...(view !== 'owed' ? data.paidUp.filter((row) => !receivedKeys.has(row.key)).map((row) => ({ row, kind: 'paid' })) : []),
   ];
+  // Month filter: the months that have expenses behind a balance, newest first. Picking one shows only that month's
+  // expenses under each person, and each amount becomes what that month adds to the balance (the running total is
+  // still the big number at the top). Payments and paid-up rows belong to no month, so they are hidden then.
+  const monthsWithLines = [...new Set([...data.owedToYou, ...data.youOwe].flatMap((r) => r.lines.map((l) => String(l.at ?? '').slice(0, 7))).filter(Boolean))].sort().reverse();
+  const rows = month
+    ? allRows.flatMap(({ row, kind }) => {
+        if (kind !== 'owed' && kind !== 'owe') return [];
+        const lines = row.lines.filter((l) => String(l.at ?? '').startsWith(month));
+        const net = lines.reduce((sum, l) => sum + (l.offset ? -l.cents : l.cents), 0);
+        return lines.length > 0 && net > 0 ? [{ row: { ...row, lines, cents: net, settled: false }, kind }] : [];
+      })
+    : allRows;
   const withLines = rows.filter(({ row }) => row.lines.length > 0).map(({ row, kind }) => `${kind}-${row.key}`);
   const allOpen = withLines.length > 0 && withLines.every((k) => expanded.has(k));
   const toggleRow = (key) =>
@@ -377,8 +398,10 @@ export function BalancesView({ data, history, myId, onRecord, onChanged, onRetry
 
   const expenseOf = (groupId) => (line) => (data.expensesByGroup?.[groupId] ?? []).find((e) => e.id === line.id);
   const allowed = (e) => canChangeExpense({ expense: e, myId, isAdmin: Boolean(data.adminGroups?.[e.group_id]) });
-  const editExpense = (e) =>
-    navigate(`/groups/${e.group_id}/expenses/new`, { state: { group: { id: e.group_id, name: groupNames[e.group_id] ?? 'Group', type: '' }, edit: e } });
+  const editExpense = (e) => {
+    const [path, state] = editTarget(e, { id: e.group_id, name: groupNames[e.group_id] ?? 'Group', type: '' });
+    navigate(path, { state: { ...state, returnTo: '/balances' } }); // Cancel and Save come back here, not to the group page
+  };
   const nameOf = (groupId) => (id) => (id === myId ? 'You' : data.namesByGroup?.[groupId]?.[id] ?? FORMER_MEMBER);
 
   function done(paid, left) {
@@ -433,13 +456,25 @@ export function BalancesView({ data, history, myId, onRecord, onChanged, onRetry
       <div className="bal-cols">
         <section className="panel bal-main" aria-labelledby="bal-list">
           <div className="bal-list-head">
-            <h2 id="bal-list">{TITLES[view]}</h2>
-            {withLines.length > 0 && (
-              <button type="button" className="btn btn-ghost btn-s" onClick={toggleAll}>
-                {allOpen ? 'Collapse all' : 'Expand all'}
-              </button>
-            )}
+            <h2 id="bal-list" className={view === 'all' ? 'is-long' : undefined}>{TITLES[view]}</h2>
+            <div className="bal-list-tools">
+              {monthsWithLines.length > 1 && (
+                <label className="bal-month">
+                  <span className="visually-hidden">Month</span>
+                  <select className="form-select form-select-sm" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Show expenses from">
+                    <option value="">All months</option>
+                    {monthsWithLines.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+                  </select>
+                </label>
+              )}
+              {withLines.length > 0 && (
+                <button type="button" className="btn btn-ghost btn-s" onClick={toggleAll}>
+                  {allOpen ? 'Collapse all' : 'Expand all'}
+                </button>
+              )}
+            </div>
           </div>
+          {month && <p className="bal-note bal-note--one">This month only. Totals above count all months.</p>}
           {rows.length === 0 ? (
             <p className="text-body-secondary mb-0">{empty}</p>
           ) : (
@@ -459,9 +494,12 @@ export function BalancesView({ data, history, myId, onRecord, onChanged, onRetry
               ))}
             </ul>
           )}
-          <p className="bal-foot">
-            This app does not move money. “Pay” records that a payment was made outside the app. A yellow Received (manual) pill means you recorded the payment yourself and the other person has not confirmed. A recorded payment can’t be undone.
-          </p>
+          <div className="bal-foot">
+            <p>This app does not move money.</p>
+            <p>“Pay” records a payment made outside the app.</p>
+            <p><span className="bal-manual-word">Received (manual)</span> is payment unconfirmed.</p>
+            <p>A recorded payment can’t be undone.</p>
+          </div>
         </section>
 
         <History history={{ ...history, list: mine }} myId={myId} names={data.namesByGroup ?? {}} groupNames={groupNames} onRetry={onRetryHistory} />

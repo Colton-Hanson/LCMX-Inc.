@@ -51,6 +51,7 @@ class ReceiptDetailResponse(ReceiptAmounts):
     store: str | None
     store_location: str | None
     receipt_date: date | None
+    file_type: str | None = None  # 'img' marks a receipt typed in by hand (no picture)
     items: list[ReceiptItemResponse]
 
 
@@ -120,6 +121,44 @@ def _validate_file(upload: UploadFile, data: bytes) -> str:
                           "Upload a readable, unprotected PDF.")
 
     return file_type
+
+
+class ManualReceiptRequest(BaseModel):
+    group_id: int
+    store: str | None = None
+    store_location: str | None = None
+    receipt_date: date | None = None
+
+
+@router.post("/manual", status_code=status.HTTP_201_CREATED, response_model=ReceiptUploadResponse)
+def create_manual_receipt(
+    payload: ManualReceiptRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """A receipt typed in by hand (Dec 6; see frontend/CHANGES_DEC6.md).
+
+    It is an ordinary receipt row that is already `read`, with no picture (file_path is null, file_type 'img', size 0).
+    The person then adds its items with PUT /receipts/{id}/items and saves it with POST /receipts/{id}/confirm,
+    exactly like a scanned receipt, so the expense gets the same items, tax/tip and mini receipt.
+    """
+    if payload.group_id <= 0:
+        raise HTTPException(status_code=422, detail="Choose a group.")
+    require_group_membership(payload.group_id, current_user, db)
+    store = (payload.store or "").strip() or None
+    location = (payload.store_location or "").strip() or None
+    if (store and len(store) > 255) or (location and len(location) > 255):
+        raise HTTPException(status_code=422, detail="Store name and location must be 255 characters or fewer.")
+    receipt = Receipt(
+        group_id=payload.group_id, uploader=current_user.id, expense_id=None, file_path=None,
+        file_type="img", size=0, status="read", store=store, store_location=location,
+        receipt_date=payload.receipt_date or date.today(),
+    )
+    db.add(receipt)
+    db.commit()
+    db.refresh(receipt)
+    return ReceiptUploadResponse(id=receipt.id, group_id=receipt.group_id, uploader=receipt.uploader,
+                                 status=receipt.status, file_type=receipt.file_type, size=receipt.size)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ReceiptUploadResponse)
@@ -209,6 +248,7 @@ def get_receipt(
         store=receipt.store,
         store_location=receipt.store_location,
         receipt_date=receipt.receipt_date,
+        file_type=receipt.file_type,
         **{field: getattr(receipt, field) for field in AMOUNT_FIELDS},
         items=[
             ReceiptItemResponse(

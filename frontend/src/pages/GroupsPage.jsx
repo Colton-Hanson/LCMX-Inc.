@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from '../components/Avatar.jsx';
+import Logo from '../components/Logo.jsx';
 import Message from '../components/Message.jsx';
 import PendingInvites from '../components/PendingInvites.jsx';
 import { useAuth } from '../components/RequireAuth.jsx';
@@ -70,7 +71,7 @@ export default function GroupsPage() {
                   <Avatar text={g.name} large single />
                   <span className="pill">{typeLabel(g.group_type)}</span>
                 </span>
-                <span className="group-card-name">{g.name}</span>
+                <span className="group-card-name">{g.name} <Logo size={20} /></span>
               </Link>
             </li>
           ))}

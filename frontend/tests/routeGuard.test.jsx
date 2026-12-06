@@ -1,7 +1,7 @@
 // Tests for the route guard: pages that need a login send guests and expired sessions to the login page.
 // The API module is mocked, so no backend is needed. Run with: npm test
 
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -54,7 +54,7 @@ describe('Route guard', () => {
     const user = userEvent.setup();
     renderAt('/settings');
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Home' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Home$/ })); // the Settings page has its own Home link too
     expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Sam$/ })).toBeInTheDocument();
     expect(api.getProfile).toHaveBeenCalledTimes(1);
   });

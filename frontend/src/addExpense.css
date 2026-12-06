@@ -204,3 +204,37 @@
 
 /* Words that should start with a capital on screen, without changing the words a screen reader hears */
 .cap { text-transform: capitalize; }
+
+/* Category chips, due date and repeat. */
+.cat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat-chip { padding: 4px 16px; }
+.due-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.due-row > div { flex: 1 1 200px; }
+.due-row .error, .due-row > p { flex-basis: 100%; }
+.repeat-check { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.repeat-check input { width: 22px; height: 22px; accent-color: var(--teal); }
+
+/* Category, due date and repeat: centred and as wide as the other fields in the card (Dec 6 alignment fix). */
+.add-expense .cat-chips { justify-content: center; max-width: 360px; margin-inline: auto; }
+.add-expense .cat-chip { padding: 2px 12px; min-height: 36px; }
+.add-expense .due-row { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.add-expense .due-row > div { flex: none; width: 100%; max-width: 360px; }
+.add-expense .due-row .repeat-check { justify-content: center; }
+.add-expense .due-row .error, .add-expense .due-row > p { flex-basis: auto; text-align: center; }
+
+/* The receipt preview fills the empty space in the split card, above the buttons. */
+.add-slip { margin: 16px auto 0; width: 100%; max-width: 280px; }
+@media (min-width: 900px) { .add-slip { margin-top: auto; margin-bottom: 16px; } }
+
+/* Dec 6 field tweaks: Paid by is narrower, the own-category text is centred, the due date is only as wide as a date. */
+.add-expense .form-select.paid-select { max-width: 15rem; }
+.add-expense .cat-own, .add-expense .cat-own::placeholder { text-align: center; }
+.add-expense .due-row > div { width: auto; max-width: none; text-align: center; }
+.add-expense .due-input { width: 11.5rem; max-width: 100%; margin-inline: auto; text-align: center; }
+.add-expense .opt-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
+@media (max-width: 575.98px) {
+  /* Both options still fit on one line at 375px. */
+  .add-expense .opt-row { flex-wrap: nowrap; gap: 0 14px; }
+  .add-expense .opt-row .repeat-check { gap: 6px; font-size: .875rem; white-space: nowrap; }
+  .add-expense .opt-row .repeat-check input { width: 20px; height: 20px; }
+}

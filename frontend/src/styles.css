@@ -19,7 +19,7 @@
 
   --ok: #75b798;
   --ok-soft: #15301f;
-  --error: #ff8a80;
+  --error: #ff6b6b;
   --error-soft: #3a1d1b;
   --warn: #f0a45c;
   --warn-soft: #33261a;
@@ -500,9 +500,12 @@ a.row-item:hover .row-title { color: var(--teal-link); }
   color: var(--text);
   text-decoration: none;
 }
-.group-card:hover { border-color: var(--teal); color: var(--text); }
+/* A teal outline marks the whole card as something to open. Hover, keyboard focus and a finger down all fill it with the same teal as the Create group button. */
+.group-card { border-color: var(--teal); -webkit-tap-highlight-color: transparent; transition: background-color .12s, border-color .12s; }
+.group-card:hover, .group-card:focus-visible, .group-card:active { border-color: var(--teal-hover); background: color-mix(in srgb, var(--teal) 18%, var(--surface)); color: var(--text); }
+.group-card-name .logo-mark { vertical-align: -4px; margin-left: 4px; }
 .group-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.group-card-name { display: block; font-weight: 700; font-size: 1.125rem; overflow-wrap: anywhere; }
+.group-card-name { display: block; font-weight: 700; font-size: 1.125rem; overflow-wrap: anywhere; color: var(--teal-link); }
 
 /* Boxed messages. */
 .msg {
@@ -638,3 +641,6 @@ button.chip { cursor: pointer; text-align: left; }
 
 fieldset.plain { margin: 0; padding: 0; border: 0; min-width: 0; }
 fieldset.plain > legend { float: none; width: auto; padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 600; }
+
+/* A photo in place of the initials in the round avatar (top bar and Settings) */
+.account-avatar.account-photo { object-fit: cover; display: inline-block; }

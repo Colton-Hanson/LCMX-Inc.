@@ -208,10 +208,11 @@ describe('Receipt picture', () => {
   const show = (props = {}) =>
     render(<main><PictureSection receipt={receipt} myId={1} isAdmin={false} load={receiptsApi.getReceiptPicture} remove={proposedApi.deleteReceiptPicture} {...props} /></main>);
 
-  it('shows the picture with alt text, and the delete button for the uploader', async () => {
+  it('shows the picture with alt text and the note that it is deleted after saving, with no delete button', async () => {
     show();
     expect(await screen.findByRole('button', { name: /Photo of the receipt from Corner Market/ })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Delete receipt picture' })).toBeInTheDocument();
+    expect(await screen.findByText('This picture is deleted after you save the expense. The items are kept.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete receipt picture' })).not.toBeInTheDocument();
     expect(receiptsApi.getReceiptPicture).toHaveBeenCalledWith(9);
   });
 
@@ -256,40 +257,13 @@ describe('Receipt picture', () => {
     expect(screen.queryByRole('button', { name: 'Delete receipt picture' })).not.toBeInTheDocument();
     expect(await checkA11y()).toHaveNoViolations();
   });
-
-  it('switches to Picture removed after deleting', async () => {
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole('button', { name: 'Delete receipt picture' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete picture' }));
-    expect(await screen.findByText('Picture deleted. All items are kept.')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Picture removed. The items are kept.' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Photo of the receipt/ })).not.toBeInTheDocument();
-    expect(await checkA11y()).toHaveNoViolations();
-  });
 });
 
 describe('Receipt status screen', () => {
-  it('shows the mini receipt and the delete button once the receipt is read', async () => {
-    const user = userEvent.setup();
+  it('shows the mini receipt and the picture, with no delete button, once the receipt is read', async () => {
     renderApp('/receipts/9');
     expect(await screen.findByRole('group', { name: 'Receipt: Corner Market, 10/03/26, 2 items, total 9.17' })).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Delete receipt picture' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete picture' }));
-    expect(proposedApi.deleteReceiptPicture).toHaveBeenCalledWith(9); // the id from the receipt itself
-    expect(await screen.findByText('Picture deleted. All items are kept.')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Picture removed. The items are kept.' })).toBeInTheDocument();
-  });
-
-  it('gives the delete button to a group admin who did not upload it, and not to other members', async () => {
-    receiptsApi.getReceipt.mockResolvedValue(ok({ ...receipt, uploader: 2 }));
-    groupsApi.getMembers.mockResolvedValue(ok([{ user_id: 1, email: me.email, is_admin: true }]));
-    const first = renderApp('/receipts/9');
-    expect(await screen.findByRole('button', { name: 'Delete receipt picture' })).toBeInTheDocument();
-    first.unmount();
-    groupsApi.getMembers.mockResolvedValue(ok([{ user_id: 1, email: me.email, is_admin: false }]));
-    renderApp('/receipts/9');
-    await screen.findByRole('button', { name: /Photo of the receipt from Corner Market/ });
+    expect(await screen.findByText('This picture is deleted after you save the expense. The items are kept.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete receipt picture' })).not.toBeInTheDocument();
   });
 

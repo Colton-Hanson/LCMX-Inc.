@@ -1,5 +1,6 @@
 // Receipt calls to the backend. Pages use these instead of fetch.
-// Routes: POST /receipts, GET /receipts/{id}, PUT /receipts/{id}/items, POST /receipts/{id}/confirm, GET /receipts/{id}/picture.
+// Routes: POST /receipts, GET /receipts/{id}, PUT /receipts/{id}/items, POST /receipts/{id}/confirm, GET /receipts/{id}/picture,
+// GET and PUT /receipts/{id}/confirmed (editing a saved scanned expense).
 
 import { API_PREFIX, request } from './http.js';
 
@@ -70,3 +71,21 @@ export async function getReceiptPicture(receiptId) {
   }
   return { ok: false, status: res.status, data };
 }
+
+// A saved (confirmed) receipt as an editable payload: { receipt_id, expense_id, group_id, description, paid_by, event_id,
+// category, store, store_location, subtotal, tax, tip, fees, discount, total, items: [{ id, name, quantity, unit_price,
+// line_total, shares: [{ user_id, amount }] | null }] }.
+// 403 = not the person who made the expense and not a group admin. 409 = the receipt is not saved as an expense.
+export const getConfirmedReceipt = (receiptId) => request('GET', `${RECEIPTS_PATH}/${encodeURIComponent(receiptId)}/confirmed`);
+
+// Saves the edit of a saved receipt in one go. body: { paid_by, description, event_id?, category?, store?, store_location?,
+// subtotal?, tax?, tip?, fees?, discount?, total?, items: [{ id?, name, quantity, unit_price, shares? | member_ids? }] }.
+// An item left out is removed; an item with no id is new; an item with neither shares nor member_ids is left out of the
+// expense. At least one item must be assigned. Resolves to the same reply as confirming: { receipt_id, expense_id, status, amount, shares, ... }.
+export const saveConfirmedReceipt = (receiptId, body) => request('PUT', `${RECEIPTS_PATH}/${encodeURIComponent(receiptId)}/confirmed`, body);
+
+// A receipt typed in by hand (no picture): { group_id, store?, store_location?, receipt_date? }. The reply is like an upload's
+// ({ id, group_id, uploader, status: 'read', file_type: 'img', size: 0 }); the items are then added with saveReceiptItems and the
+// receipt is saved with confirmReceipt, exactly like a scanned one.
+export const createManualReceipt = ({ groupId, store }) =>
+  request('POST', `${RECEIPTS_PATH}/manual`, { group_id: groupId, store: store ? String(store).trim() : null });

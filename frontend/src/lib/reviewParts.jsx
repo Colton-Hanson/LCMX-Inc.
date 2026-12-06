@@ -26,7 +26,8 @@ export function reviewBlocker(receipt) {
   if (receipt.status !== 'read') {
     return { step: 2, title: 'The AI is still reading this receipt', text: 'The items will be ready to check as soon as it finishes.', actions: <><Link className="btn btn-tint" to={`/receipts/${id}`}>Back to the receipt</Link>{home}</> };
   }
-  if ((receipt.items ?? []).length === 0) {
+  // A receipt typed by hand (file_type 'img') starts with no items; the person adds them on the review screen.
+  if ((receipt.items ?? []).length === 0 && receipt.file_type !== 'img') {
     return { step: 2, title: 'The AI couldn’t read this receipt', text: 'No items were found on it. Try another picture or take a new photo.', actions: <>{again}{home}</> };
   }
   return null;

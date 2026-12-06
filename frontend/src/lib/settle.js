@@ -30,16 +30,22 @@ export function formatDay(value, now = new Date()) {
 // Newest first. Used to merge the lists of several groups. (An id that isn't a number counts as 0.)
 export const newestFirst = (a, b) => toDate(b.settlement_time) - toDate(a.settlement_time) || (Number(b.id) || 0) - (Number(a.id) || 0);
 
-// One history line from your side. names is { userId: 'name' }.
-export function historyText(s, myId, names = {}) {
+// One history line from your side, in pieces so the screen can colour them: plain text, the other person's name
+// ({ name }) and the word "(manual)" ({ manual }). names is { userId: 'name' }.
+export function historyParts(s, myId, names = {}) {
   const nameOf = (id) => names[id] ?? 'A group member';
   const iPaid = s.paid_by === myId;
-  const other = nameOf(iPaid ? s.recipient : s.paid_by);
+  const other = { name: nameOf(iPaid ? s.recipient : s.paid_by) };
   const byMe = (s.recorded_by ?? s.paid_by) === myId;
-  if (iPaid && byMe) return `You marked a payment to ${other} as paid outside the app`;
-  if (iPaid) return `${other} marked your payment as received`;
-  if (byMe) return `You marked ${other} as paid (manual)`;
-  return `${other} marked a payment to you as paid outside the app`;
+  if (iPaid && byMe) return ['You marked a payment to ', other, ' as paid outside the app'];
+  if (iPaid) return [other, ' marked your payment as received'];
+  if (byMe) return ['You marked ', other, ' as paid ', { manual: '(manual)' }];
+  return [other, ' marked a payment to you as paid outside the app'];
+}
+
+// The same line as plain text.
+export function historyText(s, myId, names = {}) {
+  return historyParts(s, myId, names).map((p) => (typeof p === 'string' ? p : p.name ?? p.manual)).join('');
 }
 
 // Money that was paid to you in the same month as `now`, from the server's settlements.

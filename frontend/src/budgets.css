@@ -1,0 +1,41 @@
+/* Budgets page: progress bars per goal and the set-a-goal form. */
+.bg-page { display: flex; flex-direction: column; gap: 24px; }
+.bg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.bg-pickers { display: flex; flex-wrap: wrap; gap: 12px; }
+.bg-pickers .bg-field { min-width: 200px; }
+.bg-cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.bg-cols > .bg-card { flex: 1 1 600px; min-width: 0; }
+.bg-side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.bg-card { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.bg-field { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
+.bg-field .form-label { font-weight: 600; margin-bottom: 0; }
+.bg-form { display: flex; flex-direction: column; gap: 18px; }
+.bg-rows { list-style: none; margin: 0; padding: 0; }
+.bg-row { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.bg-row:first-child { border-top: 0; padding-top: 0; }
+.bg-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.bg-name { font-weight: 700; font-size: 1.0625rem; }
+.bg-money { font-variant-numeric: tabular-nums; font-weight: 700; }
+.bg-money .text-body-secondary { font-weight: 500; }
+.bg-bar { height: 14px; border-radius: 7px; background: var(--raised); overflow: hidden; }
+.bg-bar i { display: block; height: 100%; border-radius: 7px; background: #4ade80; transition: width 0.4s ease; }
+.bg-bar.over i { background: #ff6b6b; }
+.bg-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--text-muted); }
+.bg-tag.over { color: #ff6b6b; }
+.bg-total { border-top: 1px solid var(--line); padding-top: 14px; }
+.bg-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bg-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; background: var(--teal-soft); border: 1px solid var(--teal); }
+.bg-note .bg-ic { width: 20px; height: 20px; color: var(--teal-link); margin-top: 2px; }
+.bg-note p { color: var(--text); font-size: 0.9375rem; }
+.bg-err { color: var(--warn); font-size: 0.875rem; font-weight: 600; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .bg-bar i { transition: none; } }
+@media (max-width: 575.98px) {
+  .bg-card { padding: 16px; }
+  .bg-pickers, .bg-pickers .bg-field { width: 100%; min-width: 0; }
+}
+
+/* "The group total | Each person": only as wide as the buttons, with a thin line between them */
+.bg-card .seg { align-self: flex-start; gap: 0; }
+.bg-card .seg button + button { position: relative; }
+.bg-card .seg button + button::before { content: ''; position: absolute; left: -1px; top: 25%; bottom: 25%; width: 1px; background: var(--text-muted); opacity: .6; }
+.bg-card .seg button.is-on::before, .bg-card .seg button.is-on + button::before { opacity: 0; } /* no line next to the pressed button, its outline is the edge */

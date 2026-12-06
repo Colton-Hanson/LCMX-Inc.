@@ -1,0 +1,39 @@
+/* The three cards at the top of Home (the mockup's "Owed to you", "You owe", "month so far"). */
+.home-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; transition: border-color .15s, background .15s; }
+.home-card:hover { border-color: var(--teal); background: var(--raised); color: var(--text); }
+.home-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.home-card-label { font-size: .875rem; color: var(--text-muted); }
+.home-card-value { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-card-value.pos { color: #4ade80; }
+.home-card-value.neg { color: #ff6b6b; }
+.home-card-sub { font-size: .8125rem; color: var(--text-muted); overflow-wrap: anywhere; }
+@media (max-width: 767.98px) { .home-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+/* Home in two columns like the mockup: the main column, and Recent activity on the right. */
+.rc-home.home-two { max-width: 1150px; display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 24px; align-items: stretch; }
+.home-head { grid-column: 1 / -1; }
+.rc-home.home-two > * { max-width: none; width: auto; margin-inline: 0; }
+.home-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.rc-home .home-main > * { max-width: none; }
+/* Recent activity: no scrolling. The card is as tall as its entries, with "+N more entries" and See all at the bottom. */
+.home-activity { position: relative; min-width: 0; padding: 0; align-self: start; }
+.home-activity-in { padding: 24px; display: flex; flex-direction: column; gap: 6px; }
+.home-act-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.home-act-more { color: var(--teal-link); font-size: .875rem; font-weight: 400; text-decoration: none; }
+.home-act-more:hover, .home-act-more:focus-visible { text-decoration: underline; }
+.home-activity .home-act-row { align-items: flex-start; flex-wrap: nowrap; gap: 10px; }
+.home-activity .row-grow { flex: 1 1 0; }
+.home-act-line { display: block; overflow-wrap: anywhere; }
+.home-act-amount { flex: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 991.98px) {
+  .rc-home.home-two { grid-template-columns: minmax(0, 1fr); }
+}
+.home-group-name, .home-act-group { color: var(--teal-link); } /* group names are teal, like on the group pages */
+.rc-home .row-item > .logo, .rc-home .row-item > svg:last-child { flex: none; }
+.home-group-name .logo-mark { display: inline-block; vertical-align: -3px; margin-left: 6px; } /* the tiny pie logo sits right after the name, on the title line */
+
+/* Phones: the way to add an expense comes first, above the three balance cards. */
+@media (max-width: 767.98px) {
+  .home-main > section[aria-labelledby='add-title'] { order: -1; }
+}

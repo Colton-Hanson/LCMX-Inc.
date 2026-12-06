@@ -43,6 +43,9 @@ describe('expenses.js sends the routes the backend expects', () => {
       amount: '10.00',
       paid_by: 1,
       event_id: null,
+      category: null,
+      due_date: null,
+      repeats_monthly: false,
       participant_ids: [1, 2, 3],
       split_method: 'even',
     });

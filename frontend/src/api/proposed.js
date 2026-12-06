@@ -23,13 +23,16 @@ export const recordSettlement = ({ groupId, paidBy, recipient, amount }) =>
 export const getGroupSettlements = (groupId) => request('GET', `${API_PREFIX}/groups/${groupId}/settlements`);
 
 // Same body as creating an expense. The group can't change. eventId is optional.
-export const updateExpense = (expenseId, { groupId, description, amount, paidBy, eventId, participantIds, splitMethod, splitValues }) =>
+export const updateExpense = (expenseId, { groupId, description, amount, paidBy, eventId, category, dueDate, repeatsMonthly, participantIds, splitMethod, splitValues }) =>
   request('PUT', `${API_PREFIX}/expenses/${expenseId}`, {
     group_id: groupId,
     description: String(description ?? '').trim(),
     amount: String(amount),
     paid_by: paidBy,
     event_id: eventId ?? null,
+    category: category ? String(category).trim() : null,
+    due_date: dueDate || null,
+    repeats_monthly: Boolean(repeatsMonthly),
     participant_ids: participantIds,
     split_method: splitMethod,
     split_values: splitValues,

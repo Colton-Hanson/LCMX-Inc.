@@ -41,4 +41,7 @@ def test_receipt_linkage_and_creator(scenario):
         assert details[expense_id]['receipt_id'] == receipt_id
         app.dependency_overrides[get_current_user] = lambda: bob
         rows = client.get(f'/groups/{group.id}/expenses').json()
-        assert all(not row['can_edit'] and not row['can_delete'] for row in rows)
+        # Dec 6 rule: the person who made an expense may edit it, scanned or typed; delete stays admin-only.
+        # Bob made the scanned expense, Alice made the manual one.
+        assert all(not row['can_delete'] for row in rows)
+        assert {row['id']: row['can_edit'] for row in rows} == {expense_id: True, made.json()['id']: False}

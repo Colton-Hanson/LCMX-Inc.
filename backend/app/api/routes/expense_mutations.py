@@ -47,16 +47,17 @@ class ExpenseUpdateResult(BaseModel):
     rounding_adjusted_member_ids: list[int]
 
 
-def _expense_and_permission(expense_id: int, user: User, db: Session) -> Expense:
+def _expense_and_permission(expense_id: int, user: User, db: Session, allow_creator: bool = False) -> Expense:
     expense = db.get(Expense, expense_id)
     if expense is None:
         raise HTTPException(status_code=404, detail="Expense not found.")
     membership = require_group_membership(expense.group_id, user, db)
-    # Conservative temporary rule until Xander records the official edit policy.
-    if not membership.is_admin:
+    # Edit: the person who added it or a group admin. Delete: group admin only.
+    if not membership.is_admin and not (allow_creator and expense.created_by == user.id):
         raise HTTPException(
             status_code=403,
-            detail="Only group administrators may edit or delete expenses for now.",
+            detail="Only the person who added this expense or a group administrator may edit it."
+            if allow_creator else "Only group administrators may delete expenses for now.",
         )
     return expense
 
@@ -127,7 +128,7 @@ def update_expense(
 ):
     """Replace an expense's data, splits, and net balance contributions atomically."""
     try:
-        expense = _expense_and_permission(expense_id, current_user, db)
+        expense = _expense_and_permission(expense_id, current_user, db, allow_creator=True)
         if payload.group_id != expense.group_id:
             raise HTTPException(status_code=422, detail="An expense cannot change groups.")
         validated = validate_expense(payload, current_user, db, expense.created_by)

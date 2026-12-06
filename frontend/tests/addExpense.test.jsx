@@ -116,6 +116,9 @@ describe('Even split', () => {
       amount: '10.00',
       paidBy: 1,
       eventId: null,
+      category: null,
+      dueDate: "",
+      repeatsMonthly: false,
       participantIds: [1, 2, 3],
       splitMethod: 'even',
       splitValues: undefined,
@@ -586,5 +589,42 @@ describe('Guided flow: the expense card and the line to the next card', () => {
     renderApp('/groups/5/expenses/new', { group });
     await screen.findByRole('heading', { name: 'Add expense', level: 1 });
     expect(await screen.findByLabelText('Group')).toHaveValue('5');
+  });
+});
+
+describe('Category, due date and repeat', () => {
+  it('checks category text and needs a due date to repeat', async () => {
+    const { validateCategory } = await import('../src/lib/expenseValidators.js');
+    expect(validateCategory('')).toBe('');
+    expect(validateCategory('Food')).toBe('');
+    expect(validateCategory('x'.repeat(31))).toMatch(/30/);
+    expect(validateCategory('overall')).toMatch(/budget/);
+    expect(validateCategory('a/b')).toMatch(/only/);
+  });
+});
+
+describe('Enter by hand is one expense', () => {
+  it('has a Create a receipt box that starts ticked and only shows or hides the mini receipt', async () => {
+    const user = userEvent.setup();
+    await openPage();
+    const box = screen.getByLabelText('Create a receipt');
+    expect(box).toBeChecked();
+    expect(screen.getByRole('group', { name: /^Receipt: Lake House/ })).toBeInTheDocument();
+    await user.click(box);
+    expect(screen.queryByRole('group', { name: /^Receipt:/ })).not.toBeInTheDocument();
+    // either way the button saves one expense; there is no receipt-items step
+    expect(saveButton()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /receipt items/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('shows a mini receipt that follows the title and total', async () => {
+    const user = userEvent.setup();
+    await openPage();
+    const slip = screen.getByRole('group', { name: /^Receipt: Lake House/ });
+    await user.type(screen.getByLabelText('Title'), 'Cafe');
+    await user.type(screen.getByLabelText('Total ($)'), '12.50');
+    expect(slip).toHaveTextContent('Cafe');
+    expect(slip).toHaveTextContent('$12.50');
   });
 });

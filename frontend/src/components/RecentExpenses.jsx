@@ -11,10 +11,11 @@ import Message from './Message.jsx';
 import { useAuth } from './RequireAuth.jsx';
 import { getGroupExpenses } from '../api/expenses.js';
 import { FORMER_MEMBER } from '../lib/balances.js';
-import { canChangeExpense } from '../lib/expensePermissions.js';
+import { canChangeExpense, editTarget } from '../lib/expensePermissions.js';
 import { labelsFor, personLabel } from '../lib/people.js';
 import { useOpenSet } from '../lib/useOpenSet.js';
 import { formatMoney, toCents } from '../lib/splits.js';
+import { repeatText } from '../lib/reportView.js';
 import '../groupExpenses.css';
 import '../receipt.css';
 import '../sprint7.css';
@@ -40,6 +41,10 @@ const money = (amount) => {
 export default function RecentExpenses({ groupId, group, members, membersReady, load = getGroupExpenses, remove, onExpenses }) {
   const { profile, onExpired } = useAuth();
   const navigate = useNavigate();
+  const goEdit = (e) => {
+    const [path, state] = editTarget({ ...e, group_id: e.group_id ?? groupId }, group);
+    navigate(path, { state });
+  };
   const [open, setOpen] = useState(null); // { expense, del } for the details dialog
   const [note, setNote] = useState('');
   const noteRef = useRef(null);
@@ -139,6 +144,7 @@ export default function RecentExpenses({ groupId, group, members, membersReady, 
                       <button type="button" className="exp-open" aria-haspopup="dialog" onClick={() => setOpen({ expense: e, del: false })}>{e.description}</button>
                     </ExpandText>
                     <span className="row-sub">{`${name} paid. ${shortDate(e.created_at)}`.trim()}</span>
+                    {repeatText(e) && <span className="row-sub exp-repeat">{repeatText(e)}</span>}
                   </div>
                   <div className="exp-amount-col">
                     <span className="exp-amount">{money(e.amount)}</span>
@@ -147,7 +153,7 @@ export default function RecentExpenses({ groupId, group, members, membersReady, 
                   {allowed && (
                     <ExpenseActions
                       title={e.description}
-                      onEdit={() => navigate(`/groups/${groupId}/expenses/new`, { state: { group, edit: e } })}
+                      onEdit={() => goEdit(e)}
                       onDelete={() => setOpen({ expense: e, del: true })}
                     />
                   )}
@@ -182,7 +188,7 @@ export default function RecentExpenses({ groupId, group, members, membersReady, 
           canChange={canChangeExpense({ expense: open.expense, myId: profile.id, isAdmin })}
           startOnDelete={open.del}
           remove={remove}
-          onEdit={(e) => navigate(`/groups/${groupId}/expenses/new`, { state: { group, edit: e } })}
+          onEdit={(e) => goEdit(e)}
           onDeleted={(e) => {
             setOpen(null);
             setNote(`Expense “${e.description}” deleted. Balances are updated.`);

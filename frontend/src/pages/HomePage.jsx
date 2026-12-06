@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from '../components/Avatar.jsx';
+import Logo from '../components/Logo.jsx';
+import HomeSummary from '../components/HomeSummary.jsx';
+import RecentActivity from '../components/RecentActivity.jsx';
+import { useHomeData } from '../lib/useHomeData.js';
 import PendingInvites from '../components/PendingInvites.jsx';
 import ScanDialog from '../components/receipt/ScanDialog.jsx';
 import '../receipt.css';
@@ -23,16 +27,21 @@ function greeting(profile) {
 // loads the groups again, so the new group shows up in "Your groups" without a refresh.
 export default function HomePage() {
   usePageTitle('Home');
-  const { profile } = useAuth();
-  const { status, groups, reload } = useMyGroups();
+  const { profile, onExpired } = useAuth();
+  const groupList = useMyGroups();
+  const { status, groups, reload } = groupList;
+  const home = useHomeData(profile.id, onExpired, groupList); // balances, this month and recent activity for the top of the page
   const [scanOpen, setScanOpen] = useState(false); // the "Scan a receipt" pop-up
 
   return (
-    <main className="page-wrap rc-home">
-      <div>
+    <main className="page-wrap rc-home home-two">
+      <div className="home-head">
         <h1>{greeting(profile)}</h1>
-        <p className="text-body-secondary mt-1 mb-0">Here is what is happening across your groups.</p>
+        <p className="text-body-secondary mt-1 mb-0">Here is where the money stands across your groups.</p>
       </div>
+      <div className="home-main">
+
+      <HomeSummary data={home} />
 
       <section className="panel rc-col" aria-labelledby="add-title">
         <h2 id="add-title">Add an expense</h2>
@@ -74,7 +83,7 @@ export default function HomePage() {
                 <Link className="row-item" to={`/groups/${g.id}`} state={{ group: g }}>
                   <Avatar text={g.name} large single />
                   <span className="row-grow">
-                    <span className="row-title">{g.name}</span>
+                    <span className="row-title home-group-name">{g.name} <Logo size={18} /></span>
                     <span className="pill">{typeLabel(g.type)}</span>
                   </span>
                 </Link>
@@ -85,6 +94,8 @@ export default function HomePage() {
       </section>
 
       <PendingInvites showTitle={false} onJoined={reload} />
+      </div>
+      <RecentActivity data={home} myId={profile.id} myName={profile.name || profile.email} />
     </main>
   );
 }

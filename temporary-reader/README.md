@@ -14,9 +14,17 @@ How it works: it checks the database every 2 seconds, reads the saved picture or
 
 The first run sets up its own Python environment and installs what it needs, so it takes a minute. After that it starts right away.
 
+If the reader was already set up before the picture cleanup was added, run this once from this folder so it gets the new packages (OpenCV and numpy):
+
+```
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
 ## Notes
 
 - It uses the `backend` folder next to this one, and it never changes it. It only reads the backend `.env` for the database address.
 - The API key lives only in `.env` in this folder. Git ignores that file. Never commit it. The reader calls Haiku 5.5 at medium effort with thinking off.
+- Before the model sees a photo, `preprocess.py` finds the paper, cuts away the table, flattens the tilt and levels the text (OpenCV). It works on a copy; the saved picture is never changed, and any doubt sends the original. PDFs are left alone.
+- The reader keeps running after errors. Each failed receipt is marked failed and logged, and a warning shows when the same error repeats. Close the window to stop it.
 - To use another backend folder, set `BACKEND_DIR` in this folder's `.env`.
 - Tests (no network): `.venv\Scripts\python.exe -m pytest`

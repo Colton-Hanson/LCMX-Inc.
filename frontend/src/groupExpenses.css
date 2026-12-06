@@ -40,3 +40,22 @@
   .btn-row.group-actions { flex: 1 1 100%; gap: 8px; }
   .btn-row.group-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 8px; font-size: 0.875rem; white-space: nowrap; }
 }
+
+/* Phone: the title gets its own full line, and the amount and the edit and trash icons sit on the line under it.
+   Side by side there was no room left and the title shrank to nothing. */
+@media (max-width: 575.98px) {
+  .row-item:has(> .exp-amount-col) { flex-wrap: wrap; }
+  .row-item:has(> .exp-amount-col) > .row-grow { flex: 1 1 calc(100% - 46px); }
+  .row-item:has(> .exp-amount-col) > .exp-amount-col { margin-left: 46px; text-align: left; flex: 1 1 auto; }
+}
+
+/* Events: one caret per event. Closed it says who paid and how many split it; open it lists each payer, their expenses
+   (tight, one line each) and who owes them what. */
+.ev-sum { display: inline-flex; flex-direction: column; vertical-align: top; }
+.ev-sum-sub { font-size: .8125rem; color: var(--text-muted); }
+.ev-payers { list-style: none; margin: 8px 0 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 10px; }
+.ev-payer-head { display: flex; justify-content: space-between; gap: 12px; font-size: .9375rem; }
+.ev-owes { margin: 2px 0 0; font-size: .8125rem; color: var(--text-muted); }
+
+/* A monthly bill says so, with when the next copy is due. */
+.exp-repeat { display: block; color: var(--teal-link); }

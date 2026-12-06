@@ -22,7 +22,7 @@ export function useMyGroups() {
       if (cancelled) return;
       if (res.status === 401) return onExpired();
       if (!res.ok || !Array.isArray(res.data)) return setState({ status: 'error', groups: [] });
-      setState({ status: 'ready', groups: res.data.map(toGroup) });
+      setState({ status: 'ready', groups: res.data.map(toGroup), raw: res.data }); // raw keeps the members for Home's summary
     });
     return () => {
       cancelled = true;
