@@ -130,7 +130,7 @@ Filled in at each Friday close-out from JIRA. Leave a cell blank until the numbe
 
 Iterations 0 to 2 and 6 to 10 are added the same way.
 
-As of December 2, 2026, Iteration 7 is in the repository, and so are activity and the site-admin login, counts dashboard, and access-denied page. Budgets, analysis, recurring bills, and notifications are not built. Actual hours stay blank. None were pasted, so this update does not invent hour totals. The Dec 2 versus Dec 7 delivery date is not resolved here.
+As of December 6, 2026, the repository also has budgets, the monthly report, recurring bills, and in-app notifications, plus the activity page and the site-admin login, counts dashboard, and access-denied page. Actual hours stay blank. None were pasted, so this update does not invent hour totals. The Dec 2 versus Dec 7 delivery date is not resolved here.
 
 ## 6 Risks to these estimates
 

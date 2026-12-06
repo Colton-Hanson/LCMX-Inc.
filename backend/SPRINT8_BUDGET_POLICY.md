@@ -12,16 +12,18 @@ can view them. Categories follow the expense category constraint.
 - First goal for a category can take effect earlier in the named month; later
   edits **must be effective today or in the future** (UTC) and cannot reuse an
   existing effective date. Revisions are append-only to preserve prior values.
-- Each active goal's progress measures spending **from its effective date** to
-  `as_of`, inclusive. `spent_this_month` is reported independently so earlier
-  spending isn't hidden. Planned future revisions appear in `history` but
-  aren't active until their effective date.
-- Expenses are ALWAYS allowed even if spending is above a goal. Budget writes
+- The revision active on `as_of` is the latest one with `effective_on` on or
+  before that day. Its progress measures spending from the first of the month
+  through `as_of`, including days before the edit. A mid-month change therefore
+  rescores the whole month (OI-12). The JSON key remains
+  `spent_since_effective_on` so existing screens keep one field.
+  `spent_this_month` is the same window with no category filter. Planned future
+  revisions appear in `history` but are not active until their effective date.
+- Expenses are always allowed even if spending is above a goal. Budget writes
   do not change existing expense or balance records.
 
-This is a documented interim decision because the team's mid-month edit rule
-is still open (called OI-09 in backend handoff, OI-12 in later planning docs).
-If the team chooses another rule, update the behavior and test cases together.
+OI-12 is closed: the team chose whole-month rescoring. The effective date still
+selects which saved limit is active. It does not start the spending window.
 
 Schema uses the existing placeholder `budgets`/`budget_items` tables, expanded
 by `e2b7a4c19d20`. Migration fails safely if placeholder tables have rows;

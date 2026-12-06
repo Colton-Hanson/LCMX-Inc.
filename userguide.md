@@ -9,8 +9,8 @@
 | Document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
-| Version and date | 1.3 Draft, December 2, 2026 (activity and admin screens added; budgets, analysis, and notifications not built) |
-| Status | Draft. A section is added as each feature ships; complete in Iteration 10 (Dec 4). |
+| Version and date | 1.4 Draft, December 6, 2026 (budgets, monthly report, notifications, and recurring bills added) |
+| Status | Draft. Live server address, the two outside-user checks, and the rehearsal are still open. |
 
 ## Contents
 
@@ -29,16 +29,20 @@ The Shared Expense Management Tool keeps a shared ledger for people who split co
 
 It never connects to a bank and never moves money. When someone pays you back outside the app, you record it, and the balance changes.
 
-| Available now (Dec 2) | Not built |
+| Available now (Dec 6) | Not built |
 |---|---|
-| Create an account, log in, log out | Budgets and monthly analysis |
-| Profile, email and password changes | Notifications |
-| Groups, invitations, members | A hosted HTTPS address you can open from any device |
+| Create an account, log in, log out | A hosted HTTPS address you can open from any device |
+| Profile, email and password changes | Granting or revoking other site admins from the dashboard |
+| Groups, invitations, members | The 7 day job that deletes an unconfirmed receipt picture |
 | Events for part of a group | |
 | Add an expense with an even, custom or percentage split | |
+| A monthly bill that repeats, added once per due month | |
 | Edit or delete a manual expense (group admin) | |
 | Balances, and settle up (Pay or Mark received) | |
+| Budgets that warn when you pass a goal and never block the expense | |
+| Monthly report, including an empty state when the range has no expenses | |
 | Activity for expenses and payments you are part of | |
+| A notifications bell for changes that involve you | |
 | Upload a receipt, review it, and delete its picture | |
 | Site admin login, counts dashboard, and access denied | |
 | Works on a phone and a computer | |
@@ -313,24 +317,52 @@ After login, **Dashboard** shows four counts, in this order: **Uptime**, **Error
 
 A staff session cannot open a customer's groups or expenses. The page for that refusal is **Access denied**. A customer who opens the dashboard gets the same page. Granting or revoking other staff accounts is not in the app.
 
+## 3.16 Budgets
+
+**Budgets** is in the top bar. Pick a month and either your own goals or one group. A group admin sets that group's goals. Anyone can set their own. Choose a category and an amount, then **Save goal**.
+
+The bar shows what was spent against the goal. If spending is over the goal, the row says how far over. The expense still saves. A goal is a warning, not a block.
+
+If you change a goal during the current month, the new amount is scored against spending from the first of that month through today. Spending from before the change is included. You cannot change a goal for a month that is already over. A goal for a future month starts on the first of that month.
+
+## 3.17 Monthly report
+
+**Monthly Report** is in the top bar. Pick a group and a month, or a range of months. The page shows spending by category, who paid, and how that compares with each person's share.
+
+If the range has no expenses, the page says **No expenses in this range**. It does not show a broken chart. A range can cover up to 12 months.
+
+## 3.18 Notifications
+
+The bell in the top bar lists notices for the person who is signed in. Nobody else sees that list. Open **Settings** and use **Notifications** to turn off invites, new expenses, payments, or being removed from a group. The person who made the change is not notified about their own action. Tap a new row to mark it read, or use **Mark all read**.
+
+## 3.19 Recurring bills
+
+On **Add an expense**, turn on **Repeats monthly** and pick a due date. The first expense is saved then. Later months are added by a job, not by the page itself:
+
+```bash
+cd backend
+python -m scripts.process_recurring_expenses
+```
+
+Run it once a day. A bill is added once for a given month. Running the job again the same day does not add a second copy. A due date on the 31st lands on the last day of a shorter month.
+
 ---
 
 # 4 What is not built
 
 | Feature | What it would do |
 |---|---|
-| Budgets | A monthly goal per category. The app would show where you stand and would never block spending. The mid-month edit rule is still open. |
-| Monthly analysis | Spending by category and store, and how your share compares to the group. A new account would see an empty state. |
-| Notifications | A bell for events that involve you. The choices on Settings are saved, but nothing sends a notice. |
-| Recurring bills | An expense added once per month on its own. |
+| Hosted HTTPS | An address you can open from any device. This guide only covers a computer you start yourself. |
+| Extra site admins | Granting or revoking other staff from the dashboard. The first staff row is still added with the script in section 3.15. |
 | Receipt cleanup | A job that deletes a picture nobody confirms after 7 days. |
-| Rate limiting | A cap on login and upload attempts. |
 
 ---
 
 # 5 API
 
 The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vite server proxies `/api` to that host, so the browser calls `/api/...` and the cookie stays on the page origin. Send the session cookie (`credentials: include`). Amounts are decimal strings.
+
+`POST /auth/login`, `POST /admin/login`, `POST /auth/register`, and `POST /receipts` are rate limited. Too many tries in a minute returns 429 and `Too many requests. Try again later.` The same list is published at `GET /api/docs`.
 
 | Method and path | Who | What it returns |
 |---|---|---|
@@ -346,6 +378,14 @@ The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vi
 | `POST /groups/{id}/settlements` | Accepted member | Records a payment made outside the app. |
 | `POST /receipts` | Accepted member | Stores a JPEG or PDF. Does not start the reader. |
 | `GET /activity` | Customer | Expenses and payments the caller is part of. |
+| `GET /notifications` | Customer | Notices for the caller only. |
+| `GET /notifications/unread-count` | Customer | How many of those notices are unread. |
+| `PUT /notifications/{id}/read` | Customer | Marks one of the caller's notices read. |
+| `PUT /groups/{id}/budgets/{YYYY-MM}/goals/{category}` | Group admin | Sets a goal. Body: `limit_amount`, `effective_on`, optional `per_person`. Does not block expenses. |
+| `GET /groups/{id}/budgets/{YYYY-MM}` | Accepted member | Goals, month spending, and whether each goal is over. Optional `as_of`. |
+| `GET /budgets/me/{YYYY-MM}` | Customer | The caller's own goals. |
+| `GET /groups/{id}/analysis` | Accepted member | Spending for `start_month` or for `start_date` and `end_date`. An empty range returns zeros, not an error. |
+| `POST /expenses` with `repeats_monthly` | Customer | Saves the first bill. Later copies come from `python -m scripts.process_recurring_expenses`. |
 | `POST /admin/login` | Staff | Same cookie as a customer login. Failure text matches `POST /auth/login`. |
 | `GET /admin/summary` | Staff | `uptime_seconds`, `denied_attempts`, `total_users`, `flagged_issues`. No email. |
 | `GET /admin/access-log` | Staff | The last refused crossings: actor id, path, and time. |

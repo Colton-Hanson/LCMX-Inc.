@@ -78,8 +78,8 @@ A customer records a shared expense, splits it, and sees who owes whom. A receip
 | UC-SET-01 | Settle up | Must | Yes | Settlement tests |
 | UC-SOC-01 | See activity | Must | Yes, expenses and settlements only | `test_activity.py` |
 | UC-ADM-01 | Site admin login and dashboard | Must | Yes, except granting other admins | `test_admin_boundary.py` |
-| UC-BUD-01 | Set a budget goal | Must | No | skipped, FR-BUD-05, FR-BUD-06 |
-| UC-ANL-01 | See monthly analysis | Must | No | skipped, FR-ANL-04 |
+| UC-BUD-01 | Set a budget goal | Must | Yes. Going over a goal does not block the expense. A mid-month edit rescores the whole month (OI-12). | `test_it8_budget_api.py` |
+| UC-ANL-01 | See monthly analysis | Must | Yes. A month with no expenses returns zeros, and the report page says there are no expenses in that range. | `test_it8_analysis_api.py` |
 | UC-GST-01 | Guest is kept on login | Must | Yes | TC-SEC-01 |
 
 ### UC-ACC-01 Create account
@@ -171,7 +171,7 @@ Cole has not signed this use case.
 
 ## 8 Functional requirements
 
-Each statement is true or false in a test. "In this build" says whether the repository does it on Dec 2.
+Each statement is true or false in a test. "In this build" says whether the repository does it on Dec 6.
 
 | ID | Statement | Priority | In this build |
 |---|---|---|---|
@@ -187,14 +187,14 @@ Each statement is true or false in a test. "In this build" says whether the repo
 | FR-SPL-13 | Either person on a debt can record a settlement. The other person does not confirm. | Must | Yes |
 | FR-SPL-17 | A settlement records a payment made outside the app. The app moves no money. | Must | Yes |
 | FR-SOC-01 | Activity lists only expenses and settlements the caller paid, shared, paid, or received. | Must | Yes |
-| FR-SOC-02 | A person can be notified about a change that involves them, and nobody else sees that notice. | Should | No |
+| FR-SOC-02 | A person can be notified about a change that involves them, and nobody else sees that notice. | Should | Yes |
 | FR-ADM-01 | Site staff log in on a separate page and are checked against `site_admins`. | Must | Yes |
 | FR-ADM-03 | The dashboard returns only uptime, denied-attempt count, user count, and flagged-issue count. | Must | Yes |
 | FR-ADM-07 | A site admin cannot call a customer route, and a customer cannot call an admin route. Each refusal is logged. | Must | Yes |
-| FR-BUD-05 | Saving an expense is allowed when the amount is over a budget goal. | Must | No |
-| FR-BUD-06 | A mid-month goal edit follows a written rule. The rule is not chosen (OI-12). | Must | No |
-| FR-ANL-04 | Analysis for a chosen month shows an empty state when the person has no expenses in that range. | Must | No |
-| FR-EXP-06 | A recurring bill is added once in a given month, not twice. | Should | No |
+| FR-BUD-05 | Saving an expense is allowed when the amount is over a budget goal. | Must | Yes |
+| FR-BUD-06 | A mid-month goal edit rescores the whole month. Spending from the first of the month through the day you are viewing counts against the limit that is active that day. The edit cannot use a past effective date. | Must | Yes |
+| FR-ANL-04 | Analysis for a chosen month shows an empty state when the person has no expenses in that range. | Must | Yes |
+| FR-EXP-06 | A recurring bill is added once in a given month, not twice. | Should | Yes |
 
 Other FR-ACC, FR-GRP, FR-EXP, FR-SPL, and FR-RCP identifiers used by [testspec.md](testspec.md) keep the meaning already written on those test cases. This section does not invent a second wording for them.
 
@@ -219,7 +219,7 @@ Other FR-ACC, FR-GRP, FR-EXP, FR-SPL, and FR-RCP identifiers used by [testspec.m
 | BR-GRP-01 | Only an accepted member uses a group's expenses. Removing a member who still owes asks for confirmation. |
 | BR-SET-01 | A settlement never moves money. A mistaken settlement cannot be undone in the app. |
 | BR-RCP-01 | A receipt picture that nobody confirms is kept 7 days, then marked abandoned. The job that does the deletion is not built. |
-| BR-BUD-01 | When budgets exist, going over a goal must not block the expense. The mid-month edit rule is OI-12. |
+| BR-BUD-01 | Going over a goal does not block the expense. A mid-month edit rescores that whole month (OI-12, closed Dec 6). |
 | BR-ADM-01 | Site admin data is counts. Names, emails, groups, and expenses are not site-admin data. |
 
 ## 11 Data requirements
@@ -255,6 +255,8 @@ The model call is outbound from the reader process only. There is no bank interf
 | UC-SET-01 | Settle | It7 | `routes/settlements.py` | `test_settlements.py` |
 | UC-SOC-01 | Activity | It9, landed Dec 2 | `routes/activity.py`, `ActivityPage.jsx` | `test_activity.py` |
 | UC-ADM-01 | Admin | It9, landed Dec 2 | `routes/admin.py`, admin pages | `test_admin_boundary.py` |
+| UC-BUD-01 | Budgets | It8, scored Dec 6 | `routes/budgets.py`, `BudgetsPage.jsx` | `test_it8_budget_api.py` |
+| UC-ANL-01 | Monthly report | It8, landed with the frontend merge | `routes/analysis.py`, `ReportPage.jsx` | `test_it8_analysis_api.py` |
 
 ## 14 Change control
 
@@ -264,7 +266,6 @@ A change to a Must requirement is written here, given the next free ID in that f
 
 | ID | Question | Owner | Target |
 |---|---|---|---|
-| OI-12 | Mid-month budget edit: retroactive or forward only. | Team | Not set |
 | OI-13 | Which aggregates, if any, are still customer data. The dashboard shipped with four counts and nothing else. | Lukas | Not set |
 | OI-15 | Extra admin roles (read-only staff versus someone who can revoke admins). | Team | Not set |
 | OI-22 | Account deletion and what happens to old expenses. | Team | Not set |
@@ -272,5 +273,7 @@ A change to a Must requirement is written here, given the next free ID in that f
 | OI-30 | Maximum receipt file size. | Mick | Not set |
 | OI-31 | Production reader versus the temporary process. | Cole | Not set |
 | OI-32 | Simultaneous-user load target and usability-test success rate. | Xander | Not set |
+
+OI-12 is closed. On Dec 6 the team chose whole-month rescoring. The limit active on the day you are viewing applies to spending from the first of that month through that day. A later edit cannot be saved with a past effective date. The test is `test_mid_month_edit_rescores_the_whole_month`.
 
 The 7 day cleanup job is specified by BR-RCP-01 and is not built. Owner: Mick. Target: not set.

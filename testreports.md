@@ -555,7 +555,9 @@ These are the changes the system needs, sent to the developer who owns each one.
 
 ## 6 Not yet tested
 
-The 15-receipt accuracy run, a live model call, recurring bills, budgets, analysis, notifications, HTTPS, load, the manual screen reader pass and the first-time-user check. Activity and the site-admin counts were covered by the Dec 2 API tests (section 2.4). The same day, in a local browser: an empty Activity page, a customer sent to Access denied from the dashboard, a staff login showing the four counts, and that staff session sent to Access denied from Home. Settle up was walked in a browser on Nov 24 (section 6.1). The 7 day receipt cleanup job is not built. Rate limiting is not built.
+Still open: the 15-receipt accuracy run, a live model call, HTTPS on a hosted server, the load check, the manual screen reader pass, the first-time-user check with two people outside the team, the Thursday rehearsal, and the backup video. The 7 day receipt cleanup job is not built. There is no deployed server, so this is not a server regression. Actual hours were not logged.
+
+Activity and the site-admin counts were covered by the Dec 2 API tests (section 2.4). The same day, in a local browser: an empty Activity page, a customer sent to Access denied from the dashboard, a staff login showing the four counts, and that staff session sent to Access denied from Home. Settle up was walked in a browser on Nov 24 (section 6.1). Budgets, the monthly report, recurring bills, notifications, and rate limiting are covered by the Dec 6 local suites (section 6.2).
 
 ### 6.1 Run on November 24, 2026
 
@@ -569,6 +571,27 @@ Local unit tests after merging `frontend-sprint7` onto local `main`. No push. No
 | Browser walkthrough | `pytest` from `e2e/` with the app on ports 8000 and 5173 | 10 steps passed, 0 failed. Receipt review was not run, because a live read spends the temporary key and there is no sample receipt in the repo. Screenshots are in `userguide-images/`. Checklist: `userguide-images/checklist.md`. 36.06 s. |
 
 The browser check uses Selenium with Chrome or Edge. It does not replace the unit tests above. The Oct 30 run notes still name Playwright because that was the tool recorded for that day.
+
+### 6.2 Run on December 6, 2026
+
+Local suites after merging `frontend-sprint8-10` into local `main` and scoring a mid-month budget edit against the whole month. Nothing was pushed. No live receipt was sent to the model. Postgres was the local database from `backend/scripts/dev-postgres.sh`, migrated to Alembic head `f86a0b3c25d7` before the run.
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend | `pytest` from `backend/` | 376 passed, 0 skipped, 0 failed |
+| Frontend | `npm test` from `frontend/` (Vitest) | 47 files, 686 passed, 0 failed |
+| Temporary reader | `pytest` from `temporary-reader/` | 40 passed, 0 failed. Fake client, no network. |
+
+| Check | Result | Test |
+|---|---|---|
+| Going over a goal does not block the expense | Pass | `test_exceeded_budget_never_blocks_expense` |
+| A mid-month edit rescores the whole month | Pass | `test_mid_month_edit_rescores_the_whole_month` |
+| Analysis range and empty month | Pass | `test_analysis_metrics_and_date_range`, `test_analysis_empty_invalid_and_private` |
+| A recurring bill is added once per due month | Pass | `test_recurring_catchup_and_no_duplicates` |
+| Activity and notifications stay with the people involved | Pass | `test_activity_is_private_to_the_people_involved`, `test_expense_activity_and_notifications` |
+| Blocked admin paths | Pass | `test_every_blocked_admin_path` |
+
+Stretch is not a go from this run. Comments, reactions, password reset, the live load check, and the two outside-user sessions were not run. Live server regression: not run. Load check result for Xander: blank. First-time users: blank. Rehearsal: blank. Backup video: blank.
 
 ---
 
@@ -589,3 +612,5 @@ On Oct 30, all 422 automated tests passed on the pre-merge code. The run found n
 On Nov 19 the local suites passed: 264 backend tests, 6 skipped, and 358 frontend tests. The skips are the Sprint 8 cases. Stretch is no-go this week. On Nov 24 the same local suites passed again (587 frontend, 32 reader, 264 backend with 6 skipped) and a Selenium walkthrough of the user guide passed 10 steps.
 
 On Dec 2 the local suites passed: 267 backend tests, 5 skipped, 587 frontend tests, and 32 reader tests. The skips are budgets, the mid-month edit rule, analysis, recurring bills, and notifications. Activity, the admin boundary, and the removal of `GET /users` passed. Stretch is no-go. There is no deployed server, so this is not a server regression. Capacity hours and the Dec 2 versus Dec 7 delivery date were not changed.
+
+On Dec 6 the local suites passed with no skips: 376 backend tests, 686 frontend tests, and 40 reader tests. The old skips now pass, including whole-month budget rescoring. Stretch is still not a go. Hours, the live server, the load check, the two outside users, the rehearsal, and the backup video are blank.

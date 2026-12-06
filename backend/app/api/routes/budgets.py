@@ -1,10 +1,11 @@
-"""Group monthly budget goals and forward-only revisions.
+"""Group monthly budget goals.
 
-Policy (interim OI-09/OI-12): edits are append-only with an explicit effective
-calendar day. After the first goal, new revisions cannot be backdated. Progress
-for the active revision counts only expenses on/after its effective date;
-month spending is also shown separately. Budgets NEVER block expense creation.
-All month/date boundaries use UTC, matching the spending analysis endpoint.
+Edits are append-only with an explicit effective day, and a later edit cannot
+use a past day. The revision active on as_of is the latest one on or before
+that day. Its progress counts every expense in the month through as_of, so a
+mid-month edit rescores the whole month (OI-12). The response field is still
+named spent_since_effective_on so existing screens keep reading one key.
+Budgets never block expense creation. Month boundaries use UTC.
 """
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
@@ -118,8 +119,11 @@ def _snapshot(group_id: int | None, period: str, as_of: date, db: Session, *, us
 
     goals = {}
     for category, revision in sorted(current.items()):
+        # Whole month through as_of, not from effective_on. The key name below
+        # stays spent_since_effective_on so the report and budget screens do
+        # not need a second field.
         relevant = sum((amount for day, label, amount in active_rows
-                        if day >= revision.effective_on and (category == "overall" or label == category)), ZERO)
+                        if category == "overall" or label == category), ZERO)
         progress = goal_progress(goal=revision.limit_amount, spent=relevant)
         member_progress = {}
         if revision.per_person and group_id is not None:
@@ -128,7 +132,7 @@ def _snapshot(group_id: int | None, period: str, as_of: date, db: Session, *, us
             totals = {uid: ZERO for uid in member_ids}
             for stamp, label, amount, uid in share_rows:
                 day = stamp.astimezone(timezone.utc).date() if stamp.tzinfo else stamp.date()
-                if uid in totals and revision.effective_on <= day <= as_of and (category == "overall" or label == category):
+                if uid in totals and day <= as_of and (category == "overall" or label == category):
                     totals[uid] += Decimal(amount)
             for uid, spent in sorted(totals.items()):
                 result = goal_progress(goal=revision.limit_amount, spent=spent)

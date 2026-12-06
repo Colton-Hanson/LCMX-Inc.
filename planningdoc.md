@@ -137,15 +137,15 @@ Priority: **M** = MUST, **S** = SHOULD, **C** = COULD (as in the Requirements Sp
 | 9 | Review and assign extracted items | FR-EXP-20 to 26 | M | It7 | Done in the API and the app |
 | 10 | Settle debt (full or partial) | FR-SPL-13 to 17 | M | It7 | Done in the API and the app |
 | 11 | Delete receipt picture, keep items | FR-EXP-30, 31, 33 | S | It7 | Done in the API and the app. The 7 day cleanup job is not built. |
-| 12 | Budgets, goals, analysis | FR-BUD-01 to 06, FR-ANL-01 to 05 | M/S | It8 | Planned |
-| 13 | Recurring expenses | FR-EXP-06 | S | It8 | Planned |
-| 14 | Admin dashboard (aggregate only), activity | FR-ADM-01 to 07, FR-SOC-01 | M/S | It9 | Done Dec 2 for login, counts, access denied, and activity. Notifications and granting other admins are not built. |
-| 15 | Notifications | FR-SOC-02 | S | It9 if capacity allows | Candidate |
+| 12 | Budgets, goals, analysis | FR-BUD-01 to 06, FR-ANL-01 to 05 | M/S | It8 | Done in the API and the app. A mid-month edit rescores the whole month. Going over a goal does not block the expense. The monthly report has an empty state. |
+| 13 | Recurring expenses | FR-EXP-06 | S | It8 | Done. The add-expense screen can mark a bill monthly. `python -m scripts.process_recurring_expenses` adds one copy per due month and a second run adds nothing. |
+| 14 | Admin dashboard (aggregate only), activity | FR-ADM-01 to 07, FR-SOC-01 | M/S | It9 | Done Dec 2 for login, counts, access denied, and activity. Granting other admins is not built. |
+| 15 | Notifications | FR-SOC-02 | S | It9 if capacity allows | Done for in-app notices. The bell and `GET /notifications` show only the signed-in person's rows. |
 | 16 | Comments, reactions, advice | FR-SOC-03, FR-ANL-06 | C | It9 only if every MUST is done, else cut | Candidate |
 | 17 | Standalone split creation (UC-03) and saved group ratio | FR-SPL-01, 02, 05, 09 | M/S/C | Confirm whether It4 splits satisfy UC-03 | Open |
 | 18 | Password reset | FR-ACC-11 | S | Depends on OI-02; otherwise stretch goal | Open |
-| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Planned |
-| 20 | User Guide, Test Documentation, final documents | NFR-QUA-02 | M | It3 to It10 | Ongoing |
+| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Rate limiting is in the repo. The written security audit, the ADA checklist, and the load check are not done. |
+| 20 | User Guide, Test Documentation, final documents | NFR-QUA-02 | M | It3 to It10 | User guide, test spec, and this plan updated Dec 6 for the features now in the repo. Hours, the presentation, and the live checks are still open. |
 
 ## 3.2 Work breakdown structure
 

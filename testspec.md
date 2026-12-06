@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 1.4 Draft, December 2, 2026 |
-| Status | Draft. Activity and admin cases point at `test_activity.py` and `test_admin_boundary.py`. Budget, analysis, recurring, and notification cases stay skipped. |
+| Version and date | 1.5 Draft, December 6, 2026 |
+| Status | Draft. Budget, analysis, recurring, and notification cases now point at the tests that passed on Dec 6. Cole has not signed the admin use case. |
 
 ## Revision history
 
@@ -34,6 +34,7 @@ Viskovic, Lukas
 | 1.2 | Nov 19, 2026 | Xander McKie | It7 review, settle, and delete cases pointed at the tests that passed on the local suite. Sprint 8 cases noted as written and skipped. |
 | 1.3 | Nov 24, 2026 | Xander McKie | It7 cases now also name the frontend tests for review, settle, edit and delete, picture deletion, and the event picker. The reader cases name the temporary-reader unit tests. |
 | 1.4 | Dec 2, 2026 | Xander McKie | TC-SOC-01 and TC-ADM-01 to 03 point at the new tests. TC-SOC-02 stays skipped. TC-SEC-02 records that `GET /users` is gone. |
+| 1.5 | Dec 6, 2026 | Xander McKie | TC-BUD-01 to 03, TC-ANL-01 and 02, TC-EXP-17, and TC-SOC-02 point at the tests that passed locally. The mid-month rule is whole-month rescoring. |
 
 ## Contents
 
@@ -892,8 +893,8 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Data | Title `Rent`, $1,200.00, paid by Alice, even split, due on the 1st, repeats monthly |
 | Test Actions | 1. Add the bill with "repeats monthly" turned on.<br>2. Run the daily job for next month's due date.<br>3. Run it again the same day.<br>4. Open Balances. |
 | Expected Results | After step 2, one new copy of `Rent` exists for that month. Step 3 adds nothing. Balances include each copy once. |
-| Covered by | `test_sprint8_pending::test_recurring_bill_is_added_once_per_month` (skipped) |
-| Status | ⏳ Iteration 8 (It8-4, It8-9, It8-12). The test is written and skipped until recurring bills exist. Third in line to be cut if Iteration 8 runs short. |
+| Covered by | `test_it8_recurring_api::test_recurring_catchup_and_no_duplicates` |
+| Status | ✅ Pass (Dec 6 local run). A second run on the same day creates nothing. |
 
 ---
 
@@ -1065,7 +1066,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 
 ## 6 Budgets and analysis
 
-All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are written in `test_sprint8_pending.py` and skipped until the features exist, so the suite stays green. The mid-month edit rule is still open.
+These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `test_sprint8_pending.py` is gone. A mid-month goal edit rescores the whole month.
 
 ### TC-BUD-01: Set a monthly goal per category
 
@@ -1080,8 +1081,8 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Data | Group goal: Food, $300.00 for November, Apartment 4B<br>Expense: `Groceries`, $120.00, Food |
 | Test Actions | 1. Set the goal.<br>2. Add the expense.<br>3. Open the budget screen.<br>4. Set the goal again as per person instead of total, if that option is built. |
 | Expected Results | After step 3, Food shows $120.00 spent of $300.00. Step 4 shows each person's part of the goal. |
-| Covered by | No skipped test yet. Goals themselves are not in this build. The over-goal check is the one written ahead. |
-| Status | ⏳ Iteration 8 (It8-2, It8-7, It8-13). Per-person goals (FR-BUD-04) are second in line to be cut. |
+| Covered by | `test_it8_budget_api::test_group_budget_access`, `test_custom_personal_and_per_member_goals`; `budgets.test.jsx` |
+| Status | ✅ Pass (Dec 6 local run). |
 
 ### TC-BUD-02: Go over a goal
 
@@ -1091,13 +1092,13 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Title | Go over a goal |
 | Feature/Subfeature | Budgets / Over-goal flag |
 | Purpose | To ensure going over a goal is shown but never stops an expense from being saved. |
-| Requirements | FR-BUD-06 |
+| Requirements | FR-BUD-05 |
 | Initial Conditions | TC-BUD-01 is done ($120.00 of $300.00 spent on Food). |
 | Test Data | `Party food`, $200.00, Food |
 | Test Actions | 1. Add the expense.<br>2. Open the budget screen. |
 | Expected Results | The expense saves. Food shows $320.00 of $300.00 and is flagged as over. |
-| Covered by | `test_sprint8_pending::test_going_over_a_goal_is_never_blocked` (skipped) |
-| Status | ⏳ Iteration 8. The test is written and skipped until budget goals exist. |
+| Covered by | `test_it8_budget_api::test_exceeded_budget_never_blocks_expense` |
+| Status | ✅ Pass (Dec 6 local run). The expense saves and the goal is flagged over. |
 
 ### TC-BUD-03: Edit a goal mid-month
 
@@ -1107,13 +1108,13 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Title | Edit a goal mid-month |
 | Feature/Subfeature | Budgets / Goals |
 | Purpose | To ensure a goal changed partway through a month follows the agreed rule. |
-| Requirements | FR-BUD-05 |
+| Requirements | FR-BUD-06 |
 | Initial Conditions | TC-BUD-01 is done, partway through November. |
 | Test Data | New Food goal: $400.00 |
 | Test Actions | 1. Change the goal.<br>2. Open the budget screen. |
-| Expected Results | The goal and spending follow the mid-month rule once it is chosen. On Nov 19 that rule was still open: retroactive, or forward only. |
-| Covered by | `test_sprint8_pending::test_mid_month_goal_edit_rule_is_still_open` (skipped) |
-| Status | ⏳ Iteration 8. Skipped because the rule is not decided. |
+| Expected Results | The new limit applies to spending from the first of the month through the day you are viewing, including expenses from before the edit. The expense is still saved. An edit cannot be stored with a past effective date. |
+| Covered by | `test_it8_budget_api::test_mid_month_edit_rescores_the_whole_month` and `test_edits_cannot_be_backdated` |
+| Status | ✅ Pass (Dec 6 local run). |
 
 ### TC-ANL-01: Analysis for a month or a date range
 
@@ -1128,8 +1129,8 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Data | Month: November 2026; range: September to November 2026 |
 | Test Actions | 1. Open analysis for November.<br>2. Switch to the date range. |
 | Expected Results | Each view shows each member's contribution against the configured split, spending by category and by store, and a category chart. A range can cover up to 12 months. |
-| Covered by | `test_sprint8_pending::test_analysis_range_and_empty_state` (skipped; also covers the empty state in TC-ANL-02) |
-| Status | ⏳ Iteration 8 (It8-3, It8-8, It8-14). The test is written and skipped until analysis exists. |
+| Covered by | `test_it8_analysis_api::test_analysis_metrics_and_date_range`; `report.test.jsx` |
+| Status | ✅ Pass (Dec 6 local run) for the API totals, the date range, and the report screen. |
 
 ### TC-ANL-02: New account with no history
 
@@ -1144,8 +1145,8 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Data | None |
 | Test Actions | 1. Open the analysis page. |
 | Expected Results | The defined empty state is shown. No broken or empty chart. |
-| Covered by | `test_sprint8_pending::test_analysis_range_and_empty_state` (skipped) |
-| Status | ⏳ Iteration 8. The test is written and skipped until analysis exists. |
+| Covered by | `test_it8_analysis_api::test_analysis_empty_invalid_and_private`; `report.test.jsx` |
+| Status | ✅ Pass (Dec 6 local run). An empty month returns zero totals. The report page says "No expenses in this range". |
 
 ---
 
@@ -1180,8 +1181,8 @@ All five cases are scheduled for Iteration 8 (Nov 16 to 20). The checks are writ
 | Test Data | One expense added by Alice |
 | Test Actions | 1. As Alice, add the expense.<br>2. As Bob, open the bell menu.<br>3. Mark the notification read.<br>4. Turn notifications off in Bob's settings and repeat step 1.<br>5. As Dave, open the bell menu. |
 | Expected Results | After step 2, Bob sees the notification and an unread count. After step 3, the count clears. After step 4, Bob gets no new notification. Dave sees none of Bob's. |
-| Covered by | `test_sprint8_pending::test_notifications_stay_with_the_people_involved` (skipped) |
-| Status | ⏳ Not built. The skip stays until notifications exist. |
+| Covered by | `test_it8_notifications::test_expense_activity_and_notifications`; `notificationsBell.test.jsx` |
+| Status | ✅ Pass (Dec 6 local run). The actor is not notified. The other person on the expense is. An outsider does not see that notice. |
 
 ---
 
