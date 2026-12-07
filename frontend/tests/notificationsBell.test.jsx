@@ -23,6 +23,13 @@ beforeEach(() => {
 });
 
 describe('Notifications bell', () => {
+  it('caps the badge at 99+ and keeps the same text in the button name', async () => {
+    api.getUnreadCount.mockResolvedValue(ok({ unread_count: 139 }));
+    render(<NotificationsBell />);
+    const bell = await screen.findByRole('button', { name: 'Notifications, 99+ new' });
+    expect(bell).toHaveTextContent('99+');
+  });
+
   it('shows the unread count and the list', async () => {
     render(<NotificationsBell />);
     const bell = await screen.findByRole('button', { name: 'Notifications, 1 new' });

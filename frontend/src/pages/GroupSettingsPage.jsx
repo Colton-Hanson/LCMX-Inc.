@@ -158,7 +158,7 @@ function Settings({ groupId }) {
                     {isAdmin && !isMe && (
                       <span className="btn-row">
                         {!m.is_admin && (
-                          <button type="button" className="btn btn-ghost btn-s" disabled aria-describedby="admin-note" aria-label={`Make ${m.email} the admin`}>
+                          <button type="button" className="btn btn-ghost btn-s" disabled aria-describedby="admin-note" aria-label={`Make admin: ${m.email}`}>
                             Make admin
                           </button>
                         )}

@@ -68,10 +68,10 @@ describe('Group settings: member list', () => {
 
   it('shows Make admin as a turned-off button that explains itself', async () => {
     await openPage();
-    const button = screen.getByRole('button', { name: 'Make maya@example.com the admin' });
+    const button = screen.getByRole('button', { name: 'Make admin: maya@example.com' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(/isn’t available yet/);
-    expect(screen.queryByRole('button', { name: 'Make sam@umkc.edu the admin' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Make admin: sam@umkc.edu' })).toBeNull();
   });
 });
 
