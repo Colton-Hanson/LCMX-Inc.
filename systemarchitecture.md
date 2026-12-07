@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor or client | Commerce Bank |
-| Version and date | 1.2 Draft, December 2, 2026 |
+| Version and date | 1.3 Draft, December 6, 2026 |
 | Approval status | Draft |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.>
@@ -25,6 +25,7 @@
 | 1.0 | Oct 29, 2026 | Xander McKie | First complete version for posting to the repo | Pending (Cole, Mick, Lukas) |
 | 1.1 | Nov 24, 2026 | Xander McKie | Status snapshot and the receipt, settlement, and group-list interfaces updated to match local main | Pending team review |
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts are in the repo. `GET /users` removed. Settlement is no longer "to be designed". Reviews below are unsigned. | Pending Cole, Mick, Lukas |
+| 1.3 | Dec 6, 2026 | Xander McKie | Named the pending local reader. The running reader is still Haiku 5.5. The 7 day cleanup command is in the repo and is not scheduled. | Pending Cole, Mick, Lukas |
 
 ## Contents
 
@@ -61,9 +62,9 @@ This document describes the web application, REST API, PostgreSQL database, rece
 
 | Item | Status |
 |---|---|
-| Overall maturity | As of Dec 2, 2026, local `main` includes Iterations 0 to 7, plus activity and the site-admin counts dashboard. Budgets, analysis, recurring bills, and notifications are not built. |
+| Overall maturity | As of Dec 6, 2026, local `main` includes Iterations 0 to 7, plus budgets, analysis, recurring bills, notifications, activity, and the site-admin counts dashboard. The receipt reader is still the Haiku stand-in. |
 | Views complete | Sections below were drafted Oct 29. The status snapshot and Section 12 catalog were updated Nov 24. Older diagrams may still show receipt and settlement work as proposed. |
-| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts, calls `claude-haiku-5-5` with the key in that folder's git-ignored `.env`, and writes status back. Demo hosting is not final. Rate limiting is per process, and the local run is one process. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). The 7 day receipt cleanup job is not built. Budgets, analysis, and notifications are not built. Activity and the site-admin counts dashboard are in the repo. |
+| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts and calls `claude-haiku-5-5` (effort medium, thinking disabled) with the key in that folder's git-ignored `.env`. Cole is porting Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It is not connected. He reported about 47% untuned and 95.7% on the last tuned run. Those numbers are his, not a run in this repo. Demo hosting is not final. Rate limiting is per process, and the local run is one process. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). `python -m scripts.cleanup_receipt_pictures` deletes an unconfirmed picture after 7 days. Nothing schedules it. |
 | Next update | After Iteration 8 or 9 lands a budget, analysis, or admin route. |
 
 ## 1.3 System narrative
@@ -561,9 +562,9 @@ All routes are JSON over HTTP(S). "Auth" means a valid session cookie (`access_t
 | API-18 | Receipt upload and status | `POST /receipts`, `GET /receipts/{id}` | Yes | ✅ Upload does not start the reader. Status stays `uploaded` until `temporary-reader/` runs. |
 | API-19 | Receipt review, confirm, delete picture | `PUT /receipts/{id}/items`, `POST /receipts/{id}/confirm`, `GET` and `DELETE /receipts/{id}/picture` | Yes | ✅ |
 | API-20 | Settle debt | `POST` and `GET /groups/{id}/settlements` | Yes | ✅ Records a payment made outside the app. No undo route. |
-| API-21 | Budgets, analysis | to be defined | Yes | 🔵 Not built |
+| API-21 | Budgets, analysis | `GET /groups/{id}/budgets/{YYYY-MM}`, `GET /budgets/me/{YYYY-MM}`, `PUT /groups/{id}/budgets/{YYYY-MM}/goals/{category}`, `GET /groups/{id}/analysis` | Yes | ✅ |
 | API-22 | Admin and activity | `POST /admin/login`, `GET /admin/summary`, `GET /admin/access-log`, `GET /activity` | Admin session / customer session | ✅ Dec 2. Dashboard has no email field. |
-| API-23 | LLM service | Outbound HTTPS from `temporary-reader/worker.py`, not from FastAPI | API key in `temporary-reader/.env` only | 🟡 Stand-in. Model `claude-haiku-5-5`, effort medium, thinking disabled. The reader polls for `uploaded` receipts and writes status back. |
+| API-23 | LLM service | Outbound HTTPS from `temporary-reader/worker.py`, not from FastAPI | API key in `temporary-reader/.env` only | 🟡 Stand-in. Model `claude-haiku-5-5`, effort medium, thinking disabled. The reader polls for `uploaded` receipts and writes status back. The pending replacement is Qwen3.5-2B Q4_K_M with RapidOCR (ADR-12). It is not connected. |
 | API-24 | `GET /users` | Removed | n/a | ✅ Removed Dec 2. `test_user_list_route_is_gone` expects 404. |
 
 ## 12.2 Contract details
@@ -649,7 +650,7 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planne
 | ADR-09 | Server-side sessions: random token in an HTTP-only cookie, only its hash stored | Accepted, implemented | Oct 2026 |
 | ADR-10 | Argon2 password hashing via `pwdlib` | Accepted, implemented | Oct 2026 |
 | ADR-11 | Browser-stored group list until `GET /groups` exists (temporary workaround) | Accepted, to be removed | Oct 2026 |
-| ADR-12 | LLM vendor selection | Proposed (OI-03, Cole) | Pending |
+| ADR-12 | LLM vendor selection. Running reader is `claude-haiku-5-5`. Chosen replacement, not connected: Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) and RapidOCR on the CPU. Cole reported about 47% untuned and 95.7% on the last tuned run. | Proposed (OI-03, Cole) | Port pending |
 
 ## 15.2 Decision records
 

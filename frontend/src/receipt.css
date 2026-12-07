@@ -73,9 +73,10 @@
 
 .rcpt .title-ok { font-weight: 700; color: var(--ok); }
 .rcpt .title-bad { font-weight: 700; color: var(--bad); }
-.rcpt .title-bad:focus { outline: none; }
-.rcpt .title-bad:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.rcpt .status-note:focus { outline: none; }
+.rcpt .title-bad:focus,
+.rcpt .title-bad:focus-visible,
+.rcpt .status-note:focus,
+.rcpt .status-note:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Home: the two ways to add an expense */
 .rc-paths { display: flex; flex-wrap: wrap; gap: 16px; }

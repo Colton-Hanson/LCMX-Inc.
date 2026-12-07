@@ -9,7 +9,7 @@
 | Document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
-| Version and date | 1.2 Draft, December 2, 2026 |
+| Version and date | 1.3 Draft, December 6, 2026 |
 | Status | Draft. Actual hours are added at each Friday close-out; final version in Iteration 10 (Dec 4). |
 
 ## Revision history
@@ -19,6 +19,7 @@
 | 1.0 | Oct 30, 2026 | Xander McKie | First version: roles, planned hours from the Iteration Plan, and estimates for the remaining iterations. |
 | 1.1 | Nov 24, 2026 | Xander McKie | Noted that Iteration 7 code is in the repo and Iterations 8 and 9 are not built. No actual hours were added, because none were logged. |
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and the site-admin screens are in the repo. Actual hours are still blank. None were logged. |
+| 1.3 | Dec 6, 2026 | Xander McKie | Noted the pending Qwen3.5-2B reader. Actual hours stay blank. None were logged, so this revision does not fill them in. |
 
 ---
 
@@ -130,7 +131,7 @@ Filled in at each Friday close-out from JIRA. Leave a cell blank until the numbe
 
 Iterations 0 to 2 and 6 to 10 are added the same way.
 
-As of December 6, 2026, the repository also has budgets, the monthly report, recurring bills, and in-app notifications, plus the activity page and the site-admin login, counts dashboard, and access-denied page. Actual hours stay blank. None were pasted, so this update does not invent hour totals. The Dec 2 versus Dec 7 delivery date is not resolved here.
+As of December 6, 2026, the repository also has budgets, the monthly report, recurring bills, and in-app notifications, plus the activity page and the site-admin login, counts dashboard, and access-denied page. The receipt reader that runs is still Claude Haiku 5.5. Cole is porting Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It is not connected, so no hours are added for that port. Actual hours stay blank. None were pasted, so this update does not invent hour totals. The Dec 2 versus Dec 7 delivery date is not resolved here.
 
 ## 6 Risks to these estimates
 

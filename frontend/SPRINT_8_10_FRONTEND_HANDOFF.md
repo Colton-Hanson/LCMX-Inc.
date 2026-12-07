@@ -125,7 +125,7 @@ No migration. Tests: `tests/test_dec6_creator_edit.py`, `test_dec6_manual_receip
 - The reader now sends subtotal, tax, tip, fees, discounts and total, and its prompt says the total is the last figure that already includes tax and any tip, never a payment line. It leaves product codes out of item names.
 - `preprocess.py` runs before the model: it finds the paper, cuts away the table, flattens the tilt and levels the text (OpenCV). It works on a copy; the stored picture is not changed; any doubt sends the original; PDFs are left alone. Adds `opencv-python-headless` and `numpy` to `requirements.txt`. On a busy photo (a hand, food around the receipt) it finds no paper and sends the original.
 - The worker no longer stops after three identical errors: it logs a warning and keeps running until the window is closed.
-- Swapping to the local model (qwen with RapidOCR) is a later step: it needs an adapter with the same output (`check_reply` and its arithmetic check stay), and the Haiku accuracy numbers do not carry over.
+- Swapping to the local model is a later step Cole is porting: Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It needs an adapter with the same output (`check_reply` and its arithmetic check stay). He reported about 47% untuned and 95.7% on the last tuned run. Those figures are his, and the Haiku accuracy numbers do not carry over.
 
 ---
 

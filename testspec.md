@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 1.5 Draft, December 6, 2026 |
+| Version and date | 1.6 Draft, December 6, 2026 |
 | Status | Draft. Budget, analysis, recurring, and notification cases now point at the tests that passed on Dec 6. Cole has not signed the admin use case. |
 
 ## Revision history
@@ -35,6 +35,7 @@ Viskovic, Lukas
 | 1.3 | Nov 24, 2026 | Xander McKie | It7 cases now also name the frontend tests for review, settle, edit and delete, picture deletion, and the event picker. The reader cases name the temporary-reader unit tests. |
 | 1.4 | Dec 2, 2026 | Xander McKie | TC-SOC-01 and TC-ADM-01 to 03 point at the new tests. TC-SOC-02 stays skipped. TC-SEC-02 records that `GET /users` is gone. |
 | 1.5 | Dec 6, 2026 | Xander McKie | TC-BUD-01 to 03, TC-ANL-01 and 02, TC-EXP-17, and TC-SOC-02 point at the tests that passed locally. The mid-month rule is whole-month rescoring. |
+| 1.6 | Dec 6, 2026 | Xander McKie | The receipt section names the pending Qwen3.5-2B reader. The temporary reader still calls Haiku 5.5, so a receipt does not stay at `uploaded` when that process is running. |
 
 ## Contents
 
@@ -900,7 +901,7 @@ Use cases UC-07, UC-09 and UC-10.
 
 ## 5 Receipts and AI reading
 
-Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11). The team chose a small Qwen vision model as the AI reader, and it is being connected. Until it lands, every receipt on `main` stays at status `uploaded`.
+Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11). The reader that runs is the temporary process: it calls Claude Haiku 5.5 and moves a receipt from `uploaded` to `reading`, then to `read` or `failed`. Cole is porting a local replacement, Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It is not connected. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not this test set. The 15-receipt accuracy run is still open.
 
 ### TC-RCP-01: Upload a JPEG photo or a PDF
 
@@ -1028,7 +1029,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Press Delete picture and read the confirmation.<br>2. Confirm.<br>3. Repeat on another receipt with the delete forced to fail. |
 | Expected Results | The confirmation says the items are kept. After step 2, the picture is gone and the items remain. After step 3, the picture is still there. A picture nobody confirms is kept 7 days, then deleted, and the receipt is marked abandoned. |
 | Covered by | `test_receipt_management::test_delete_picture_preserves_items_expense_and_receipt`, `test_failed_commit_restores_original_picture`; `deletePicture.test.jsx` |
-| Status | ⚠️ API passed Nov 19. The dialog is in the app and covered by `deletePicture.test.jsx` (passed Nov 24). The 7 day cleanup job is not built. The `abandoned` status exists. |
+| Status | ⚠️ API passed Nov 19. The dialog is in the app and covered by `deletePicture.test.jsx` (passed Nov 24). `cleanup_expired_pictures` is covered by `test_it10_final_hardening.py`. The command is `python -m scripts.cleanup_receipt_pictures`. Nothing schedules it. The `abandoned` status exists. |
 
 ### TC-RCP-09: Receipts stay private to the group
 

@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 1.4 Draft, December 2, 2026 |
+| Version and date | 1.5 Draft, December 6, 2026 |
 | Status | Draft. A new run is added at every close-out. The final report comes from the full test pass on Dec 2. |
 
 ## Revision history
@@ -34,6 +34,7 @@ Viskovic, Lukas
 | 1.2 | Nov 19, 2026 | Xander McKie | Local regression after bringing Iteration 7 onto `main`. Leftovers, stretch no-go, and the ticket comments for this week. |
 | 1.3 | Nov 24, 2026 | Xander McKie | Added the Nov 24 local run: frontend 587 passed, temporary reader 32 passed, backend 264 passed and 6 skipped. Specification link fixed to `testspec.md`. |
 | 1.4 | Dec 2, 2026 | Xander McKie | Local regression after activity and the admin screens. Stretch stays no-go. `GET /users` (BUG-04) is closed. No server run. |
+| 1.5 | Dec 6, 2026 | Xander McKie | Recorded the pending Qwen3.5-2B reader and that the three accessibility fixes are in the frontend. No new full-suite numbers in this revision. Actual hours stay blank. |
 
 ## Contents
 
@@ -555,7 +556,7 @@ These are the changes the system needs, sent to the developer who owns each one.
 
 ## 6 Not yet tested
 
-Still open: the 15-receipt accuracy run, a live model call, HTTPS on a hosted server, the load check, the manual screen reader pass, the first-time-user check with two people outside the team, the Thursday rehearsal, and the backup video. The 7 day receipt cleanup job is not built. There is no deployed server, so this is not a server regression. Actual hours were not logged.
+Still open: the 15-receipt accuracy run, a live model call, HTTPS on a hosted server, the load check, the manual screen reader pass, the first-time-user check with two people outside the team, the Thursday rehearsal, and the backup video. `python -m scripts.cleanup_receipt_pictures` deletes an unconfirmed picture after 7 days, and nothing schedules it. There is no deployed server, so this is not a server regression. Actual hours were not logged.
 
 Activity and the site-admin counts were covered by the Dec 2 API tests (section 2.4). The same day, in a local browser: an empty Activity page, a customer sent to Access denied from the dashboard, a staff login showing the four counts, and that staff session sent to Access denied from Home. Settle up was walked in a browser on Nov 24 (section 6.1). Budgets, the monthly report, recurring bills, notifications, and rate limiting are covered by the Dec 6 local suites (section 6.2).
 
@@ -593,7 +594,7 @@ Local suites after merging `frontend-sprint8-10` into local `main` and scoring a
 
 Stretch is not a go from this run. Comments, reactions, password reset, the live load check, and the two outside-user sessions were not run. Live server regression: not run. Load check result for Xander: blank. First-time users: blank. Rehearsal: blank. Backup video: blank.
 
-The Dec 6 review did not find a security defect in the merged code. The login limit is one process, which is already how the local server runs. The WCAG recommendations (focus ring on script-focused messages, inert page under a dialog, report subtitle kept, title allowed to wrap) are written in the user guide, section 3.20. They are not in the code yet. The manual screen reader pass was not run. The receipt reader is still Claude Haiku 5.5. The local Qwen model is not connected.
+The Dec 6 review did not find a security defect in the merged code. The login limit is one process, which is already how the local server runs. The three accessibility fixes (focus ring on script-focused messages, inert page under a dialog, report subtitle kept and the title allowed to wrap) are in the frontend. The manual screen reader pass was not run. The receipt reader is still Claude Haiku 5.5. Cole is porting Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It is not connected. He reported about 47% untuned and 95.7% on the last tuned run. Those figures are his, not this test report. The 15-receipt accuracy run is still open.
 
 ---
 

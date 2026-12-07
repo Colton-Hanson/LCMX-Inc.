@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor or client | Commerce Bank |
-| Version and date | 1.2 Draft, December 2, 2026 |
+| Version and date | 1.3 Draft, December 6, 2026 |
 | Approval status | Draft |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.> · Live backlog: JIRA (SCRUM project) · Companion documents: Project Charter, Requirements Specification, System Architecture.
@@ -23,6 +23,7 @@
 | 1.0 | Oct 29, 2026 | Xander McKie | Reformatted to the course plan template; status updated to the repository as of Oct 29; open-issue answers and Sprint 4 results added | Pending team review |
 | 1.1 | Nov 24, 2026 | Xander McKie | Status moved to the local main that includes Iteration 7 backend and the Sprint 7 frontend. Iteration 8 and 9 features are still not in the repo. | Pending team review |
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and the site-admin screens are in the repo. Capacity hours and the Dec 2 versus Dec 7 delivery date are unchanged. | Pending team review |
+| 1.3 | Dec 6, 2026 | Xander McKie | Named the pending local reader (Qwen3.5-2B Q4_K_M plus RapidOCR). The three Dec 6 accessibility fixes are in the frontend. Hours are still unlogged. | Pending team review |
 
 ## Contents
 
@@ -136,7 +137,7 @@ Priority: **M** = MUST, **S** = SHOULD, **C** = COULD (as in the Requirements Sp
 | 8 | Edit and delete expense | FR-EXP-32, NFR-DAT-02 | M | It6 | Done in the API and the app (admin only, as the server allows) |
 | 9 | Review and assign extracted items | FR-EXP-20 to 26 | M | It7 | Done in the API and the app |
 | 10 | Settle debt (full or partial) | FR-SPL-13 to 17 | M | It7 | Done in the API and the app |
-| 11 | Delete receipt picture, keep items | FR-EXP-30, 31, 33 | S | It7 | Done in the API and the app. The 7 day cleanup job is not built. |
+| 11 | Delete receipt picture, keep items | FR-EXP-30, 31, 33 | S | It7 | Done in the API and the app. `python -m scripts.cleanup_receipt_pictures` removes an unconfirmed picture after 7 days. Nothing schedules it. |
 | 12 | Budgets, goals, analysis | FR-BUD-01 to 06, FR-ANL-01 to 05 | M/S | It8 | Done in the API and the app. A mid-month edit rescores the whole month. Going over a goal does not block the expense. The monthly report has an empty state. |
 | 13 | Recurring expenses | FR-EXP-06 | S | It8 | Done. The add-expense screen can mark a bill monthly. `python -m scripts.process_recurring_expenses` adds one copy per due month and a second run adds nothing. |
 | 14 | Admin dashboard (aggregate only), activity | FR-ADM-01 to 07, FR-SOC-01 | M/S | It9 | Done Dec 2 for login, counts, access denied, and activity. Granting other admins is not built. |
@@ -144,8 +145,8 @@ Priority: **M** = MUST, **S** = SHOULD, **C** = COULD (as in the Requirements Sp
 | 16 | Comments, reactions, advice | FR-SOC-03, FR-ANL-06 | C | It9 only if every MUST is done, else cut | Candidate |
 | 17 | Standalone split creation (UC-03) and saved group ratio | FR-SPL-01, 02, 05, 09 | M/S/C | Confirm whether It4 splits satisfy UC-03 | Open |
 | 18 | Password reset | FR-ACC-11 | S | Depends on OI-02; otherwise stretch goal | Open |
-| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Rate limiting is in the repo and counts inside one server process. The Dec 6 WCAG recommendations (focus ring, dialog inert, report title wrap and subtitle) are written in the user guide and are not in the code yet. The manual screen reader pass and the load check are not done. The local Qwen reader is not connected. |
-| 20 | User Guide, Test Documentation, final documents | NFR-QUA-02 | M | It3 to It10 | User guide, test spec, and this plan updated Dec 6 for the features now in the repo. Hours, the presentation, and the live checks are still open. |
+| 19 | Security audit, ADA checklist, load check, rate limiting | NFR-SEC-05, 08, NFR-A11Y-04, NFR-PER-01 | M/S | It10 | Rate limiting is in the repo and counts inside one server process. The three Dec 6 accessibility fixes (focus ring, dialog inert, report title wrap and subtitle) are in the frontend. The manual screen reader pass and the load check are not done. The running reader is still Claude Haiku 5.5. Cole is porting Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. It is not connected. He reported about 47% untuned and 95.7% on the last tuned run. Those figures are his, not a run in this repo. |
+| 20 | User Guide, Test Documentation, final documents | NFR-QUA-02 | M | It3 to It10 | User guide, test spec, and this plan updated Dec 6 for the features now in the repo, the pending Qwen reader, and the demo seed. Hours, the presentation, and the live checks are still open. |
 
 ## 3.2 Work breakdown structure
 
@@ -410,7 +411,7 @@ Likelihood and impact: L (low), M (medium), H (high). R-1 to R-7 are the Charter
 | R-9 | It9 holds admin, activity, and a UI polish pass in Thanksgiving week, right before feature freeze | M | Activity and the admin screens landed Dec 2. Notifications stayed cut. | Team | Closed Dec 2 |
 | R-10 | Screen builds depend on Figma, and Xander carries Figma, tests, and documentation together | M | Keep the prototype scoped to the unbuilt screens; if Figma slips, Cole builds from wireframes and the style page | Xander | Open |
 | R-11 | It10 holds every audit, the load check, the User Guide, and packaging in one week | M | Verify security and accessibility incrementally; draft the User Guide and Test Documentation from It3 on | Team | Open |
-| R-12 | LLM tool and API key are not final until the It6 start | M | Temporary reader uses `claude-haiku-5-5`, effort medium, thinking disabled. Production reader is still open. | Cole | Partly closed |
+| R-12 | LLM tool and API key are not final until the It6 start | M | Temporary reader uses `claude-haiku-5-5`, effort medium, thinking disabled. The chosen replacement is Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. Cole reported about 47% untuned and 95.7% on the last tuned run. The port is not in the repo. | Cole | Partly closed |
 | R-13 | MUST requirements not yet placed in any iteration (edit/delete expense, standalone split creation, saved group ratio) | M | Edit and delete are in the repo. Standalone split creation and a saved group ratio stay open (backlog 17). | Xander | Partly closed |
 | R-14 | One owner per component, so an absence stalls it | M | Mandatory cross-review keeps a second person familiar with each component | Team | Open |
 | R-15 | `GET /users` listed every email with no login, and the server password rule was thought to be length only | H | `GET /users` removed Dec 2. The server already requires 8 characters, a capital, and a symbol. | Lukas | Closed Dec 2 |
@@ -420,7 +421,7 @@ Likelihood and impact: L (low), M (medium), H (high). R-1 to R-7 are the Charter
 
 | ID | Issue | Raised | Owner | Action | Status |
 |---|---|---|---|---|---|
-| I-1 | LLM vendor not yet confirmed (OI-03) | Oct 26 | Cole | Temporary reader uses Haiku 5.5 (medium effort, thinking off). The in-backend reader is still not built. | Temporary choice, Nov 24 |
+| I-1 | LLM vendor not yet confirmed (OI-03) | Oct 26 | Cole | Running reader is Haiku 5.5 (medium effort, thinking off). Replacement chosen Dec 6: Qwen3.5-2B Q4_K_M with RapidOCR. Cole is porting it. It is not connected. | Choice recorded, port pending |
 | I-2 | Tests use pytest and Vitest; the Charter and this team's earlier plan name unittest (OI-26) | Oct 29 | Xander | Record the exception in the README, Requirements, and Plan | Open |
 | I-3 | `GET /users` has no authentication (R-15) | Oct 29 | Lukas | Route removed. `test_user_list_route_is_gone` expects 404. | Closed Dec 2 |
 | I-4 | Password complexity enforced only in the browser (R-15) | Oct 29 | Lukas | Server rule is in `app/schemas/auth.py` and `test_auth.py` | Closed |

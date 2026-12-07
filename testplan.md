@@ -24,7 +24,7 @@ Viskovic, Lukas
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
 | Document owner | Xander McKie |
-| Version and date | 1.3 Draft, December 2, 2026 |
+| Version and date | 1.4 Draft, December 6, 2026 |
 | Status | Draft. Updated at every iteration close-out. Final version after the full test pass on Dec 2. |
 
 ## Revision history
@@ -35,6 +35,7 @@ Viskovic, Lukas
 | 1.1 | Nov 16, 2026 | Xander McKie | Split into Test Plan, Test Specification and Test Reports to match the course templates. Schedule moved to the Iteration 8 to 10 plan (Thanksgiving week off, feature freeze Nov 20). Recurring bills and notifications added to the items tested. |
 | 1.2 | Nov 24, 2026 | Xander McKie | Reader description is the temporary Haiku stand-in. Iteration 7 screens are on local main. Link to the specification file name fixed. |
 | 1.3 | Dec 2, 2026 | Xander McKie | Activity and admin are in the schedule as a local regression. Stretch stays no-go. There is no hosted server, so the close-out is not described as a server run. |
+| 1.4 | Dec 6, 2026 | Xander McKie | The reader glossary names the pending Qwen3.5-2B port. The seed glossary names both sample scripts. |
 
 ## Contents
 
@@ -84,14 +85,14 @@ These terms are used throughout the three test documents.
 | Balance | What one member owes another inside a group, after debts that run in opposite directions are netted. |
 | Settlement (settle up) | A record that one member paid another outside the app. The app records it and moves no money. |
 | Receipt | A JPEG photo or PDF a user uploads. The AI reader turns it into a store, a date and line items. |
-| AI reader (LLM/OCR) | The temporary reader in `temporary-reader/`. It calls `claude-haiku-5-5` at medium effort with thinking off (SCRUM-133). It is not inside the backend. Automated tests use a fake client and make no network calls. |
+| AI reader (LLM/OCR) | The temporary reader in `temporary-reader/`. It calls `claude-haiku-5-5` at medium effort with thinking off (SCRUM-133). It is not inside the backend. Cole is porting Qwen3.5-2B Q4_K_M with RapidOCR. That port is not connected. Automated tests use a fake client and make no network calls. |
 | Site admin | A separate role that sees only site-level counts and can never open a user's data. |
 | Session | The login cookie that keeps a user signed in. It can expire or be revoked. |
 | Close-out | The Friday that ends each one-week iteration, when the full regression runs. |
 | Regression run | Both automated suites, the end-to-end walkthrough and the probes, run on the newest `main`. |
 | Probe | A request sent by hand to the API to check one behavior against real data. |
 | E2E | End-to-end. A real browser (Selenium) driving the running app. |
-| Seed | The script that fills an empty database with the four demo accounts and their groups and expenses. |
+| Seed | `seed.py` fills an empty database with four demo accounts. `seed_monthly_report.py --refresh` refills the development database with the seven-account snapshot. |
 | MUST, SHOULD, COULD | Requirement priority, as set in the Requirements Specification. |
 | Incident | Something a test found that did not match the expected result. Recorded in the Test Reports. |
 

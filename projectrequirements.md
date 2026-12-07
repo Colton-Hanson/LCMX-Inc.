@@ -9,7 +9,7 @@
 | Document owner | Xander McKie |
 | Instructor | Prof. Jawad |
 | Sponsor | Commerce Bank |
-| Version and date | 1.3 Draft, December 2, 2026 |
+| Version and date | 1.4 Draft, December 6, 2026 |
 | Status | Draft. Identifiers match [testspec.md](testspec.md). Hours and the Dec 2 versus Dec 7 delivery date are not changed here. |
 
 ## Revision history
@@ -20,6 +20,7 @@
 | 1.1 | Nov 19, 2026 | Xander McKie | Nov 19 decisions recorded on the existing use cases |
 | 1.2 | Nov 24, 2026 | Xander McKie | Status note for what is in the repository |
 | 1.3 | Dec 2, 2026 | Xander McKie | Template sections, stable IDs, testable statements. Create Account and Login are separate use cases. |
+| 1.4 | Dec 6, 2026 | Xander McKie | OI-31 names the pending local reader. The 7 day cleanup command is in the repo and is not scheduled. |
 
 ## 1 Purpose
 
@@ -234,7 +235,7 @@ Other FR-ACC, FR-GRP, FR-EXP, FR-SPL, and FR-RCP identifiers used by [testspec.m
 | Site admin | The operator who runs the script | One row per user id. | Kept until removed in the database. The dashboard does not remove it. |
 | Admin access log | The system | Actor id and path. | Kept. No purge is specified. |
 
-External reader contract: the temporary reader polls uploaded receipts, sends the file bytes to `claude-haiku-5-5` with effort medium and thinking disabled, and writes the status back. The API key is only in `temporary-reader/.env`. A bad JSON reply after one retry, a timeout, or no items is a failed read. The caller does not send a customer's password.
+External reader contract: the temporary reader polls uploaded receipts, sends the file bytes to `claude-haiku-5-5` with effort medium and thinking disabled, and writes the status back. The API key is only in `temporary-reader/.env`. A bad JSON reply after one retry, a timeout, or no items is a failed read. The caller does not send a customer's password. The replacement Cole is porting is Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU (OI-31). It is not connected. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test in this repo.
 
 ## 12 Interface requirements
 
@@ -271,9 +272,9 @@ A change to a Must requirement is written here, given the next free ID in that f
 | OI-22 | Account deletion and what happens to old expenses. | Team | Not set |
 | OI-26 | Charter names unittest. The repo uses pytest and Vitest. | Xander | Recorded, not reopened |
 | OI-30 | Maximum receipt file size. | Mick | Not set |
-| OI-31 | Production reader versus the temporary process. | Cole | Not set |
+| OI-31 | Production reader versus the temporary process. The chosen reader is Qwen3.5-2B Q4_K_M (4-bit, LoRA, GPU) with RapidOCR on the CPU. Cole is porting it. The temporary process still calls `claude-haiku-5-5`. | Cole | Port pending |
 | OI-32 | Simultaneous-user load target and usability-test success rate. | Xander | Not set |
 
 OI-12 is closed. On Dec 6 the team chose whole-month rescoring. The limit active on the day you are viewing applies to spending from the first of that month through that day. A later edit cannot be saved with a past effective date. The test is `test_mid_month_edit_rescores_the_whole_month`.
 
-The 7 day cleanup job is specified by BR-RCP-01 and is not built. Owner: Mick. Target: not set.
+The 7 day cleanup command is `python -m scripts.cleanup_receipt_pictures` (BR-RCP-01). Nothing schedules it. Owner: Mick. Target: not set.

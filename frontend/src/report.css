@@ -256,9 +256,9 @@
   .rp-main { padding: 5px 12px 24px; }
   .rp-main .ttl { padding: 0; border: 0; background: transparent; }
   .rp-main .ttl { text-align: center; }
-  /* one line at every phone width: the size shrinks with the screen */
-  .rp-main .ttl .pt { font-size: clamp(1.2rem, 6.3vw, 1.75rem); line-height: 1.2; text-align: center; white-space: nowrap; }
-  .rp-main .ttl .sub { display: none; }
+  /* The title may wrap. The subtitle stays so a 320px screen still names the group and month. */
+  .rp-main .ttl .pt { font-size: clamp(1.2rem, 6.3vw, 1.75rem); line-height: 1.2; text-align: center; }
+  .rp-main .ttl .sub { display: block; }
   .dd { display: flex; gap: 10px; margin-bottom: 0; }
   .dd .fsel { flex: 1; border-radius: 8px; padding: 6px 12px; background: var(--sf); font-size: .9375rem; }
   .dd .fsel small { font-size: .8125rem; font-weight: 600; color: var(--ink); }
