@@ -531,7 +531,7 @@ a.row-item:hover .row-title { color: var(--teal-link); }
 .msg--warn { background: var(--warn-soft); color: var(--warn); }
 .msg--info { background: var(--teal-soft); border: 1px solid var(--teal); color: var(--text); font-weight: 400; }
 .ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.msg:focus { outline: none; }
+.msg:focus,
 .msg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Radio choices that look like pills (group type). */

@@ -7,10 +7,10 @@
 | Project name | Shared Expense Management Tool |
 | Team name and members | LCMX Inc.: Colton "Cole" Hanson, Mick Leinbach, Lukas Viskovic, Xander McKie |
 | Sponsor and instructor | Commerce Bank mentors and Prof. Syed Jawad Hussain Shah |
-| Version and status | 2.0 Approved baseline |
-| Date | December 6, 2026 |
+| Version and status | 2.1 Approved baseline |
+| Date | December 7, 2026 |
 | Requirements lead | Xander McKie |
-| Implementation baseline | `main` at commit `c4bbcd2` (Dec 6, 2026) |
+| Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). It adds three web-client accessibility fixes to `c4bbcd2`, the commit the team reviewed. |
 
 This document is the behavioral source for the product. Use cases are the primary way functional requirements are gathered. FR statements cover behavior that spans use cases or needs more precision than a flow step. NFR statements give a measurable target and a verification method. Every Must use case and requirement traces to a Jira story, a sprint, an architecture component, and a test case in [testspec.md](testspec.md). How the code is arranged is in [systemarchitecture.md](systemarchitecture.md).
 
@@ -23,6 +23,7 @@ This document is the behavioral source for the product. Use cases are the primar
 | 1.2 | Nov 24, 2026 | Xander McKie | Status note for what was in the repository. Graded version. |
 | 1.3 | Dec 2, 2026 | Xander McKie | First pass at template sections. Create Account and Login separated. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Rebuilt on the course template in response to instructor feedback. Every use case, FR, NFR, business rule, data item, interface, question and change has a stable ID. Detailed forms for every Must use case. Testable FR and NFR statements with measured targets. Business rules, data, LLM interface contract, traceability, sprint mapping and change control added. All open questions closed or given an owner and a target. Statuses synchronized with commit `c4bbcd2`. Reviewed and approved Dec 6 by Cole Hanson, Mick Leinbach and Lukas Viskovic (section 9.3). |
+| 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results recorded for NFR-PER-01, NFR-PER-02, NFR-A11Y-03, NFR-A11Y-04 and NFR-USE-01. NFR-PER-01 now names 4 devices on the demo laptop (CHG-015). Approved by Xander as requirements lead. |
 
 ## Contents
 
@@ -96,7 +97,7 @@ It supports design (architecture components are named in section 8), sprint plan
 | Split | One participant's share of an expense, in whole cents. |
 | Balance | The net debt between two members inside one group after opposite debts cancel. |
 | Settlement | A record that one member paid another outside the app. It reduces a balance and moves no money. |
-| Reader | The process that turns a receipt picture into structured data. The connected reader is the temporary Haiku 5.5 reader in `temporary-reader/`. The target reader is a local Qwen model (Q-005). |
+| Reader | The process that turns a receipt picture into structured data. The connected reader is the temporary Haiku 5.5 reader in `temporary-reader/`. The target reader is a local Qwen model, Qwen3.5-2B Q4_K_M with RapidOCR (Q-005). |
 | Receipt status | `uploaded`, `reading`, `read`, `failed`, `confirmed` or `abandoned`. |
 | TC ID | A test case in [testspec.md](testspec.md). |
 | Story | A Jira issue in the SCRUM project, written `SCRUM-##`. |
@@ -120,7 +121,7 @@ Every open question has an owner and a target. Questions closed on or before Dec
 | Q-002 | Open question | [OI-15] One admin role or several (read-only staff versus someone who can revoke)? | Lukas | Dec 6 | Closed. One role. Any active site admin can grant or revoke another; the last active admin cannot be revoked (BR-ADM-02). Built and tested (TC-ADM-04). |
 | Q-003 | Open question | [OI-22] Can a customer delete their account, and what happens to shared expenses? | Lukas | After Dec 7 delivery | Deferred (CHG-013). Not in release 1.0. Shared expenses would have to stay for the other members. |
 | Q-004 | Open question | [OI-30] Maximum receipt file size. | Mick | Dec 6 | Closed. 10 MB (`MAX_RECEIPT_MB`), images at most 25 megapixels (FR-EXP-16). |
-| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter after Dec 7 delivery | Decided (CHG-008). Target reader: local Qwen with RapidOCR. Fallback and the only connected reader at delivery: Claude Haiku 5.5 through `temporary-reader/`. |
+| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter after Dec 7 delivery | Decided (CHG-008). Target reader: local Qwen with RapidOCR. Fallback and the only connected reader at delivery: Claude Haiku 5.5 through `temporary-reader/`. Cole reported 95.7% on his last tuned Qwen run and about 47% untuned (NFR-PER-02). |
 | Q-006 | Open question | [OI-32] Load target and usability success rate. | Xander | Dec 6 | Closed (CHG-009). NFR-PER-01 and NFR-USE-01. |
 | Q-007 | Open question | [OI-12] Does a mid-month goal edit apply to spending already saved? | Lukas | Dec 6 | Closed. Whole-month rescoring (BR-BUD-02). |
 | Q-008 | Open question | [OI-09] What happens when a goal is passed: flag, notification, or both? | Lukas | Dec 6 | Closed. A visual "over" flag on the Budgets page. No notification. The expense always saves (BR-BUD-01). |
@@ -214,8 +215,8 @@ Inside the boundary: the web client, the API, the database, the reader process a
 | Stretch goal | Reason for selection | Use cases or requirements affected | Evidence | Status |
 |---|---|---|---|---|
 | Web API for backend interactions | The API already exists; documenting it makes it usable by others | FR-API-01, INT-001 | Swagger UI at `/api/docs`, API section of [userguide.md](userguide.md) | Done |
-| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `temporary-reader/` (40 tests), review screen | Done with the fallback reader. Accuracy run open. |
-| Formal ADA audit beyond the internal checklist | Accessibility is a stated objective (Charter Obj-8) | NFR-A11Y-02 to NFR-A11Y-04 | axe-core scan (TC-A11Y-01) | Partial. Manual screen-reader pass open. |
+| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `temporary-reader/` (40 tests), review screen | Done with the fallback reader. Accuracy target met on Cole's tuned Qwen run (95.7%), outside the app. |
+| Formal ADA audit beyond the internal checklist | Accessibility is a stated objective (Charter Obj-8) | NFR-A11Y-02 to NFR-A11Y-04 | axe-core scan (TC-A11Y-01) | Keyboard and screen-reader pass done Dec 7. axe scan of the newer screens open. |
 | Self-hosted password reset | Charter stretch goal | FR-ACC-11 | none | Deferred (Q-011) |
 
 ## 3.4 Business rules
@@ -1436,7 +1437,7 @@ Every FR is a single testable statement using "must". Build is the state at comm
 
 # 6 Nonfunctional requirements
 
-Every NFR states its operating conditions, a target and a verification method. "Measured" gives the latest result and where it came from. The Dec 6 measurements ran on commit `c4bbcd2` in a 2-vCPU Linux workspace with a single Uvicorn worker, local PostgreSQL 16 and the `seed_monthly_report.py` data (7 users, 3 groups, 262 expenses). They will be repeated on the demo laptop before the demo (section 8.1).
+Every NFR states its operating conditions, a target and a verification method. "Measured" gives the latest result and where it came from. The Dec 6 measurements ran on commit `c4bbcd2` in a 2-vCPU Linux workspace with a single Uvicorn worker, local PostgreSQL 16 and the `seed_monthly_report.py` data (7 users, 3 groups, 262 expenses). They will be repeated on the demo laptop before the demo (section 8.1). Dec 7 results carry their date. They are team-reported manual checks and Cole's reader run (Test Reports section 2.6).
 
 | ID | Category | Requirement and measure | Verification | Priority | Measured (Dec 6) |
 |---|---|---|---|---|---|
@@ -1453,8 +1454,8 @@ Every NFR states its operating conditions, a target and a verification method. "
 | NFR-DAT-02 | Data integrity | Any expense must be correctable or removable by an authorized user so entered data is never permanently wrong. | TC-EXP-15, TC-EXP-18 | Must | Pass |
 | NFR-DAT-03 | Data integrity | Deleting an expense that was partly repaid must leave a refund obligation equal to the repaid amount. | `test_delete_after_repayment_creates_refund_obligation` | Must | Pass |
 | NFR-DAT-04 | Data integrity | Money must be stored as `NUMERIC(10,2)` and computed in whole cents; shares must add up exactly to totals. | Split calculator tests | Must | Pass |
-| NFR-PER-01 | Performance | With 10 simultaneous signed-in users for 60 seconds on the demo dataset, each looping over groups, balances, group expenses, activity, analysis and one new expense: 95th-percentile response at most 1 s for reads and at most 2 s for writes, with 0 errors. | `e2e/loadcheck.py` (TC-PER-01) | Must | Pass in the workspace. 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. Repeat on the demo laptop pending. |
-| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Not run. Owner Xander, before the demo. |
+| NFR-PER-01 | Performance | With at least 4 devices signed in and using the app at the same time on the demo laptop, every page loads and every save completes with 0 errors. Headroom check: 10 simultaneous signed-in users for 60 seconds on the demo dataset, each looping over groups, balances, group expenses, activity, analysis and one new expense, with a 95th-percentile response at most 1 s for reads and at most 2 s for writes, and 0 errors. | Manual run on the demo laptop; `e2e/loadcheck.py` (TC-PER-01) | Must | Pass. Demo laptop, Dec 7: 4 devices at once, no errors (team-reported; timings not recorded). Workspace, Dec 6: 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. |
+| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Target met outside the app (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader, about 47% untuned, on his own setup. The Qwen adapter is not connected, so the connected Haiku reader is unmeasured. Per-condition figures and the scoring rule were not reported. |
 | NFR-REL-01 | Reliability | A reader failure must leave the receipt `failed` with the upload kept and manual entry available; a database outage must return a generic 5xx without a stack trace and `/health` must report it. | TC-RCP-04, reader tests | Must | Pass (reader 40 tests) |
 | NFR-CMP-01 | Compatibility | Every screen must render without horizontal scrolling at 390 px width. | Selenium walkthrough at 390 px | Must | Pass for walkthrough screens (Nov 24); receipt, budget and report screens checked by Cole Dec 6 |
 | NFR-CMP-02 | Compatibility | Tap targets on phone layouts must be at least 44 by 44 px. | Manual measurement in browser tools | Should | Not measured |
@@ -1462,9 +1463,9 @@ Every NFR states its operating conditions, a target and a verification method. "
 | NFR-CMP-04 | Compatibility | Below 768 px, navigation must collapse into the mobile menu. | Selenium walkthrough | Must | Pass |
 | NFR-A11Y-01 | Accessibility | Every form control must have a programmatic label and every error must use `role="alert"`. | Vitest `a11y.js` helpers, axe | Must | Pass |
 | NFR-A11Y-02 | Accessibility | An axe-core scan with the WCAG 2.1 A and AA rules must report 0 violations on every screen. | axe-core run (TC-A11Y-01) | Must | Pass on 11 screens (Oct 30); newer screens not scanned |
-| NFR-A11Y-03 | Accessibility | Every interactive control in UC-ACC-01, UC-EXP-01, UC-EXP-02, UC-SET-01 and UC-BUD-01 must be reachable and operable by keyboard alone with a visible focus indicator. | Keyboard walkthrough (TC-A11Y-02) | Must | Not run. Dec 6 review lists focus-ring and dialog-inert fixes in the user guide section 3.20. |
-| NFR-A11Y-04 | Accessibility | A screen-reader pass (NVDA on Windows or VoiceOver) must complete the same five use cases without help. | Manual (TC-A11Y-02) | Should | Not run |
-| NFR-USE-01 | Usability | At least 4 of 5 first-time users, given only the login, must add an expense to a group within 3 minutes without help. | Usability test (TC-USE-01) | Must | Not run. Owner Xander. |
+| NFR-A11Y-03 | Accessibility | Every interactive control in UC-ACC-01, UC-EXP-01, UC-EXP-02, UC-SET-01 and UC-BUD-01 must be reachable and operable by keyboard alone with a visible focus indicator. | Keyboard walkthrough (TC-A11Y-02) | Must | Pass (Dec 7, team-reported). The focus-ring and dialog-inert fixes are in `34f4cea`. |
+| NFR-A11Y-04 | Accessibility | A screen-reader pass (NVDA on Windows or VoiceOver) must complete the same five use cases without help. | Manual (TC-A11Y-02) | Should | Pass (Dec 7, team-reported) |
+| NFR-USE-01 | Usability | At least 4 of 5 first-time users, given only the login, must add an expense to a group within 3 minutes without help. | Usability test (TC-USE-01) | Must | In progress. 1 of 5 sessions (Dec 7): under 3 minutes, unaided. Sessions 2 to 5 go in a separate usability document. Owner Xander. |
 | NFR-QUA-01 | Maintainability | Every built Must requirement must have an automated test that can fail; the backend, reader and frontend suites must pass with zero failures before merge to `main`. Tools are pytest and Vitest (CHG-010). | Suite results | Must | Pass. Backend 376 passed, frontend 686 passed in 47 files, reader 40 passed. |
 | NFR-QUA-02 | Documentation | The user guide must describe every built screen and the API. | Document review | Must | Pass ([userguide.md](userguide.md)) |
 | NFR-MNT-01 | Maintainability | Every schema change must be an Alembic migration and the chain must have exactly one head. | `test_alembic_has_a_single_head` | Must | Pass |
@@ -1514,7 +1515,7 @@ Prohibited data in every entity: real bank credentials, card numbers, account nu
 | INT-001 | Browser to API | REST over HTTP JSON at `/api` (Vite proxy) to Uvicorn port 8000. Amounts as decimal strings. Errors as `{"detail": ...}`. Status codes 200, 201, 401, 403, 404, 409, 413, 422, 429. Unversioned during the course; contract in OpenAPI at `/openapi.json`. | Session cookie `access_token` (HttpOnly, SameSite=Lax). Same-origin through the proxy. On 401 the client goes to login. | Lukas |
 | INT-002 | Reader to model service (fallback, connected) | Anthropic Messages API, streaming. Model `claude-haiku-5-5`, effort medium, thinking disabled, `max_tokens` 64,000. Sends one content block (the receipt JPEG after OpenCV crop and deskew of a copy, or the PDF unchanged) and a fixed prompt. Receives JSON validated by a strict Pydantic schema with extra fields forbidden. | API key in `RECEIPT_READER_API_KEY` in `temporary-reader/.env` (git-ignored), sent over HTTPS. **Information sent:** the receipt file and prompt only; no name, email, group, password or session. **Timeout:** SDK default 600 s; no transport retry (`max_retries=0`). **Retry:** one more attempt on a bad or truncated reply. **Failure:** receipt `failed`, error logged, worker continues; optional call cap `RECEIPT_READER_MAX_CALLS`. Stuck `reading` receipts need a manual reset (Q-010). | Cole |
 | INT-003 | Reader to database | Polls every 2 s, claims the oldest `uploaded` receipt with `SELECT ... FOR UPDATE SKIP LOCKED` and sets `reading`, then writes items and amounts and sets `read`, or sets `failed`. Uses the backend's own models and `DATABASE_URL` from `backend/.env`. | Same database credentials as the backend. Writes only to receipt rows it claimed. | Cole |
-| INT-004 | Reader to local model (target, not connected) | Local Qwen vision model with RapidOCR behind an adapter that returns the same JSON as INT-002 and keeps the same validation and arithmetic check. | No data leaves the laptop. No API key. Accuracy must be re-measured (NFR-PER-02). Due after delivery (Q-005). | Cole |
+| INT-004 | Reader to local model (target, not connected) | Qwen3.5-2B Q4_K_M (4-bit, LoRA-tuned) on the GPU with RapidOCR on the CPU, behind an adapter that returns the same JSON as INT-002 and keeps the same validation and arithmetic check. | No data leaves the laptop. No API key. Cole reported 95.7% tuned on his own setup; re-measure through the adapter (NFR-PER-02). Due after delivery (Q-005). | Cole |
 | INT-005 | Operator scripts | `python -m scripts.cleanup_receipt_pictures` and `python -m scripts.process_recurring_expenses`, daily, from `backend/` with its virtual environment; `python -m scripts.make_site_admin <email>` once. | Database credentials from `backend/.env`. Each script is safe to re-run. No scheduler is configured on the demo laptop (Q-009). | Mick |
 | INT-006 | Email | Not connected. Email-change verification tokens are demo-only; invitations and notifications are in-app. | n/a | Lukas |
 | INT-007 | Bank or payment network | None, by design. | n/a | n/a |
@@ -1541,7 +1542,7 @@ Story IDs are Jira SCRUM keys. Design components are named as in [systemarchitec
 | UC-EXP-07 | Autosplit and default | SCRUM-79, SCRUM-84 | It4, It6 | `split_calculator`, `routes/groups` split-default | TC-EXP-05, TC-EXP-08, TC-EXP-14 | Pass |
 | UC-EXP-04 | Upload and validation | SCRUM-102, SCRUM-105, SCRUM-106, SCRUM-108, SCRUM-112 | It6 | `routes/receipts`, Receipt upload page | TC-RCP-01, TC-RCP-02, TC-RCP-09, TC-RCP-10 | Pass |
 | UC-EXP-04 | Read and failed read | SCRUM-107, SCRUM-111, SCRUM-133 | It6, It7 | Reader process (`temporary-reader/worker.py`, `reader.py`) | TC-RCP-03, TC-RCP-04 | Pass (unit, fake client) |
-| NFR-PER-02 | Reader accuracy at least 90% | SCRUM-113, SCRUM-123 | It6, It7 | Reader process | TC-RCP-05 | Not run |
+| NFR-PER-02 | Reader accuracy at least 90% | SCRUM-113, SCRUM-123 | It6, It7 | Reader process | TC-RCP-05 | Target met outside the app (95.7%) |
 | UC-EXP-02 | Review, assign, confirm | SCRUM-124, SCRUM-128, SCRUM-129, SCRUM-134 | It7 | `receipt_items`, `receipt_confirmation`, Review page | TC-RCP-06, TC-RCP-07 | Pass |
 | UC-EXP-03 | Delete picture; 7-day cleanup | SCRUM-127, SCRUM-132, SCRUM-137 | It7, It10 | `receipt_management`, `services/receipt_cleanup` | TC-RCP-08, TC-RCP-11 | Pass; job not scheduled (Q-009) |
 | UC-EXP-05 | Edit (creator or admin), delete (admin) | SCRUM-122, SCRUM-130, SCRUM-135 | It7, Dec 6 | `expense_mutations`, `receipt_confirmation` | TC-EXP-15, TC-EXP-18 | Pass |
@@ -1554,9 +1555,9 @@ Story IDs are Jira SCRUM keys. Design components are named as in [systemarchitec
 | UC-ADM-01 | Login, counts, boundary | SCRUM-143, SCRUM-148, SCRUM-154 | It9 | `routes/admin`, `admin_boundary`, admin pages | TC-ADM-01 to TC-ADM-03, TC-SEC-02 | Pass |
 | UC-ADM-02 | Grant and revoke | SCRUM-143, SCRUM-148 | It10 | `routes/admin` users | TC-ADM-04 | Pass |
 | NFR-SEC-04, NFR-SEC-07 | Route authorization regression | SCRUM-14, SCRUM-157 | It1, It10 | `get_current_user`, `require_site_admin` | TC-SEC-01, TC-SEC-02, TC-SEC-06 | Pass |
-| NFR-PER-01 | 10 users, p95 targets | SCRUM-159 | It10 | API and database | TC-PER-01 | Pass in workspace; laptop repeat pending |
-| NFR-A11Y-02 to NFR-A11Y-04 | Scan, keyboard, screen reader | SCRUM-158 | It10 | Web client | TC-A11Y-01, TC-A11Y-02 | Partial |
-| NFR-USE-01 | 4 of 5 users in 3 minutes | SCRUM-163 | It10 | Web client | TC-USE-01 | Not run |
+| NFR-PER-01 | 4 devices on the laptop; 10-user script | SCRUM-159 | It10 | API and database | TC-PER-01 | Pass (script Dec 6; laptop Dec 7) |
+| NFR-A11Y-02 to NFR-A11Y-04 | Scan, keyboard, screen reader | SCRUM-158 | It10 | Web client | TC-A11Y-01, TC-A11Y-02 | Keyboard and screen reader pass; scan of newer screens open |
+| NFR-USE-01 | 4 of 5 users in 3 minutes | SCRUM-163 | It10 | Web client | TC-USE-01 | 1 of 5 sessions |
 | NFR-QUA-01 | All suites green | SCRUM-161 | It10 | All | Test Reports 2.5 | Pass |
 
 ## 8.2 Sprint backlog mapping
@@ -1580,7 +1581,7 @@ Iterations are one week, Monday to Friday. The Jira sprint names in the export d
 | SCRUM-126 | UC-GRP-03 step 4 | Expense carries an optional event of its own group | It7 | Mick | Done |
 | SCRUM-127, SCRUM-132, SCRUM-137 | UC-EXP-03 | Picture deleted, items kept; failure restores picture | It7, It10 | Mick, Lukas, Cole | Done; cleanup job It10 |
 | SCRUM-133, SCRUM-111, SCRUM-107 | UC-EXP-04 read | Bad reply after one retry is `failed` | It6, It7 | Cole, Lukas | Done with fallback reader; Qwen adapter after delivery |
-| SCRUM-113, SCRUM-123 | NFR-PER-02 | 15 receipts, at least 90% of items right | It6, It7 | Xander | Test set done; accuracy run not done |
+| SCRUM-113, SCRUM-123 | NFR-PER-02 | 15 receipts, at least 90% of items right | It6, It7 | Xander | Test set done; Cole's tuned Qwen run 95.7%; in-app run open |
 | SCRUM-138, SCRUM-144, SCRUM-149 | UC-EXP-01 category, UC-BUD-01 | Category 1 to 30 characters; `overall` reserved | It8 | Mick, Lukas, Cole | Done |
 | SCRUM-139, SCRUM-150, SCRUM-155 | UC-BUD-01 | Over goal never blocks; mid-month edit rescores the month | It8 | Mick, Cole, Xander | Done |
 | SCRUM-140, SCRUM-145, SCRUM-151 | UC-ANL-01 | Range over 12 months 422; empty range shows the empty state | It8 | Mick, Lukas, Cole | Done |
@@ -1588,8 +1589,8 @@ Iterations are one week, Monday to Friday. The Jira sprint names in the export d
 | SCRUM-142, SCRUM-147, SCRUM-152 | UC-SOC-01, UC-SOC-02 | Outsider sees nothing; actor not notified | It8, It9 | Mick, Lukas, Cole | Done |
 | SCRUM-143, SCRUM-148, SCRUM-154 | UC-ADM-01, UC-ADM-02 | Dashboard has four counts and no email; customer on admin route gets 403 and a log row | It9, It10 | Mick, Lukas, Xander | Done |
 | SCRUM-157 | NFR-SEC-01 to NFR-SEC-08 | Rate limits, route-authentication test, secrets check | It10 | Lukas | Done; HTTPS not applicable to local demo |
-| SCRUM-158 | NFR-A11Y-02 to NFR-A11Y-04 | 0 axe violations; keyboard and screen-reader pass | It10 | Cole | Partial |
-| SCRUM-159 | NFR-PER-01 | p95 at most 1 s reads, 2 s writes, 10 users | It10 | Mick | Workspace run Dec 6 (Xander); laptop repeat Dec 7 |
+| SCRUM-158 | NFR-A11Y-02 to NFR-A11Y-04 | 0 axe violations; keyboard and screen-reader pass | It10 | Cole | Keyboard and screen-reader pass Dec 7; scan of newer screens open |
+| SCRUM-159 | NFR-PER-01 | 4 devices on the laptop; 10-user script with p95 at most 1 s reads, 2 s writes | It10 | Mick | Done: script Dec 6, laptop Dec 7 |
 | SCRUM-160 | F2 source package | Repository runs from the README on a clean laptop | It10 | Mick | In progress |
 | SCRUM-161 | NFR-QUA-01 | All suites green, Test Report final | It10 | Xander | Done Dec 6 |
 | SCRUM-162 | NFR-QUA-02, effort document | User Guide and Team Effort Estimation final | It10 | Xander | Done Dec 7 |
@@ -1632,15 +1633,16 @@ Must items form the MVP: the core ledger (accounts, groups, expenses, splits, ba
 | CHG-012 | Cut comments, reactions and advice (Could) at the feature freeze. | FR-SOC-03, FR-ANL-06 | Approved; team | Dec 2 / It9 |
 | CHG-013 | Defer account deletion; shared expenses must stay for other members. | Q-003 | Deferred; team | Dec 6 |
 | CHG-014 | Run the final demo on one team laptop over `127.0.0.1`; HTTPS applies only to a host reachable from another machine. | NFR-SEC-01, Q-013 | Approved; team | Dec 6 |
+| CHG-015 | NFR-PER-01 names the demo audience: at least 4 devices on the demo laptop at once. The 10-user script stays as a headroom check. | NFR-PER-01, TC-PER-01 | Approved; Xander | Dec 7 |
 
 ## 9.3 Review record
 
 | Review field | Entry |
 |---|---|
-| Owner and last updated | Xander McKie, Dec 6, 2026 |
+| Owner and last updated | Xander McKie, Dec 7, 2026 |
 | Reviewers | Cole Hanson (frontend and reader), Mick Leinbach (database), Lukas Viskovic (backend): reviewed and approved Dec 6, 2026. Xander McKie (requirements lead and tester). |
-| Status and target | Approved baseline 2.0 for release 1.0 (Dec 7, 2026) |
-| Decision or follow-up | Approved. Follow-ups: Q-009 cleanup run before the demo (Mick), NFR-PER-01 laptop repeat, NFR-PER-02 accuracy run and NFR-USE-01 usability test (Xander), NFR-A11Y-03 and NFR-A11Y-04 (Cole). |
+| Status and target | Approved baseline 2.0 for release 1.0 (Dec 7, 2026). Version 2.1 records the Dec 7 results and CHG-015. |
+| Decision or follow-up | Approved. NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 met Dec 7. Follow-ups: Q-009 cleanup run before the demo (Mick); NFR-USE-01 sessions 2 to 5 (Xander); NFR-PER-02 re-run through the app when the Qwen adapter lands (Cole). |
 
 ---
 

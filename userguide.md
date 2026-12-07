@@ -9,8 +9,8 @@
 | Document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
-| Version and date | 2.0, December 6, 2026 |
-| Status | Final for delivery. Matches `main` at `c4bbcd2`. The app runs on a computer you start yourself; there is no hosted address. |
+| Version and date | 2.1, December 7, 2026 |
+| Status | Final for delivery. Matches `main` at `34f4cea`. The app runs on a computer you start yourself; there is no hosted address. |
 
 ## Contents
 
@@ -138,17 +138,19 @@ Only needed when you want an uploaded receipt to be read. Without it, the receip
 1. Start the database and the backend first.
 2. On Windows, double-click `temporary-reader\Start_Receipt_Reader.bat`.
 3. The first time, paste the API key when it asks. It is saved in `temporary-reader\.env`. Git ignores that file. Never commit it.
-4. Leave the window open. The reader uses Claude Haiku 5.5, medium effort, with thinking off. A local Qwen model was chosen and is not connected yet.
+4. Leave the window open. The reader that runs today is Claude Haiku 5.5, medium effort, with thinking off. Cole is porting a local replacement: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA for the GPU, and RapidOCR for the CPU. It is not connected yet. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
 
 ## 2.5 Optional: sample data
 
-With the backend virtual environment active, on an empty database:
+Both scripts need the backend virtual environment and the development database `shared_expense_dev`.
+
+The small sample runs once, on an empty database:
 
 ```bash
 python seed.py
 ```
 
-This creates four accounts, two groups (Apartment 4B and Lake Weekend), one event and nine expenses. It only runs once.
+It creates four accounts, two groups (Apartment 4B and Lake Weekend), one event and nine expenses.
 
 | Email | Password |
 |---|---|
@@ -156,6 +158,26 @@ This creates four accounts, two groups (Apartment 4B and Lake Weekend), one even
 | bob@example.com | BobPassword123! |
 | carol@example.com | CarolPassword123! |
 | dave@example.com | DavePassword123! |
+
+The demo snapshot fills the whole app: seven people, three groups, expenses with receipts, budgets, part payments, and notices. Use this before a demo video so the balances are already there.
+
+```bash
+python seed_monthly_report.py --refresh
+```
+
+`--refresh` empties the development tables and fills them again. It refuses any other database. Without `--refresh`, the script does nothing if the sample accounts already exist. The default amount of expenses is the snapshot below. Section 13 of `frontend/SPRINT_8_10_FRONTEND_HANDOFF.md` has the full counts.
+
+| Email | Password | In the default snapshot |
+|---|---|---|
+| alice@example.com | AlicePassword123! | Owed the most ($953.55) |
+| bob@example.com | BobPassword123! | Between the two |
+| carol@example.com | CarolPassword123! | Owes the most ($447.03) |
+| dave@example.com | DavePassword123! | Between the two |
+| john@example.com | JohnPassword123! | Between the two |
+| lisa@example.com | LisaPassword123! | Between the two |
+| emma@example.com | EmmaPassword123! | Owes nothing. She is paid up. |
+
+The paid-up account is Emma. A chat note called her Ellie. The script uses `emma`. Those dollar amounts are the Dec 6 default seed. A different `SEED` value changes them.
 
 ---
 
@@ -288,7 +310,7 @@ Upload from Home. The file has to be a JPEG or a PDF. The app stores it and wait
 
 **Review.** On the review screen, fix what was read and pick who shares each item. An item can go to some of the group and not the rest. An item you leave unassigned is left out. The shares on a line have to add up to that line, to the cent. $10.00 across three people is $3.34, $3.33, and $3.33. Cancel saves nothing. Save adds the expense.
 
-**Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is removed after 7 days by a cleanup job, and its receipt is marked abandoned. On your own computer that job only runs when you start it: from `backend/`, run `python -m scripts.cleanup_receipt_pictures`.
+**Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is removed after 7 days by `python -m scripts.cleanup_receipt_pictures`, run from `backend/`. Nothing schedules that command, so it does not happen until someone runs it.
 
 The reader's API key stays on your computer in `temporary-reader/.env`. Do not commit it.
 
@@ -348,13 +370,13 @@ Run it once a day. A bill is added once for a given month. Running the job again
 
 ## 3.20 Accessibility notes from the Dec 6 review
 
-These are the recommended changes. They are not in the code yet.
+These three changes are in the app.
 
-- Status messages and receipt error titles are focused by script. Their focus ring is turned off, so a keyboard user cannot see where focus landed. The ring should use the same amber outline as the rest of the app.
-- A dialog traps Tab and closes on Escape. The page underneath is still available to a screen reader. That page should be marked inert while the dialog is open, and restored when it closes.
-- On a phone, the Monthly Report subtitle is hidden and the title is forced onto one line. The subtitle should stay, and the title should be allowed to wrap so a 320px screen does not scroll sideways.
+- A script-focused status message, receipt error title, or status note shows the same amber outline as the rest of the app.
+- While a dialog is open, the rest of the page is marked inert, so a screen reader stays in the dialog. Closing the dialog restores the page. Tab still stays inside the dialog, and Escape still closes it.
+- On a phone, the Monthly Report subtitle stays visible and the title can wrap, so a 320px screen does not need sideways scrolling for that heading.
 
-A full screen reader pass has not been run.
+The team ran a keyboard-only and screen-reader pass on Dec 7, and it passed.
 
 ---
 
@@ -368,7 +390,7 @@ A full screen reader pass has not been run.
 | Password reset | A "forgot password" email. |
 | Delete my account | Removing an account and deciding what happens to shared expenses. |
 | Comments and reactions; spending advice | Cut from this release. |
-| Local receipt reader | The team chose a local Qwen model to replace the Haiku reader; it is not connected. |
+| Local receipt reader | Cole is porting Qwen3.5-2B (Q4_K_M, LoRA-tuned) with RapidOCR to replace the Haiku reader. It is not connected. He reported about 47% accuracy untuned and 95.7% on his last tuned run. |
 | Scheduled jobs | The 7-day picture cleanup and recurring bills run when you start them; nothing schedules them. |
 
 ---
@@ -421,10 +443,10 @@ A site admin who calls a customer route gets 403 and a row in the access log. A 
 |---|---|---|
 | Home lists no groups, but you belong to some | You are looking at a different account, or the backend is not the database that has your groups. Groups come from the server now, not from this browser. | Log in as the right account and check `http://localhost:8000/health`. |
 | A receipt stays on "uploaded" | The temporary reader is not running. The backend does not start it. | Start `temporary-reader\Start_Receipt_Reader.bat` and leave the window open. |
-| Balances is empty for the sample accounts | The sample-data script was not run on this database. | Run `python seed_monthly_report.py --refresh` (demo data) or `python seed.py` on an empty database. |
+| Balances is empty for the sample accounts | The sample-data script may not have been run, or it was run before expenses existed. | For a full snapshot, run `python seed_monthly_report.py --refresh` from `backend/`. For the small sample, run `python seed.py` once on an empty database, or add an expense through the app. |
 | You are sent to Log in | You are not logged in, your session expired (after 7 days), or you changed your password. | Log in again. |
 | "Password must contain at least one capital letter" or "one symbol" | The password rule: 8 or more characters, a capital letter, a symbol. | Choose a password that meets all three, for example by adding `!` and a capital. |
-| The sample logins do not work | The sample data was not loaded, or loaded into a different database. | Run `python seed.py` once on an empty `shared_expense_dev` database, then use the passwords in Section 2.5 exactly. |
+| The sample logins do not work | The sample data was not loaded, or loaded into a different database. | For the seven demo accounts, run `python seed_monthly_report.py --refresh` and use the passwords in Section 2.5. For the four-account sample, run `python seed.py` once on an empty `shared_expense_dev` database. |
 | `seed.py` says "Sample accounts already exist" | The script only runs on an empty database. | Use the accounts that already exist, or recreate the database and run it again. |
 | The page says it cannot reach the server | The backend is not running, or is on another port. | Start `uvicorn app.main:app --reload` in `backend/` and check `http://localhost:8000/health`. |
 | You opened `http://localhost:8000` and see text instead of the app | Port 8000 is the backend. | Open `http://localhost:5173`. |
@@ -433,7 +455,8 @@ A site admin who calls a customer route gets 403 and a row in the access log. A 
 | Docker says port 5432 is already in use | Another PostgreSQL is running on your computer. | Stop it, or change the port in `docker-compose.yml` and in `DATABASE_URL`. |
 | `pip install` fails on a package | Your Python is not 3.12. | Create the virtual environment with Python 3.12 (`py -3.12` on Windows, `python3.12` on Mac or Linux). |
 | PowerShell will not run `npm` | Windows script policy. | Use `npm.cmd install` and `npm.cmd run dev`. |
-| **Make admin** is greyed out | Promoting a member to group admin is not built. | No action needed; it is on the backlog. |
+| **Make admin** does nothing | The button is on the group settings page and is turned off. Promoting a member is not built. | No action needed. |
+| A profile photo does not change | The file is not a JPEG, PNG, or WebP, or it is over 2 MB. | On Settings, use **Upload a photo** or **Change photo**. The server crops it to a square. |
 | A receipt picture you never confirmed is still there after a week | The cleanup job only runs when started. | From `backend/`, run `python -m scripts.cleanup_receipt_pictures`. |
 
 Still stuck? Open an issue in the GitHub repository with the steps you took, what you expected and what happened, and a screenshot.

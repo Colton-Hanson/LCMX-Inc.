@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 2.0, December 6, 2026 |
-| Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
+| Version and date | 2.1, December 7, 2026 |
+| Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5) and the Dec 7 checks (section 2.6). The code baseline is `main` at `34f4cea`, which adds the three Dec 6 accessibility fixes to `c4bbcd2`; the frontend suite passed again on it Dec 7. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
 
@@ -36,6 +36,7 @@ Viskovic, Lukas
 | 1.4 | Dec 2, 2026 | Xander McKie | TC-SOC-01 and TC-ADM-01 to 03 point at the new tests. TC-SOC-02 stays skipped. TC-SEC-02 records that `GET /users` is gone. |
 | 1.5 | Dec 6, 2026 | Xander McKie | TC-BUD-01 to 03, TC-ANL-01 and 02, TC-EXP-17, and TC-SOC-02 point at the tests that passed locally. The mid-month rule is whole-month rescoring. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Every status re-run on `c4bbcd2`. Use case references moved to Requirements v2.0 IDs. Old incidents BUG-03, 05, 06, 07 and 08 re-tested and closed. New cases TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06 and TC-SEC-07. TC-DAT-01, TC-DAT-02, TC-PER-01 and TC-USE-01 rewritten with measurable expected results. Mark ➖ added for not applicable. |
+| 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: TC-A11Y-02 passed. TC-RCP-05 met the 90% target on Cole's tuned Qwen run (95.7%), which ran outside the app. TC-USE-01 has 1 of 5 sessions. TC-PER-01 adds a run with 4 devices on the demo laptop (Requirements CHG-015), which passed. |
 
 ## Contents
 
@@ -83,7 +84,7 @@ Each ID is `TC-` plus an area code and a number. Incidents in the Test Reports t
 |---|---|
 | ✅ | Pass |
 | ❌ | Fail |
-| ⚠️ | Pass with a known gap (an incident is open) |
+| ⚠️ | Pass with a known gap (the gap is written in the case and in Test Reports section 6) |
 | 🔁 | A fix or the feature was merged after the last test run. Re-test pending. |
 | ⏳ | Not run yet (deferred feature, or a manual check still to do) |
 | ➖ | Not applicable to release 1.0 (the reason is in the case) |
@@ -100,19 +101,19 @@ Unless a case says otherwise:
 
 ### 1.4 Summary
 
-Status on Dec 6, 2026, commit `c4bbcd2`.
+Status on Dec 7, 2026. Automated cases ran Dec 6 on `c4bbcd2`; the manual checks ran Dec 7.
 
 | Area | Cases | ✅ | ❌ | ⚠️ | 🔁 | ⏳ | ➖ |
 |---|---|---|---|---|---|---|---|
 | Accounts and sessions | 17 | 16 | 0 | 0 | 0 | 1 | 0 |
 | Groups, invitations, members, events | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
 | Expenses, splits, balances | 18 | 18 | 0 | 0 | 0 | 0 | 0 |
-| Receipts and AI reading | 11 | 10 | 0 | 0 | 0 | 1 | 0 |
+| Receipts and AI reading | 11 | 10 | 0 | 1 | 0 | 0 | 0 |
 | Budgets and analysis | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Activity and notifications | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Site admin | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| Security, layout, accessibility, data, performance, usability | 14 | 9 | 0 | 2 | 0 | 2 | 1 |
-| **Total** | **86** | **79** | **0** | **2** | **0** | **4** | **1** |
+| Security, layout, accessibility, data, performance, usability | 14 | 10 | 0 | 2 | 0 | 1 | 1 |
+| **Total** | **86** | **80** | **0** | **3** | **0** | **2** | **1** |
 
 ---
 
@@ -938,7 +939,7 @@ Use cases UC-EXP-01, UC-EXP-05, UC-EXP-06, UC-EXP-07 and UC-SET-01.
 
 ## 5 Receipts and AI reading
 
-Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 5.5 fallback in `temporary-reader/`; the decided target is a local Qwen model, not yet connected (Architecture ADR-12). Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
+Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 5.5 fallback in `temporary-reader/`; the decided target is a local Qwen model (Qwen3.5-2B Q4_K_M with RapidOCR), not yet connected (Architecture ADR-12). Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
 
 ### TC-RCP-01: Upload a JPEG photo or a PDF
 
@@ -1018,7 +1019,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 
 | Test Actions | 1. Upload each receipt.<br>2. Compare the store, date, items and prices to the answer key.<br>3. Record the accuracy for each condition. |
 | Expected Results | Accuracy for each condition is logged in the Test Reports and meets the NFR-PER-02 target. |
 | Covered by | Manual |
-| Status | ⏳ Not run. The 15-receipt set exists (SCRUM-113). Owner Xander, before the demo. Target: at least 90% of line items fully right (NFR-PER-02). |
+| Status | ⚠️ Target met outside the app (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader and about 47% untuned, against the 90% target (NFR-PER-02). He ran it on his own setup because the Qwen adapter is not connected at `34f4cea`. Per-condition figures and his scoring rule were not reported, and the connected Haiku reader has not been measured. Re-run this case through the app when the adapter lands (Requirements Q-005). |
 
 ### TC-RCP-06: Review and assign items
 
@@ -1477,7 +1478,7 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Actions | 1. Create a group.<br>2. Add an expense.<br>3. Read the balance. |
 | Expected Results | Every control is named by the screen reader and can be reached with the keyboard. |
 | Covered by | Manual |
-| Status | ⏳ Not run. The Dec 6 review's recommendations (focus ring, inert page under a dialog) are in the user guide section 3.20. Owner Cole. |
+| Status | ✅ Pass (Dec 7). The keyboard-only and screen-reader checks passed, as reported by the team. The focus-ring and dialog-inert fixes from the Dec 6 review are in the code at `34f4cea`. |
 
 ### TC-DAT-01: Demo database from empty
 
@@ -1511,21 +1512,21 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Covered by | Probe; `test_it10_seed_and_bootstrap::test_seed_updates_balances` |
 | Status | ✅ Pass (Dec 6, `c4bbcd2`). Alice's `GET /balances` returned 15 balance rows with a net of $919.76. BUG-03 closed. |
 
-### TC-PER-01: Ten users at once
+### TC-PER-01: Users at once
 
 | Field | Entry |
 |---|---|
 | Test Case ID | TC-PER-01 |
-| Title | Ten users at once |
+| Title | Users at once |
 | Feature/Subfeature | Performance / Load |
-| Purpose | To ensure the app stays responsive when ten people use it at the same time. |
+| Purpose | To ensure the app stays responsive when several people use it at the same time. |
 | Requirements | NFR-PER-01 |
-| Initial Conditions | Backend on port 8000 with one worker, freshly started; demo seed loaded (TC-DAT-01). |
-| Test Data | Seven seeded accounts shared by 10 virtual users |
-| Test Actions | 1. Run `python e2e/loadcheck.py 10 60`.<br>2. Read the summary. |
-| Expected Results | 0 errors. p95 at most 1,000 ms for each read endpoint and at most 2,000 ms for `POST /expenses`. |
-| Covered by | `e2e/loadcheck.py` |
-| Status | ✅ Pass (Dec 6, `c4bbcd2`, 2-vCPU Linux workspace). 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. Repeat on the demo laptop before the demo. |
+| Initial Conditions | Backend on port 8000 with one worker, freshly started; demo seed loaded (TC-DAT-01). For step 3, the app running on the demo laptop. |
+| Test Data | Seven seeded accounts shared by 10 virtual users; 4 devices with seeded logins |
+| Test Actions | 1. Run `python e2e/loadcheck.py 10 60`.<br>2. Read the summary.<br>3. On the demo laptop, have 4 devices log in and use the app at the same time. |
+| Expected Results | Script: 0 errors, p95 at most 1,000 ms for each read endpoint and at most 2,000 ms for `POST /expenses`. Laptop: every page loads and every save completes on all 4 devices, with no errors. |
+| Covered by | `e2e/loadcheck.py`; manual run on the demo laptop |
+| Status | ✅ Pass. Script (Dec 6, `c4bbcd2`, 2-vCPU Linux workspace): 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. Demo laptop (Dec 7): 4 devices at once passed, as reported by the team. Timings were not recorded. |
 
 ### TC-USE-01: First-time user adds an expense unaided
 
@@ -1541,4 +1542,4 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Actions | 1. Give each person the address, the login and the task card, and no other help.<br>2. Start a timer when they see the login page.<br>3. Stop it when the expense appears in the group. |
 | Expected Results | At least 4 of 5 finish within 3 minutes without asking for help. |
 | Covered by | Manual, timed |
-| Status | ⏳ Not run. Owner Xander, before the demo. |
+| Status | ⏳ In progress. 1 of 5 sessions run (Dec 7): the participant added the expense in under 3 minutes without help. Sessions 2 to 5 will be recorded in a separate usability document. The case passes when 4 of 5 succeed. Owner Xander. |

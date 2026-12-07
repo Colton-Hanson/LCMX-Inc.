@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 2.0, December 6, 2026 |
-| Status | Final for delivery. The final run is section 2.5, on `main` at `c4bbcd2`. |
+| Version and date | 2.1, December 7, 2026 |
+| Status | Final for delivery. The final automated run is section 2.5, on `main` at `c4bbcd2`. Section 2.6 records the Dec 7 checks on `34f4cea`. |
 
 ## Revision history
 
@@ -35,6 +35,7 @@ Viskovic, Lukas
 | 1.3 | Nov 24, 2026 | Xander McKie | Added the Nov 24 local run: frontend 587 passed, temporary reader 32 passed, backend 264 passed and 6 skipped. Specification link fixed to `testspec.md`. |
 | 1.4 | Dec 2, 2026 | Xander McKie | Local regression after activity and the admin screens. Stretch stays no-go. `GET /users` (BUG-04) is closed. No server run. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Run 5 on `c4bbcd2`: all three suites, the frontend build, security probes, the load check (NFR-PER-01) and a timed rebuild. Every open incident re-tested; all nine closed. Change requests and the not-yet-tested list brought up to date. |
+| 2.1 | Dec 7, 2026 | Xander McKie | Section 2.6 (Run 6): frontend suite on `34f4cea`, keyboard and screen-reader pass, 4-device laptop load check, Cole's Qwen accuracy figures, first usability session. Sections 6 and 7 updated. |
 
 ## Contents
 
@@ -52,13 +53,14 @@ Viskovic, Lukas
 
 This document records the outcome of the system tests run so far. Incidents, defects and the changes that need to be made are presented here formally. They are separate things, but they are kept together in this one document.
 
-It covers five runs and checks:
+It covers six runs and checks:
 
 - **Run 1, Friday Oct 30, 2026:** the Iteration 5 close-out. A full regression of everything built at the time.
 - **Check 2, Monday Nov 16, 2026:** a code check of `main` at `83aaf1f` (Nov 13). It ran no tests, so a fix it found is marked 🔁 (re-test pending), not ✅.
 - **Run 3, Nov 19, 2026:** local regression after Iteration 7 reached `main`.
 - **Run 4, Dec 2, 2026:** local regression after activity and the site-admin screens.
 - **Run 5, Sunday Dec 6, 2026:** the final verification run on the pushed commit `c4bbcd2`, including probes, the load check and a timed rebuild. It is the baseline the other documents cite.
+- **Run 6, Monday Dec 7, 2026:** the frontend suite on `34f4cea` and the manual checks: keyboard and screen reader, the load check on the demo laptop, Cole's reader accuracy figures and the first usability session.
 
 The test cases named here are written out in the [Test Specification](testspec.md). The status marks are defined in the [Test Plan](testplan.md#6-item-passfail-criteria).
 
@@ -343,7 +345,7 @@ The final run for release 1.0. It used a clean clone of `main` at `c4bbcd2`, so 
 
 **Timed rebuild (TC-DAT-01).** Empty `shared_expense_dev` to head in 0.7 s; `seed_monthly_report.py --refresh` in 4.9 s.
 
-**Result.** Every automated case passes. All nine incidents are closed (section 3). Four manual checks are still open: the receipt accuracy run (TC-RCP-05), the keyboard and screen-reader pass (TC-A11Y-02), the first-time-user test (TC-USE-01) and the load check on the demo laptop. HTTPS (TC-SEC-05) does not apply to the local demo.
+**Result.** Every automated case passes. All nine incidents are closed (section 3). Four manual checks were still open on Dec 6: the receipt accuracy run (TC-RCP-05), the keyboard and screen-reader pass (TC-A11Y-02), the first-time-user test (TC-USE-01) and the load check on the demo laptop. Section 2.6 has their Dec 7 results. HTTPS (TC-SEC-05) does not apply to the local demo.
 
 #### Stretch goal
 
@@ -351,6 +353,24 @@ Final position: the Web API stretch goal is done (`/api/docs`, user guide API se
 
 ---
 
+
+### 2.6 Run 6: December 7, 2026
+
+| Field | Entry |
+|---|---|
+| Date | Dec 7, 2026 |
+| Code | `main` at `34f4cea`, merged into the delivery branch. It adds the Dec 6 accessibility fixes to `c4bbcd2`: the page is inert under an open dialog, script-focused messages show the focus ring, and the report title wraps. Backend and reader code are unchanged. |
+| Sources | Frontend suite and build: re-run in the workspace. Manual checks: reported by the team. Reader accuracy: reported by Cole from his own setup. |
+
+| Check | Case | Result |
+|---|---|---|
+| Frontend suite and build on `34f4cea` | Regression | 686 passed in 47 files; build succeeds |
+| Keyboard-only and screen-reader pass | TC-A11Y-02 | Pass |
+| Receipt accuracy, tuned local Qwen | TC-RCP-05 | 95.7% on the last tuned run (about 47% untuned); target 90%. Run outside the app because the adapter is not connected. Per-condition figures and the scoring rule not reported. |
+| Load on the demo laptop | TC-PER-01 | 4 devices at once, pass. Timings not recorded. |
+| First-time-user test | TC-USE-01 | 1 of 5 sessions: under 3 minutes, no help. Sessions 2 to 5 go in a separate usability document. |
+
+**Result.** NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 are met. NFR-PER-02 is met on Cole's run but not yet through the app, so TC-RCP-05 is ⚠️. NFR-USE-01 is not decided until four more sessions run. No new incidents.
 ## 3 Incidents
 
 This section defines the incidents found while testing the system. It grows as more are found. Each Incident ID is the test case it ties to plus a letter, so TC-SEC-02-A is the first incident from test case TC-SEC-02. The JIRA bug number is shown with it. BUG-09 came from a document review, not a test case, so it keeps only its bug number.
@@ -622,16 +642,14 @@ None. Every change listed on Nov 16 was re-tested in run 5 (section 2.5).
 
 ## 6 Not yet tested
 
-Open on Dec 6, each with an owner, to be run before the Dec 7 demo or reported as open at delivery:
+Open on Dec 7, each with an owner:
 
 | Check | Test case | Owner | Why it is open |
 |---|---|---|---|
-| 15-receipt accuracy run with a live model call | TC-RCP-05 | Xander, Cole | Each live read spends the reader key; the set is ready |
-| Keyboard-only and screen-reader pass | TC-A11Y-02 | Cole | Manual; the Dec 6 review's recommendations are in the user guide section 3.20 and not in the code yet |
+| Accuracy run through the app with the connected reader | TC-RCP-05 | Cole, Xander | Cole's 95.7% run used his own setup; the Qwen adapter is not connected, and per-condition figures were not reported |
 | axe scan of the screens added since Oct 30 | TC-A11Y-01 | Cole, Xander | Needs the running app in a browser |
 | Selenium walkthrough of receipts, budgets, report, activity and admin | TC-CMP-01 | Xander | The walkthrough covers the Nov 24 screens |
-| First-time-user test with five people | TC-USE-01 | Xander | Needs outside participants |
-| Load check on the demo laptop | TC-PER-01 | Mick, Xander | Run 5 was in a cloud workspace |
+| First-time-user test, sessions 2 to 5 | TC-USE-01 | Xander | 1 of 5 done Dec 7; the rest go in a separate usability document |
 | Rehearsal and backup recording | none | Team | Planned for Dec 7 morning |
 
 HTTPS on a shared host (TC-SEC-05) does not apply: the demo runs on one laptop (Requirements CHG-014). Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
@@ -687,8 +705,11 @@ Testing used automated unit, API and component tests, a reader suite with a fake
 - Budgets, the mid-month rule, and the monthly analysis with its empty state. Test cases: TC-BUD-01 to TC-BUD-03, TC-ANL-01, TC-ANL-02
 - Activity, notifications, the site-admin login, counts, blocked paths, and granting and revoking admins. Test cases: TC-SOC-01, TC-SOC-02, TC-ADM-01 to TC-ADM-04
 - Login on every protected route, data exposure, rate limits, secrets, the route-authorization regression and safe error bodies. Test cases: TC-SEC-01 to TC-SEC-04, TC-SEC-06, TC-SEC-07
-- Phone width, accessibility scan, demo database rebuild, seeded balances and ten users at once. Test cases: TC-CMP-01, TC-A11Y-01, TC-DAT-01, TC-DAT-02, TC-PER-01
+- Phone width, accessibility scan, keyboard and screen-reader pass, demo database rebuild, seeded balances, and several users at once (a 10-user script and 4 devices on the demo laptop). Test cases: TC-CMP-01, TC-A11Y-01, TC-A11Y-02, TC-DAT-01, TC-DAT-02, TC-PER-01
+- Receipt reading accuracy, measured by Cole on the tuned local Qwen reader outside the app. Test case: TC-RCP-05
 
 History: on Oct 30, all 422 automated tests passed on the pre-merge code and the run found nine incidents (two Blockers, six Majors, one Minor). The Nov 19, Nov 24 and Dec 2 local runs passed with the Sprint 8 cases skipped.
 
 **Final result (Dec 6, `c4bbcd2`):** backend 376 passed, frontend 686 passed, reader 40 passed, with no skips and no failures; the frontend build succeeds; every probe matched; ten simultaneous users ran for 60 seconds with 0 errors and a p95 of 344 ms; an empty database is ready in under 6 seconds. All nine incidents are closed. Of the 86 test cases, 79 pass, 2 pass with a recorded gap (TC-CMP-01, TC-A11Y-01: newer screens not yet scanned), 4 are not run (the manual checks TC-RCP-05, TC-A11Y-02 and TC-USE-01, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready except for the manual checks listed in section 6.
+
+**Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed. Cole reported 95.7% accuracy on his tuned local Qwen run, outside the app. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 3 pass with a recorded gap (TC-RCP-05: target met outside the app; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.

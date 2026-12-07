@@ -24,8 +24,8 @@ Viskovic, Lukas
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
 | Document owner | Xander McKie |
-| Version and date | 2.0, December 6, 2026 |
-| Status | Final for delivery. Baseline `main` at `c4bbcd2`. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
+| Version and date | 2.1, December 7, 2026 |
+| Status | Final for delivery. Baseline `main` at `34f4cea` (the Dec 6 run was on `c4bbcd2`). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
 
@@ -36,6 +36,7 @@ Viskovic, Lukas
 | 1.2 | Nov 24, 2026 | Xander McKie | Reader description is the temporary Haiku stand-in. Iteration 7 screens are on local main. Link to the specification file name fixed. |
 | 1.3 | Dec 2, 2026 | Xander McKie | Activity and admin are in the schedule as a local regression. Stretch stays no-go. There is no hosted server, so the close-out is not described as a server run. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Synchronized with Requirements v2.0 (use case, FR and NFR IDs) and commit `c4bbcd2`. Items tested and the schedule show the Dec 6 run. Pass/fail criteria use the measured NFR targets. Load check script and new test cases (TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06, TC-SEC-07) added. OI-26 closed. |
+| 2.1 | Dec 7, 2026 | Xander McKie | Dec 7 checks recorded in the items tested and the schedule. NFR-PER-01 threshold names 4 devices on the demo laptop (Requirements CHG-015). |
 
 ## Contents
 
@@ -113,15 +114,15 @@ Items to be tested, as laid out in the Requirements and the Project Plan, includ
 | Ability to edit an expense (creator or group admin) or delete it (group admin) with balances put back | UC-EXP-05 | TC-EXP-15, TC-EXP-18 | Dec 6 |
 | Ability to see balances and settle up in full or in part | UC-SET-01 | TC-EXP-11, TC-EXP-12, TC-EXP-16 | Dec 6 |
 | Ability to set a bill to repeat monthly | UC-EXP-06 | TC-EXP-17 | Dec 6 |
-| Ability to upload a receipt, have it read, review and assign the items, and delete the picture while keeping the items; unconfirmed pictures expire after 7 days | UC-EXP-04, UC-EXP-02, UC-EXP-03 | TC-RCP-01 to TC-RCP-11 | Dec 6 (TC-RCP-05 accuracy run pending) |
+| Ability to upload a receipt, have it read, review and assign the items, and delete the picture while keeping the items; unconfirmed pictures expire after 7 days | UC-EXP-04, UC-EXP-02, UC-EXP-03 | TC-RCP-01 to TC-RCP-11 | Dec 6; TC-RCP-05 Dec 7 (Cole's Qwen run, outside the app) |
 | Ability to set monthly budget goals by category and see spending against them | UC-BUD-01 | TC-BUD-01 to TC-BUD-03 | Dec 6 |
 | Ability to see spending analysis for a month or a date range | UC-ANL-01 | TC-ANL-01, TC-ANL-02 | Dec 6 |
 | Ability to see activity and notifications, shown only to the people involved | UC-SOC-01, UC-SOC-02 | TC-SOC-01, TC-SOC-02 | Dec 6 |
 | Ability for a site admin to log in on a separate page, see only counts, and grant or revoke other admins, with every crossing blocked and logged | UC-ADM-01, UC-ADM-02 | TC-ADM-01 to TC-ADM-04 | Dec 6 |
 | Security: login on every protected route, no exposed user data, rate limits, secrets out of git, safe validation errors, HTTPS where applicable | NFR-SEC-01 to NFR-SEC-08 | TC-SEC-01 to TC-SEC-07 | Dec 6 (TC-SEC-05 not applicable to the local demo) |
-| Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 and Nov 24; TC-A11Y-02 pending |
+| Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 and Nov 24; TC-A11Y-02 Dec 7 |
 | Demo database built from empty, and seeded data shown in Balances | NFR-MNT-01, FR-SPL-11 | TC-DAT-01, TC-DAT-02 | Dec 6 |
-| Ten users at once; a first-time user adds an expense unaided | NFR-PER-01, NFR-USE-01 | TC-PER-01, TC-USE-01 | TC-PER-01 Dec 6; TC-USE-01 pending |
+| Several users at once (a 10-user script and 4 devices on the demo laptop); a first-time user adds an expense unaided | NFR-PER-01, NFR-USE-01 | TC-PER-01, TC-USE-01 | TC-PER-01 Dec 6 and Dec 7; TC-USE-01 1 of 5 sessions |
 
 Every Must use case in Requirements section 4.2 appears above.
 
@@ -165,7 +166,7 @@ Every Friday close-out runs everything, old and new, on the newest `main`. New c
 | Accessibility | WCAG 2 A and AA rules on every screen, then a manual keyboard and screen reader pass | axe-core, NVDA or VoiceOver | Cole and Xander |
 | Responsive | No sideways scrolling at 390 px on every screen | Selenium | Xander |
 | Security | Login required, data exposure, password rule, rate limits, safe errors, upload limits, secrets | pytest, probes, checklist | Lukas and Xander |
-| Load | NFR-PER-01 target with 10 users for 60 s | `e2e/loadcheck.py` | Mick and Xander |
+| Load | NFR-PER-01: 4 devices on the demo laptop, plus 10 scripted users for 60 s | Devices on the laptop; `e2e/loadcheck.py` | Mick and Xander |
 | Receipt accuracy | Items, prices, store and date from 15 synthetic receipts (clean, crumpled, dim, angled, PDF) | Manual run, logged | Xander and Cole |
 | Usability | 5 first-time users add an expense unaided | Observed session, timed | Xander |
 
@@ -207,7 +208,7 @@ A test case **fails** when any part of the result differs. Each failure is recor
 
 | Requirement | Pass threshold |
 |---|---|
-| NFR-PER-01 | 10 users for 60 s: p95 at most 1 s for reads and at most 2 s for writes, 0 errors |
+| NFR-PER-01 | 4 devices at once on the demo laptop with 0 errors; 10 scripted users for 60 s with p95 at most 1 s for reads and at most 2 s for writes, 0 errors |
 | NFR-PER-02 | At least 90% of line items fully right on the 15-receipt set |
 | NFR-USE-01 | At least 4 of 5 first-time users add an expense within 3 minutes without help |
 | NFR-SEC-05 | The 16th login (11th registration, 21st upload) from one address in 60 s gets 429 with `Retry-After` |
@@ -243,7 +244,7 @@ Every fix adds a test that fails without it. Xander re-tests and closes the tick
 - No open Blocker or Major bugs. Met Dec 6.
 - Every Must requirement has at least one passing test case. Met Dec 6, except the measured-only NFRs listed below.
 - The security checklist is complete. Met Dec 6 (Architecture 13.1).
-- The load check, receipt accuracy run, usability test and manual accessibility pass are logged in the Test Reports. Load check met Dec 6; the other three are open on Dec 6 and are reported as open if not run before the demo.
+- The load check, receipt accuracy run, usability test and manual accessibility pass are logged in the Test Reports. Load check met Dec 6 (script) and Dec 7 (4 devices on the demo laptop). Keyboard and screen-reader pass met Dec 7. The accuracy target was met on Cole's Qwen run, outside the app. The usability test has 1 of 5 sessions; the rest go in a separate usability document.
 
 ## 7 Test deliverables
 
@@ -289,7 +290,7 @@ Feature freeze was Wednesday Dec 2; hardening ran to Dec 6; delivery is Monday D
 | Iteration 8 (Nov 16 to 20) | Budgets, analysis, recurring bills, notifications | Done; passed Dec 6 |
 | Iteration 9 (Nov 23 to 27) | Admin boundary and activity | Done Dec 2 |
 | Iteration 10 (Nov 30 to Dec 4) | Security audit (rate limits, route-authorization regression, upload limits), load check, full test pass and final report | Done Dec 6 (Test Reports 2.5) |
-| Before the demo (Dec 6 to 7) | Load check on the demo laptop; receipt accuracy run; usability test; keyboard and screen reader pass | Open |
+| Before the demo (Dec 6 to 7) | Load check on the demo laptop; receipt accuracy run; usability test; keyboard and screen reader pass | Done Dec 7, except usability sessions 2 to 5 and an accuracy run through the app |
 | Monday Dec 7 | Final presentation and delivery | Planned |
 
 ## 11 How to run the tests

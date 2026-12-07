@@ -10,13 +10,13 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.0, December 6, 2026 |
+| Version and date | 2.1, December 7, 2026 |
 | Approval status | Approved. Accepted by the team Dec 6, 2026 (section 18). |
-| Implementation baseline | `main` at commit `c4bbcd2` (Dec 6, 2026) |
+| Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). The views were reviewed at `c4bbcd2`; `34f4cea` adds only web-client accessibility fixes and documentation, so every view still holds. |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.>
 >
-> **Status legend used throughout:** ✅ **Implemented** (in `c4bbcd2` and covered by a passing test) · 🔵 **Proposed** (decided, not built). Nothing in this version is "in progress": every element is either in the baseline commit or proposed.
+> **Status legend used throughout:** ✅ **Implemented** (in `34f4cea` and covered by a passing test) · 🔵 **Proposed** (decided, not built). Nothing in this version is "in progress": every element is either in the baseline commit or proposed.
 
 ## Revision history
 
@@ -27,6 +27,7 @@
 | 1.1 | Nov 24, 2026 | Xander McKie | Status snapshot; receipt, settlement and group-list interfaces updated | Pending team review |
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts added; `GET /users` removed | Pending Cole, Mick, Lukas |
 | 2.0 | Dec 6, 2026 | Xander McKie | Every view, diagram and table synchronized with one baseline, commit `c4bbcd2`. Receipt reader drawn as its own deployed process with its job claim, authentication, status updates and retries. Reader decision recorded (local Qwen target, Haiku fallback). Actual demo deployment, TLS position, database location, secrets source and fallback plan documented. Security blockers closed with test and probe evidence. Requirement IDs moved to Requirements v2.0. Reviews recorded. | Approved Dec 6: Cole Hanson, Mick Leinbach, Lukas Viskovic |
+| 2.1 | Dec 7, 2026 | Xander McKie | Baseline moved to `34f4cea`: the web client makes the page inert under a dialog and shows focus rings on script-focused messages. No component, interface, table or deployment change. Dec 7 results recorded in sections 13 and 16 (keyboard and screen-reader pass, 4-device laptop load check, Cole's 95.7% Qwen run outside the app). | Xander McKie, document owner |
 
 ## Contents
 
@@ -65,8 +66,8 @@ This document describes the web client, REST API, PostgreSQL database, receipt r
 |---|---|
 | Architecture version | 2.0, Dec 6, 2026 |
 | Current status | Implemented. Every element below is in the baseline except the local Qwen reader adapter (🔵). |
-| Implementation baseline | `main` at `c4bbcd2` (Dec 6, 2026). Verified the same day: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
-| Known gaps | (1) The reader that is connected is the Claude Haiku 5.5 fallback; the decided local Qwen reader is not connected (ADR-12, Requirements Q-005). (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS is not used because the demo is one laptop at `127.0.0.1` (ADR-16). |
+| Implementation baseline | `main` at `34f4cea` (Dec 6, 2026), which adds the three accessibility fixes to `c4bbcd2`. Frontend re-run on `34f4cea` Dec 7: 686 passed in 47 files, build succeeded. `c4bbcd2` was verified Dec 6: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
+| Known gaps | (1) The reader that is connected is the Claude Haiku 5.5 fallback; the decided local Qwen reader is not connected (ADR-12, Requirements Q-005). Cole's tuned Qwen run reached 95.7% outside the app. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS is not used because the demo is one laptop at `127.0.0.1` (ADR-16). |
 | Next update | Only if the Qwen adapter lands or the demo moves to a shared host. |
 
 ## 1.3 Short architecture narrative
@@ -102,7 +103,7 @@ Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
 | QA-03 | A $100.00 bill is split three ways. | Shares are 33.34, 33.33, 33.33 and the extra cent is named. | `split_calculator`, `NUMERIC(10,2)` | ✅ `test_split_calculator` |
 | QA-04 | The model misreads a receipt or is unreachable. | Receipt becomes `failed`; the screen says reading failed (distinct from upload failure) and offers manual entry; nothing reaches a balance. | Reader is a separate process; strict schema; human review | ✅ reader tests (40), `test_reading_failure_is_its_own_state` |
 | QA-05 | A customer opens the app on a 390 px phone and on a desktop. | All core flows work; no horizontal scroll; menu collapses under 768 px. | Bootstrap grid; touch-sized controls | ✅ Selenium walkthrough; Dec 6 phone polish |
-| QA-06 | 10 signed-in customers use the core screens at once on the demo dataset for 60 s. | p95 at most 1 s for reads and 2 s for writes, 0 errors (NFR-PER-01). | Indexed foreign keys; group row lock only on writes; compact JSON | ✅ `e2e/loadcheck.py`: 3,054 requests, 0 errors, p95 344 ms overall, writes p95 451 ms (Dec 6, workspace) |
+| QA-06 | 10 signed-in customers use the core screens at once on the demo dataset for 60 s. | p95 at most 1 s for reads and 2 s for writes, 0 errors (NFR-PER-01). | Indexed foreign keys; group row lock only on writes; compact JSON | ✅ `e2e/loadcheck.py`: 3,054 requests, 0 errors, p95 344 ms overall, writes p95 451 ms (Dec 6, workspace); 4 devices on the demo laptop, no errors (Dec 7) |
 | QA-07 | A developer changes balance logic. | One command per suite runs the tests and catches the regression before merge. | pytest, Vitest, synthetic fixtures | ✅ 376 + 686 + 40 passing |
 | QA-08 | Someone floods login, registration or upload. | The 16th login in 60 s from one address gets 429 with `Retry-After`. | Process-local rate limiter middleware (ADR-15) | ✅ `test_it10_rate_limit`; probe |
 
@@ -155,7 +156,7 @@ Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
 | Database | Persistent storage; constraints enforce money and status rules | SQL via SQLAlchemy 2; Alembic migrations (42, head `f86a0b3c25d7`) | All tables in section 11 | Mick | ✅ |
 | Receipt file store | Holds uploaded receipt files and profile photos privately | Filesystem `backend/uploads/` (git-ignored); never served statically | Receipt pictures, profile photos | Lukas | ✅ |
 | Reader process (fallback) | Claims uploaded receipts, preprocesses a copy, calls the model, validates, writes items and status | Database (INT-003); Anthropic Messages API (INT-002) | Receipts, items | Cole | ✅ |
-| Reader adapter (target) | Same output contract from a local Qwen model with RapidOCR | Local model | Receipts, items | Cole | 🔵 After delivery |
+| Reader adapter (target) | Same output contract from Qwen3.5-2B Q4_K_M (LoRA-tuned, GPU) with RapidOCR (CPU) | Local model | Receipts, items | Cole | 🔵 After delivery |
 | Maintenance scripts | Daily picture cleanup and recurring bills; first-admin bootstrap | `python -m scripts.*` (INT-005) | Receipts, expenses, admin users | Mick | ✅ (not scheduled) |
 | Admin boundary | Refuses and logs crossings between admin and customer routes | ASGI middleware | Admin access log | Lukas | ✅ |
 | Test suites | Automated checks | `pytest`, `npm test` | Test database `shared_expense_sprint4_test`, fake reader client | Xander and all | ✅ |
@@ -195,7 +196,7 @@ flowchart LR
 | Site admin | Separate admin login and dashboard | Four counts, access log, admin accounts | Must never receive customer data | ✅ |
 | Operator | Runs scripts from `backend/` | None beyond logs | Uses the backend's own database credentials | ✅ |
 | Anthropic Messages API | Called by the reader process only | Receipt file bytes and a fixed prompt out; JSON back. No names, emails, groups or sessions. | Output is untrusted: strict schema, then human review. Needs internet and an API key. | ✅ |
-| Local Qwen reader | Would replace the hosted call | Same as above, on the laptop | Accuracy must be re-measured | 🔵 |
+| Local Qwen reader | Would replace the hosted call | Same as above, on the laptop | Cole's tuned run reached 95.7% outside the app; re-measure through the adapter | 🔵 |
 | Email service | None. Invitations and notifications are in-app; email-change tokens are demo-only. | n/a | n/a | Not used |
 | Bank or payment network | None, by design | None | Out of scope | n/a |
 
@@ -706,9 +707,9 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Quality attribute | Target or scenario | Architecture tactic | Evidence and owner |
 |---|---|---|---|
-| Performance | NFR-PER-01: 10 users, p95 ≤ 1 s reads, ≤ 2 s writes, 0 errors | Indexed foreign keys; one transaction per write; group lock only on writes; compact JSON | `e2e/loadcheck.py` Dec 6: 3,054 requests, 0 errors, p95 344 ms, `POST /expenses` p95 451 ms. Laptop repeat before demo. Xander, Mick |
+| Performance | NFR-PER-01: 4 devices on the demo laptop with 0 errors; 10-user script with p95 ≤ 1 s reads, ≤ 2 s writes | Indexed foreign keys; one transaction per write; group lock only on writes; compact JSON | `e2e/loadcheck.py` Dec 6: 3,054 requests, 0 errors, p95 344 ms, `POST /expenses` p95 451 ms. Laptop repeat before demo. Xander, Mick |
 | Reliability | Reader or model failure never corrupts balances | Separate reader process; status machine; transactions; file cleanup on failed commit | Reader 40 tests; receipt rollback tests. Cole, Lukas |
-| Accessibility | NFR-A11Y-01 to 04 | Semantic HTML, labelled controls, `role="alert"` errors, keyboard support | axe scan (Oct 30, 0 violations on 11 screens); keyboard and screen-reader pass open. Cole |
+| Accessibility | NFR-A11Y-01 to 04 | Semantic HTML, labelled controls, `role="alert"` errors, keyboard support | axe scan (Oct 30, 0 violations on 11 screens); keyboard and screen-reader pass Dec 7; dialog-inert and focus-ring fixes in `34f4cea`. Scan of the newer screens open. Cole |
 | Responsive design | NFR-CMP-01, 04 | Bootstrap grid, collapsing menu, touch-sized controls | Selenium walkthrough at 390 px. Cole |
 | Maintainability | A new route or table can be added by one owner | Layered backend; one API client folder; migrations with a single-head test | Code review per pull request. Lukas, Mick |
 | Testability | Rules testable without the network or a browser | Pure rule modules in `services`; reader fake client; synthetic seeds | 376 + 686 + 40 tests. Xander |
@@ -746,14 +747,14 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Field | Content |
 |---|---|
-| Decision | The target reader is a local Qwen vision model with RapidOCR behind an adapter. The connected reader for release 1.0 is Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/`, kept as the fallback. |
+| Decision | The target reader is a local Qwen vision model (Qwen3.5-2B Q4_K_M, 4-bit, LoRA-tuned, on the GPU) with RapidOCR on the CPU, behind an adapter. The connected reader for release 1.0 is Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/`, kept as the fallback. |
 | Status and date | Accepted Dec 6, 2026. Adapter proposed for after delivery. |
 | Context | Receipts must become structured items reliably enough that review is a check, not retyping. The sponsor noted on Oct 30 that a large hosted model costs tokens and suggested OCR. The local model was chosen but not connected by the freeze. |
 | Options considered | Hosted LLM only; local Qwen + OCR only; classic OCR with rules; Haiku now with Qwen later. |
 | Choice and reason | Haiku now because it works today with a strict output schema; Qwen as the target because it costs nothing per receipt and keeps receipt images on the laptop. |
 | Consequences | The demo needs internet and an API key. The adapter must return the same JSON and keep `check_reply`. Accuracy must be measured separately for each model (NFR-PER-02). |
 | Owner and reviewers | Cole; reviewed by Lukas, Mick, Xander |
-| Related evidence | Reader tests (40), Requirements Q-005, sponsor feedback Oct 30 |
+| Related evidence | Reader tests (40), Requirements Q-005, sponsor feedback Oct 30. Cole reported about 47% untuned and 95.7% on his last tuned Qwen run (Dec 7), on his own setup. |
 
 **ADR-13: Reader as a separate polling process**
 
@@ -828,15 +829,15 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | FR-SOC-01, FR-SOC-02 | `activity` | `test_activity`, `test_it8_notifications` | Implemented |
 | FR-ADM-01 to FR-ADM-08 | `admin`, `admin_boundary`; ADR-14 | `test_admin_boundary` | Implemented (grant and revoke API only) |
 | NFR-SEC-01 to NFR-SEC-08 | Section 13; ADR-15, ADR-16 | Section 13.1 evidence column | Implemented; HTTPS not applicable to local demo |
-| NFR-PER-01 | API and database | Dec 6 load script | Pass in workspace; laptop repeat pending |
-| NFR-PER-02 | Reader | 15-receipt run | Not run |
+| NFR-PER-01 | API and database | Dec 6 load script; Dec 7 run with 4 devices on the demo laptop | Pass |
+| NFR-PER-02 | Reader | Cole's tuned Qwen run, Dec 7 | 95.7% outside the app; in-app run open |
 | NFR-A11Y-01 to NFR-A11Y-04, NFR-CMP | Web client | axe scan, Selenium | Partial |
 
 ## 16.2 Architecture risks and open questions
 
 | ID | Risk or question | Why it matters | Validation or response | Owner | Target date | Status |
 |---|---|---|---|---|---|---|
-| AR-01 | Model output is wrong or inconsistent | Wrong items reach review | Strict schema, retry, mandatory review, 15-receipt accuracy run | Cole, Xander | Dec 7 (accuracy run) | Open (accuracy not measured) |
+| AR-01 | Model output is wrong or inconsistent | Wrong items reach review | Strict schema, retry, mandatory review, 15-receipt accuracy run | Cole, Xander | When the Qwen adapter lands | Open. Cole's tuned run reached 95.7% outside the app; the connected Haiku reader is not measured |
 | AR-02 | A new route ships without an authorization check | Data leak | `test_protected_routes_declare_authentication`; `GET /users` removed | Lukas | Dec 4 | Closed |
 | AR-03 | Rounding errors in splits | Balances drift | `NUMERIC`, remainder rule, tests | Lukas | Oct 23 | Closed |
 | AR-04 | Schema changes break other modules | Broken migrations | Single-head test; merge revision `f86a0b3c25d7` | Mick | Dec 4 | Closed |
@@ -874,6 +875,7 @@ Xander maintains this document and reviews it at every sprint close-out and when
 | Mick Leinbach | Database owner | Approve | Sections 11 and 12 data contracts; Q-009 cleanup run before the demo | Dec 6, 2026 |
 | Lukas Viskovic | Backend owner | Approve | Sections 6.2, 7, 12, 13 and ADR-14, ADR-15 | Dec 6, 2026 |
 | Xander McKie | Architecture document owner | Team acceptance | Baseline `c4bbcd2` recorded; status changed from Draft to Approved | Dec 6, 2026 |
+| Xander McKie | Architecture document owner | Update 2.1 | `34f4cea` merged (web-client accessibility fixes only, no view changes); Dec 7 results recorded | Dec 7, 2026 |
 | Commerce Bank mentors | Sponsor | Pending | Final presentation | Dec 7, 2026 |
 | Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
 
@@ -881,7 +883,7 @@ Xander maintains this document and reviews it at every sprint close-out and when
 
 - [x] Architecture drivers come from real use cases, nonfunctional requirements, constraints and risks.
 - [x] The document includes context, logical, runtime, development, deployment and use case views.
-- [x] Diagrams use readable labels and names that agree with the implementation at `c4bbcd2`.
+- [x] Diagrams use readable labels and names that agree with the implementation at `34f4cea`.
 - [x] The data model protects ownership boundaries and prohibits real financial or card data.
 - [x] Interfaces describe authentication, authorization, validation, success and error behavior.
 - [x] Security, secrets, logging, accessibility, reliability, performance, maintainability and testability are addressed.

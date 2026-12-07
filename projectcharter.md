@@ -11,7 +11,7 @@
 | **Sponsor** | Commerce Bank |
 | **Course & Instructor** | CS451R - Professor Jawad |
 | **Term** | Fall 2026 |
-| **Status** | Approved baseline (signed Sep 25), amended Dec 6 |
+| **Status** | Approved baseline (signed Sep 25), amended Dec 6, status note Dec 7 |
 
 ## Revision history
 
@@ -19,6 +19,7 @@
 |---|---|---|---|
 | 1.0 | Sep 21, 2026 | Team | Baseline charter, signed by the team representative Sep 25 |
 | 1.1 | Dec 6, 2026 | Xander McKie | Delivery milestone m8 moved from Dec 2 to Dec 7 to match the course schedule and the Project Plan (Requirements CHG-007). Test framework constraint updated to pytest and Vitest (CHG-010). Status note in section 6.0 brought to Dec 6. Three typos fixed. Vision, objectives and scope unchanged. |
+| 1.2 | Dec 7, 2026 | Xander McKie | Status note only: m7 results from Dec 7. No change to the charter itself. |
 
 ## Overview
 
@@ -156,14 +157,14 @@ Pursued only after every in-scope objective in Section 2 is met. (At least 2)
 | m7 | Nov 27 | Hardening | Full test pass with report. Security audit and ADA audit checklists cleared. Load check for simultaneous users. User guide complete. Feature freeze. |
 | m8 | Dec 7 (baseline said Dec 2; amended 1.1) | Delivery | Final presentation, live demo of all core features, and organized source files submitted. |
 
-### 6.0 Status as of December 6, 2026
+### 6.0 Status as of December 7, 2026
 
-The milestone text above is the charter. This note records what is in the repository at commit `c4bbcd2` and how it compares with the targets. The Project Plan section 2.1 has the full milestone table.
+The milestone text above is the charter. This note records what is in the repository at commit `34f4cea` and how it compares with the targets. The Project Plan section 2.1 has the full milestone table.
 
 - m1 through m4 are done (m3 on Oct 9 and m4 on Oct 27, one and one-and-a-half weeks after the charter targets).
 - m5 is done (Nov 24): upload from file, gallery and camera; reading into JSON by the temporary Haiku 5.5 reader; review and assign; failed upload and failed read; picture deletion. The decided long-term reader is a local Qwen model (Requirements CHG-008).
 - m6 is done (Dec 4, freeze Dec 2): budgets and goals, monthly analysis, settle debt, activity, notifications, and the admin dashboard with the privacy boundary.
-- m7 is done (Dec 6) except the manual screen-reader pass and the usability test: all suites pass (backend 376, frontend 686, reader 40), security checklist, 10-user load check, User Guide.
+- m7 is done (Dec 7) except usability sessions 2 to 5: all suites pass (backend 376, frontend 686, reader 40), security checklist, load check (10-user script and 4 devices on the demo laptop), keyboard and screen-reader pass, User Guide.
 - m8 is Dec 7 (amendment 1.1).
 
 ### 6.1 Critical Path
