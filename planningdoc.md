@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.0, December 6, 2026 |
+| Version and date | 2.1, December 7, 2026 |
 | Approval status | Approved by the team (section 14). Repository baseline `main` at `c4bbcd2`. |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.> · Backlog: Jira (SCRUM project) · Companion documents: [Charter](projectcharter.md), [Requirements](projectrequirements.md), [Architecture](systemarchitecture.md), [Team Effort Estimation](teameffortestimation.md), [Test Plan](testplan.md).
@@ -24,6 +24,7 @@
 | 1.1 | Nov 24, 2026 | Xander McKie | Status moved to the Iteration 7 build | Pending team review |
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin screens in the repository | Pending team review |
 | 2.0 | Dec 6, 2026 | Xander McKie | Answers the instructor's feedback. Capacity table filled with each member's reported hours, absences and usable hours; It6 to It10 effort estimated; planned versus actual compared. Delivery date confirmed as Dec 7 and the Charter, milestones, schedule, risks and delivery plan reconciled to it (CHG-007). Roadmap, backlog, risks and issues updated to the repository at `c4bbcd2`; resolved issues closed. Team name confirmed. Student review recorded. | Reviewed and approved Dec 6, 2026 by Xander McKie (student reviewer); team approval of the Requirements and Architecture the same day |
+| 2.1 | Dec 7, 2026 | Xander McKie | Mick's reported hours (2 to 3 a week) added to capacity and planned versus actual; R-18 and I-12 closed. | Xander McKie |
 
 ## Contents
 
@@ -220,26 +221,26 @@ Relative sizing (S, M, L, XL) to rank the backlog, then ideal person-hours per s
 
 ## 4.3 Team capacity
 
-Hours below are each member's reported average for a normal week this semester, given to the document owner on Dec 6. Reported hours are hours actually worked, so the focus factor is already applied. Iterations are one week, so usable sprint capacity equals usable weekly hours. Thanksgiving week (It9) has three working days and is planned at 60%. No member reported other planned absences.
+Hours below are each member's reported average for a normal week this semester, given to the document owner on Dec 6 and 7. Reported hours are hours actually worked, so the focus factor is already applied. Iterations are one week, so usable sprint capacity equals usable weekly hours. Thanksgiving week (It9) has three working days and is planned at 60%. No member reported other planned absences.
 
 | Team member | Role | Hours available per week | Planned absence | Focus factor | Usable sprint capacity | It9 capacity | Backup |
 |---|---|---|---|---|---|---|---|
 | Colton "Cole" Hanson | Frontend and reader lead | 12 to 13 | Thanksgiving Nov 26 to 27 | Included (reported worked hours) | 12 to 13 h | 7 to 8 h | Xander (UI fixes) |
 | Xander McKie | Testing and documentation lead | 10 to 12 | Thanksgiving Nov 26 to 27 | Included | 10 to 12 h | 6 to 7 h | Cole (document review) |
 | Lukas Viskovic | Backend lead | 6 to 8 | Thanksgiving Nov 26 to 27 | Included | 6 to 8 h | 4 to 5 h | Mick |
-| Mick Leinbach | Database lead | Not reported by Dec 6 | Thanksgiving Nov 26 to 27 | n/a | Pending | Pending | Lukas |
-| **Team (three reported)** | | **28 to 33** | | | **28 to 33 h per sprint** | **17 to 20 h** | |
+| Mick Leinbach | Database lead | 2 to 3 | Thanksgiving Nov 26 to 27 | Included | 2 to 3 h | 1 to 2 h | Lukas |
+| **Team** | | **30 to 36** | | | **30 to 36 h per sprint** | **18 to 22 h** | |
 
 **Estimated effort for Iterations 6 to 10 against capacity** (person-hours; capacity from the table above):
 
-| Iteration | Cole est. / cap. | Mick est. / cap. | Lukas est. / cap. | Xander est. / cap. | Team est. | Capacity, three reported members |
+| Iteration | Cole est. / cap. | Mick est. / cap. | Lukas est. / cap. | Xander est. / cap. | Team est. | Team capacity |
 |---|---|---|---|---|---|---|
-| It6 | 24 / 12 to 13 | 12 / pending | 24 / 6 to 8 | 20 / 10 to 12 | 80 | 28 to 33 |
-| It7 | 24 / 12 to 13 | 10 / pending | 22 / 6 to 8 | 14 / 10 to 12 | 70 | 28 to 33 |
-| It8 | 22 / 12 to 13 | 12 / pending | 22 / 6 to 8 | 14 / 10 to 12 | 70 | 28 to 33 |
-| It9 | 10 / 7 to 8 | 6 / pending | 12 / 4 to 5 | 8 / 6 to 7 | 36 | 17 to 20 |
-| It10 | 14 / 12 to 13 | 12 / pending | 14 / 6 to 8 | 22 / 10 to 12 | 62 | 28 to 33 |
-| **It6 to It10** | **94 / 55 to 60** | **52 / pending** | **94 / 28 to 37** | **78 / 46 to 55** | **318** | **129 to 152** |
+| It6 | 24 / 12 to 13 | 12 / 2 to 3 | 24 / 6 to 8 | 20 / 10 to 12 | 80 | 30 to 36 |
+| It7 | 24 / 12 to 13 | 10 / 2 to 3 | 22 / 6 to 8 | 14 / 10 to 12 | 70 | 30 to 36 |
+| It8 | 22 / 12 to 13 | 12 / 2 to 3 | 22 / 6 to 8 | 14 / 10 to 12 | 70 | 30 to 36 |
+| It9 | 10 / 7 to 8 | 6 / 1 to 2 | 12 / 4 to 5 | 8 / 6 to 7 | 36 | 18 to 22 |
+| It10 | 14 / 12 to 13 | 12 / 2 to 3 | 14 / 6 to 8 | 22 / 10 to 12 | 62 | 30 to 36 |
+| **It6 to It10** | **94 / 55 to 60** | **52 / 9 to 14** | **94 / 28 to 37** | **78 / 46 to 55** | **318** | **138 to 166** |
 
 ## 4.4 Planned versus actual
 
@@ -250,10 +251,10 @@ Actual hours are the reported weekly average times 11 one-week iterations (It0 t
 | Cole | 183 | 132 to 143 | 72% to 78% | 16.6 | 12 to 13 |
 | Xander | 150 (plus document hours outside the plan) | 110 to 132 | 73% to 88% | 13.6 | 10 to 12 |
 | Lukas | 194 | 66 to 88 | 34% to 45% | 17.6 | 6 to 8 |
-| Mick | 99 | Pending | Pending | 9.0 | Pending |
-| **Three reported members** | **527** | **308 to 363** | **58% to 69%** | **47.8** | **28 to 33** |
+| Mick | 99 | 22 to 33 | 22% to 33% | 9.0 | 2 to 3 |
+| **Team** | **626** | **330 to 396** | **53% to 63%** | **56.9** | **30 to 36** |
 
-**What the comparison shows.** The plan assumed about 48 hours a week from these three members and they worked 28 to 33. That gap, together with work that crossed owners (the reader, receipt tables and routes, the Sprint 8 backend), is the main reason features planned for It6 to It9 landed one to three weeks late (section 2.1). The task estimates were also high: from Nov 2 to Dec 6 these three reported 140 to 165 hours against 266 planned for It6 to It10, and every Must still landed. Every Must still landed, after Could items were cut. The largest gap is on the backend (34% to 45% of plan), which matches the backend pieces of It8 and It9 landing between Nov 29 and Dec 4. For any further sprint, estimates use the measured capacity: about 30 hours a week for the three reported members, plus Mick's figure when it is reported, with no member planned above their own reported average and task estimates scaled by 0.6 (Team Effort Estimation section 6).
+**What the comparison shows.** The plan assumed about 57 hours a week from the team and the four members worked 30 to 36. That gap, together with work that crossed owners (the reader, receipt tables and routes, the Sprint 8 backend), is the main reason features planned for It6 to It9 landed one to three weeks late (section 2.1). The task estimates were also high: from Nov 2 to Dec 6 the team reported 150 to 180 hours against 318 planned for It6 to It10, and every Must still landed. Every Must still landed, after Could items were cut. The largest gap is on the backend (34% to 45% of plan), which matches the backend pieces of It8 and It9 landing between Nov 29 and Dec 4. For any further sprint, estimates use the measured capacity: about 33 hours a week for the team (30 to 36), with no member planned above their own reported average and task estimates scaled by 0.6 (Team Effort Estimation section 6).
 
 ---
 
@@ -443,7 +444,7 @@ Probability and impact: L, M, H. R-1 to R-7 are the Charter risks; R-8 to R-16 c
 | R-15 | `GET /users` exposed emails; server password rule thought length-only | H | H | Probe Oct 30 | Route removed; server rule tested | Lukas | Closed Dec 2 |
 | R-16 | Event data model differs from the agreed design | M | M | Event expense needed | Optional `event_id` on expenses (ADR-05) | Mick | Closed (It7) |
 | R-17 | The reader needs internet and an API key during the demo | M | M | No network in the room | Manual-entry path; seeded confirmed receipts; backup laptop | Cole | Mitigated |
-| R-18 | Mick's hours not reported, weakening participation evidence | M | M | No figure by Dec 7 | Ask Mick for his weekly average; Jira assignments as secondary evidence | Xander | Open |
+| R-18 | Mick's hours not reported, weakening participation evidence | M | M | No figure by Dec 7 | Ask Mick for his weekly average; Jira assignments as secondary evidence | Xander | Closed Dec 7 (2 to 3 hours a week) |
 
 ## 10.2 Issue log
 
@@ -460,7 +461,7 @@ Probability and impact: L, M, H. R-1 to R-7 are the Charter risks; R-8 to R-16 c
 | I-9 | Seed used placeholder password hashes | Seeded logins fail | `seed_monthly_report.py` logins verified Dec 6 (load check logged in all 7 accounts) | Mick, Xander | Dec 6 | Closed |
 | I-10 | Cleanup and recurring jobs have no scheduler on the laptop | Old pictures linger; bills not added | Run both scripts by hand before the demo (Q-009) | Mick | Dec 7 | Open |
 | I-11 | Accuracy run, usability test and manual screen-reader pass not done | NFR-PER-02, NFR-USE-01, NFR-A11Y-04 unverified | Run before the demo where possible; otherwise report as open in the Test Reports | Xander, Cole | Dec 7 | Open |
-| I-12 | Mick's weekly hours not reported | Effort document incomplete | Request the figure | Xander | Dec 7 | Open |
+| I-12 | Mick's weekly hours not reported | Effort document incomplete | Figure received: 2 to 3 hours a week; effort document and capacity updated | Xander | Dec 7 | Closed Dec 7 |
 
 ---
 
@@ -517,7 +518,7 @@ Next goal: <one sentence>
 Help needed: <list>
 ```
 
-**Latest report (Dec 6):** Goal: harden and document release 1.0. Result: Met except manual accessibility and usability checks. Done: rate limiting, route-authentication test, 7-day cleanup job, recurring bills, budgets, monthly report, notifications, creator-edit rule, profile photo, all documents approved. Tests: backend 376, frontend 686, reader 40, all passing; no open Blocker or Major. Risks changed: R-8, R-3, R-4, R-12 closed; R-17, R-18 added. Decisions: CHG-005 to CHG-009, CHG-013, CHG-014; ADR-12 to ADR-16. Next goal: deliver Dec 7. Help needed: Mick's weekly hours.
+**Latest report (Dec 6):** Goal: harden and document release 1.0. Result: Met except manual accessibility and usability checks. Done: rate limiting, route-authentication test, 7-day cleanup job, recurring bills, budgets, monthly report, notifications, creator-edit rule, profile photo, all documents approved. Tests: backend 376, frontend 686, reader 40, all passing; no open Blocker or Major. Risks changed: R-8, R-3, R-4, R-12 closed; R-17, R-18 added. Decisions: CHG-005 to CHG-009, CHG-013, CHG-014; ADR-12 to ADR-16. Next goal: deliver Dec 7. Help needed: none (Mick's hours received Dec 7).
 
 ---
 
@@ -542,7 +543,7 @@ Help needed: <list>
 
 | Reviewer | Role | Decision | Conditions or comments | Date |
 |---|---|---|---|---|
-| Xander McKie | Student reviewer and project lead | Approve | Requested changes from the instructor's feedback applied in v2.0: capacity filled from reported hours (Mick pending, R-18), dates reconciled to Dec 7, statuses synchronized to `c4bbcd2`, resolved issues closed | Dec 6, 2026 |
+| Xander McKie | Student reviewer and project lead | Approve | Requested changes from the instructor's feedback applied in v2.0: capacity filled from every member's reported hours, dates reconciled to Dec 7, statuses synchronized to `c4bbcd2`, resolved issues closed | Dec 6, 2026 |
 | Cole Hanson, Mick Leinbach, Lukas Viskovic | Team members | Approve | Approved the Requirements v2.0 and Architecture v2.0 this plan depends on | Dec 6, 2026 |
 | Commerce Bank mentors | Project sponsor | Pending | Final presentation | Dec 7, 2026 |
 | Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
@@ -553,7 +554,7 @@ Help needed: <list>
 - [x] Mandatory work and the MVP appear before optional or stretch work.
 - [x] Every sprint has a clear goal, a demonstrable outcome and a recorded result.
 - [x] The WBS reaches schedulable work packages with owners, completion tests and effort.
-- [x] Effort, duration, dependencies, capacity and planned absences are filled in from reported figures (Mick's hours pending, R-18).
+- [x] Effort, duration, dependencies, capacity and planned absences are filled in from every member's reported figures.
 - [x] Testing, integration, documentation, reviews and defect work appear in the plan.
 - [x] Communication, risk, change, configuration and progress practices are clear.
 - [x] The plan records what changed after the latest review (revision 2.0, section 12.1).

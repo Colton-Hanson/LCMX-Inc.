@@ -1592,7 +1592,7 @@ Iterations are one week, Monday to Friday. The Jira sprint names in the export d
 | SCRUM-159 | NFR-PER-01 | p95 at most 1 s reads, 2 s writes, 10 users | It10 | Mick | Workspace run Dec 6 (Xander); laptop repeat Dec 7 |
 | SCRUM-160 | F2 source package | Repository runs from the README on a clean laptop | It10 | Mick | In progress |
 | SCRUM-161 | NFR-QUA-01 | All suites green, Test Report final | It10 | Xander | Done Dec 6 |
-| SCRUM-162 | NFR-QUA-02, effort document | User Guide and Team Effort Estimation final | It10 | Xander | Done Dec 6 (Mick's hours pending) |
+| SCRUM-162 | NFR-QUA-02, effort document | User Guide and Team Effort Estimation final | It10 | Xander | Done Dec 7 |
 | SCRUM-163 | F1 presentation | Demo of every core use case | Delivery Dec 7 | Xander | Planned |
 
 ## 8.3 Prioritization
