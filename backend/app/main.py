@@ -1,4 +1,11 @@
-from app.api.routes.budgets import router as budgets_router
+import logging
+import os
+import sys
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,13 +23,54 @@ from app.api.routes.memberships import router as memberships_router
 from app.api.routes.events import router as events_router, group_events_router
 from app.api.routes.activity import router as activity_router
 from app.api.routes.analysis import router as analysis_router
+from app.api.routes.budgets import router as budgets_router
 from app.api.routes.admin import router as admin_router
 from app.api.routes import expenses, receipts, receipt_items, expense_mutations, receipt_confirmation
+from app.same_origin import SameOriginFrontend, frontend_dist
+
+
+def reader_should_start() -> bool:
+    """The Haiku reader runs in this process only on a real server that has its key."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+    return bool(os.environ.get("RECEIPT_READER_API_KEY"))
+
+
+def start_receipt_reader() -> None:
+    """Poll for uploaded receipts in a background thread.
+
+    The pictures live on this service's disk, so a second Render service cannot
+    see them. The thread is not started when the key is missing.
+    """
+    if not reader_should_start():
+        return
+    reader_dir = Path(__file__).resolve().parents[2] / "temporary-reader"
+    if str(reader_dir) not in sys.path:
+        sys.path.insert(0, str(reader_dir))
+
+    def run() -> None:
+        try:
+            import worker
+            worker.main()
+        except BaseException as error:
+            # The type only: connection errors can include the database URL.
+            logging.getLogger("receipt-reader").error(
+                "receipt reader stopped (%s)", type(error).__name__
+            )
+
+    threading.Thread(target=run, name="receipt-reader", daemon=True).start()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    start_receipt_reader()
+    yield
 
 
 app = FastAPI(
     title="Shared Expense Management API",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 @app.exception_handler(RequestValidationError)
@@ -68,3 +116,8 @@ def root():
 
 from app.api.routes import settlements
 app.include_router(settlements.router)
+
+_dist = frontend_dist()
+if _dist is not None:
+    # Added last so it runs first: strip /api before the guards see the path.
+    app.add_middleware(SameOriginFrontend, dist=_dist)

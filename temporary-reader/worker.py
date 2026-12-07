@@ -137,16 +137,23 @@ def upload_dir():
 
 
 def load_backend():
-    """Imports the backend models and opens the same database, without printing the address."""
-    url = dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL")
+    """Imports the backend models and opens the same database, without printing the address.
+
+    The live service puts DATABASE_URL in the environment. A local run can still
+    keep it in backend/.env. Render's postgres:// URL is rewritten for psycopg.
+    """
+    url = os.environ.get("DATABASE_URL") or dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL")
     if not url:
-        raise SystemExit("DATABASE_URL is missing from the backend .env file")
+        raise SystemExit("DATABASE_URL is missing from the environment and the backend .env file")
     sys.path.insert(0, str(BACKEND_DIR))
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
+    from app.db.url import postgresql_driver_url
+
     import models  # type: ignore  (it lives in the backend folder, which is added to the path just above)
 
+    url = postgresql_driver_url(url)
     return models, sessionmaker(bind=create_engine(url, pool_pre_ping=True))  # replaces dead connections
 
 
