@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 2.1, December 7, 2026 |
+| Version and date | 2.2, December 7, 2026 |
 | Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5) and the Dec 7 checks (section 2.6). The code baseline is `main` at `34f4cea`, which adds the three Dec 6 accessibility fixes to `c4bbcd2`; the frontend suite passed again on it Dec 7. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
@@ -37,6 +37,7 @@ Viskovic, Lukas
 | 1.5 | Dec 6, 2026 | Xander McKie | TC-BUD-01 to 03, TC-ANL-01 and 02, TC-EXP-17, and TC-SOC-02 point at the tests that passed locally. The mid-month rule is whole-month rescoring. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Every status re-run on `c4bbcd2`. Use case references moved to Requirements v2.0 IDs. Old incidents BUG-03, 05, 06, 07 and 08 re-tested and closed. New cases TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06 and TC-SEC-07. TC-DAT-01, TC-DAT-02, TC-PER-01 and TC-USE-01 rewritten with measurable expected results. Mark ➖ added for not applicable. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: TC-A11Y-02 passed. TC-RCP-05 met the 90% target on Cole's tuned Qwen run (95.7%), which ran outside the app. TC-USE-01 has 1 of 5 sessions. TC-PER-01 adds a run with 4 devices on the demo laptop (Requirements CHG-015), which passed. |
+| 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 now applies: the demo laptop serves HTTPS to other devices (Requirements CHG-016). The receipt section names Qwen as the demo reader (CHG-017). |
 
 ## Contents
 
@@ -112,8 +113,8 @@ Status on Dec 7, 2026. Automated cases ran Dec 6 on `c4bbcd2`; the manual checks
 | Budgets and analysis | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Activity and notifications | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Site admin | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| Security, layout, accessibility, data, performance, usability | 14 | 10 | 0 | 2 | 0 | 1 | 1 |
-| **Total** | **86** | **80** | **0** | **3** | **0** | **2** | **1** |
+| Security, layout, accessibility, data, performance, usability | 14 | 10 | 0 | 3 | 0 | 1 | 0 |
+| **Total** | **86** | **80** | **0** | **4** | **0** | **2** | **0** |
 
 ---
 
@@ -939,7 +940,7 @@ Use cases UC-EXP-01, UC-EXP-05, UC-EXP-06, UC-EXP-07 and UC-SET-01.
 
 ## 5 Receipts and AI reading
 
-Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 5.5 fallback in `temporary-reader/`; the decided target is a local Qwen model (Qwen3.5-2B Q4_K_M with RapidOCR), not yet connected (Architecture ADR-12). Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
+Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K_M with RapidOCR on the laptop (Architecture ADR-12, Requirements CHG-017); its adapter is not in the repo at `34f4cea`. The Haiku 5.5 reader in `temporary-reader/` is the fallback. Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
 
 ### TC-RCP-01: Upload a JPEG photo or a PDF
 
@@ -1019,7 +1020,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 
 | Test Actions | 1. Upload each receipt.<br>2. Compare the store, date, items and prices to the answer key.<br>3. Record the accuracy for each condition. |
 | Expected Results | Accuracy for each condition is logged in the Test Reports and meets the NFR-PER-02 target. |
 | Covered by | Manual |
-| Status | ⚠️ Target met outside the app (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader and about 47% untuned, against the 90% target (NFR-PER-02). He ran it on his own setup because the Qwen adapter is not connected at `34f4cea`. Per-condition figures and his scoring rule were not reported, and the connected Haiku reader has not been measured. Re-run this case through the app when the adapter lands (Requirements Q-005). |
+| Status | ⚠️ Target met on Cole's run (Dec 7). Cole reported 95.7% on his last tuned run of the Qwen reader the demo uses, and about 47% untuned, against the 90% target (NFR-PER-02). The adapter is not in the repo at `34f4cea` (Cole commits it Dec 7, CHG-017), so the run cannot yet be repeated from the repo. Per-condition figures and his scoring rule were not reported, and the Haiku fallback has not been measured. |
 
 ### TC-RCP-06: Review and assign items
 
@@ -1390,15 +1391,14 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Case ID | TC-SEC-05 |
 | Title | HTTPS and secure cookie |
 | Feature/Subfeature | Security / Transport |
-| Purpose | To ensure any shared deployment only works over HTTPS and its login cookie cannot be read by scripts. |
+| Purpose | To ensure a host that other devices reach, including the demo laptop, serves the app only over HTTPS and its login cookie cannot be read by scripts or sent over plain HTTP. |
 | Requirements | NFR-SEC-01 |
-| Initial Conditions | The app is deployed on a shared host reachable from another machine. |
-| Test Data | The host address over `http://` |
-| Test Actions | 1. Open the live address over HTTP.<br>2. Log in and inspect the session cookie. |
-| Expected Results | Step 1 redirects to HTTPS. The cookie has the Secure and HttpOnly flags. |
-| Covered by | Security checklist |
-| Status | ➖ Not applicable to release 1.0. The demo runs on one laptop at `127.0.0.1` (Requirements CHG-014). Required if the app moves to a shared host. |
-
+| Initial Conditions | The app runs on the demo laptop with a local certificate on Vite and Uvicorn and `COOKIE_SECURE=true`. A second device on the same network trusts that certificate. |
+| Test Data | The laptop's address over `http://` and over `https://` |
+| Test Actions | 1. From the second device, open the address over `http://`.<br>2. Open it over `https://` and log in.<br>3. Inspect the session cookie. |
+| Expected Results | Step 1 redirects to HTTPS or gets no answer. Step 2 works. The cookie has the Secure and HttpOnly flags. |
+| Covered by | Manual, on the demo laptop. HttpOnly is always set by the code (`auth.py`, `admin.py`). |
+| Status | ⚠️ Pass with a gap (Dec 7, team-reported). The laptop serves the app over HTTPS with a local certificate, 4 devices used it (TC-PER-01), and `COOKIE_SECURE=true` is set. Step 1 (plain HTTP) was not reported. Owner Xander. |
 
 ### TC-SEC-06: Every protected route declares authentication
 

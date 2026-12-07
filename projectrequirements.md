@@ -7,7 +7,7 @@
 | Project name | Shared Expense Management Tool |
 | Team name and members | LCMX Inc.: Colton "Cole" Hanson, Mick Leinbach, Lukas Viskovic, Xander McKie |
 | Sponsor and instructor | Commerce Bank mentors and Prof. Syed Jawad Hussain Shah |
-| Version and status | 2.1 Approved baseline |
+| Version and status | 2.2 Approved baseline |
 | Date | December 7, 2026 |
 | Requirements lead | Xander McKie |
 | Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). It adds three web-client accessibility fixes to `c4bbcd2`, the commit the team reviewed. |
@@ -24,6 +24,7 @@ This document is the behavioral source for the product. Use cases are the primar
 | 1.3 | Dec 2, 2026 | Xander McKie | First pass at template sections. Create Account and Login separated. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Rebuilt on the course template in response to instructor feedback. Every use case, FR, NFR, business rule, data item, interface, question and change has a stable ID. Detailed forms for every Must use case. Testable FR and NFR statements with measured targets. Business rules, data, LLM interface contract, traceability, sprint mapping and change control added. All open questions closed or given an owner and a target. Statuses synchronized with commit `c4bbcd2`. Reviewed and approved Dec 6 by Cole Hanson, Mick Leinbach and Lukas Viskovic (section 9.3). |
 | 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results recorded for NFR-PER-01, NFR-PER-02, NFR-A11Y-03, NFR-A11Y-04 and NFR-USE-01. NFR-PER-01 now names 4 devices on the demo laptop (CHG-015). Approved by Xander as requirements lead. |
+| 2.2 | Dec 7, 2026 | Xander McKie | CHG-016: the demo laptop serves HTTPS with a local certificate and `COOKIE_SECURE=true`; NFR-SEC-01 measured. CHG-017: the live demo uses the Qwen reader; Haiku stays the fallback. Q-005, Q-013, D-003 and INT-004 updated. Approved by Xander as requirements lead. |
 
 ## Contents
 
@@ -76,7 +77,7 @@ It supports design (architecture components are named in section 8), sprint plan
 | Group, per-person and personal budget goals that report and never block | Password reset by email (FR-ACC-11, deferred stretch goal, Q-011) |
 | Monthly analysis with category totals, member and store metrics, and an empty state | Account deletion (Q-003, deferred, CHG-013); making another member a group admin (Q-018) |
 | Activity history and in-app notifications | Email delivery of invitations and notifications (in-app only) |
-| Separate site-admin login with a counts-only dashboard, access log, and grant or revoke of other admins | Hosted public deployment (the demo runs on one team laptop, CHG-014) |
+| Separate site-admin login with a counts-only dashboard, access log, and grant or revoke of other admins | Hosted public deployment (the demo runs on one team laptop, CHG-014, CHG-016) |
 
 ## 1.4 Definitions and conventions
 
@@ -97,7 +98,7 @@ It supports design (architecture components are named in section 8), sprint plan
 | Split | One participant's share of an expense, in whole cents. |
 | Balance | The net debt between two members inside one group after opposite debts cancel. |
 | Settlement | A record that one member paid another outside the app. It reduces a balance and moves no money. |
-| Reader | The process that turns a receipt picture into structured data. The connected reader is the temporary Haiku 5.5 reader in `temporary-reader/`. The target reader is a local Qwen model, Qwen3.5-2B Q4_K_M with RapidOCR (Q-005). |
+| Reader | The process that turns a receipt picture into structured data. The demo reader is Qwen3.5-2B Q4_K_M with RapidOCR on the laptop (Q-005, CHG-017). The Haiku 5.5 reader in `temporary-reader/` is the fallback. |
 | Receipt status | `uploaded`, `reading`, `read`, `failed`, `confirmed` or `abandoned`. |
 | TC ID | A test case in [testspec.md](testspec.md). |
 | Story | A Jira issue in the SCRUM project, written `SCRUM-##`. |
@@ -116,12 +117,12 @@ Every open question has an owner and a target. Questions closed on or before Dec
 | A-004 | Assumption | The demo laptop has Docker, Python 3.12 and Node 22, as the README requires. | Xander | Dec 7 | Holds |
 | D-001 | Dependency | Anthropic Messages API and an API key for the fallback reader (INT-002). | Cole | Dec 7 | Met. Key is in `temporary-reader/.env`, not in git. |
 | D-002 | Dependency | PostgreSQL 16 (Docker `postgres:16` locally). | Mick | Sep 25 | Met |
-| D-003 | Dependency | Local Qwen vision model and an adapter with the same output contract as INT-002. | Cole | After Dec 7 delivery | Open. See Q-005. |
+| D-003 | Dependency | Local Qwen vision model and an adapter with the same output contract as INT-002. | Cole | Dec 7, before the demo | Runs on the demo laptop; adapter commit due Dec 7 (CHG-017). |
 | Q-001 | Open question | [OI-13] Which aggregates count as site-level data? | Lukas | Dec 6 | Closed. Four counts only: uptime, denied attempts, total users, flagged issues (BR-ADM-01). Any new figure needs a change request. |
 | Q-002 | Open question | [OI-15] One admin role or several (read-only staff versus someone who can revoke)? | Lukas | Dec 6 | Closed. One role. Any active site admin can grant or revoke another; the last active admin cannot be revoked (BR-ADM-02). Built and tested (TC-ADM-04). |
 | Q-003 | Open question | [OI-22] Can a customer delete their account, and what happens to shared expenses? | Lukas | After Dec 7 delivery | Deferred (CHG-013). Not in release 1.0. Shared expenses would have to stay for the other members. |
 | Q-004 | Open question | [OI-30] Maximum receipt file size. | Mick | Dec 6 | Closed. 10 MB (`MAX_RECEIPT_MB`), images at most 25 megapixels (FR-EXP-16). |
-| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter after Dec 7 delivery | Decided (CHG-008). Target reader: local Qwen with RapidOCR. Fallback and the only connected reader at delivery: Claude Haiku 5.5 through `temporary-reader/`. Cole reported 95.7% on his last tuned Qwen run and about 47% untuned (NFR-PER-02). |
+| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter commit Dec 7 | Decided (CHG-008, CHG-017). Reader: local Qwen with RapidOCR, used in the live demo. Fallback: Claude Haiku 5.5 through `temporary-reader/`, the only reader in the repo at `34f4cea`. Cole reported 95.7% on his last tuned Qwen run and about 47% untuned (NFR-PER-02). |
 | Q-006 | Open question | [OI-32] Load target and usability success rate. | Xander | Dec 6 | Closed (CHG-009). NFR-PER-01 and NFR-USE-01. |
 | Q-007 | Open question | [OI-12] Does a mid-month goal edit apply to spending already saved? | Lukas | Dec 6 | Closed. Whole-month rescoring (BR-BUD-02). |
 | Q-008 | Open question | [OI-09] What happens when a goal is passed: flag, notification, or both? | Lukas | Dec 6 | Closed. A visual "over" flag on the Budgets page. No notification. The expense always saves (BR-BUD-01). |
@@ -129,7 +130,7 @@ Every open question has an owner and a target. Questions closed on or before Dec
 | Q-010 | Open question | Should the reader have an explicit request timeout and recover receipts stuck in `reading`? | Cole | After Dec 7 delivery | Open. Today the SDK default timeout (600 s) applies and a stuck receipt needs a manual reset (INT-002). |
 | Q-011 | Open question | [OI-02] Password reset. | Lukas | After Dec 7 delivery | Deferred stretch goal. FR-ACC-11 not built. |
 | Q-012 | Open question | [OI-26] The Charter names unittest; the code uses pytest and Vitest. | Xander | Oct 29 | Closed. Exception accepted (CHG-010, architecture ADR-04). |
-| Q-013 | Open question | Is HTTPS required for the final demo? | Xander | Dec 6 | Closed (CHG-014). The demo runs on one laptop at `127.0.0.1`, which is plain HTTP. Any host reachable from another machine must use HTTPS (NFR-SEC-01). |
+| Q-013 | Open question | Is HTTPS required for the final demo? | Xander | Dec 7 | Closed (CHG-014, CHG-016). The demo laptop serves HTTPS with a local certificate so other devices on the room network can use it, with `COOKIE_SECURE=true` (NFR-SEC-01). |
 | Q-014 | Open question | [OI-06] Who can add and remove members? | Xander | Oct 12 | Closed (SCRUM-61). Any accepted member invites. Only a group admin removes (BR-GRP-01). |
 | Q-015 | Open question | [OI-16, OI-17] When is a receipt picture deleted? | Mick | Oct 26 and Nov 19 | Closed. Kept after confirmation until the user deletes it. Unconfirmed pictures are deleted after 7 days (BR-RCP-01, BR-RCP-02). |
 | Q-016 | Open question | [OI-18] Who records a settlement, and must the other person confirm? | Lukas | Nov 19 | Closed. Either party or a group admin. No confirmation (BR-SET-01). |
@@ -215,7 +216,7 @@ Inside the boundary: the web client, the API, the database, the reader process a
 | Stretch goal | Reason for selection | Use cases or requirements affected | Evidence | Status |
 |---|---|---|---|---|
 | Web API for backend interactions | The API already exists; documenting it makes it usable by others | FR-API-01, INT-001 | Swagger UI at `/api/docs`, API section of [userguide.md](userguide.md) | Done |
-| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `temporary-reader/` (40 tests), review screen | Done with the fallback reader. Accuracy target met on Cole's tuned Qwen run (95.7%), outside the app. |
+| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `temporary-reader/` (40 tests), review screen | Done. The demo uses the Qwen reader (95.7% on Cole's tuned run); Haiku is the fallback. |
 | Formal ADA audit beyond the internal checklist | Accessibility is a stated objective (Charter Obj-8) | NFR-A11Y-02 to NFR-A11Y-04 | axe-core scan (TC-A11Y-01) | Keyboard and screen-reader pass done Dec 7. axe scan of the newer screens open. |
 | Self-hosted password reset | Charter stretch goal | FR-ACC-11 | none | Deferred (Q-011) |
 
@@ -1441,21 +1442,21 @@ Every NFR states its operating conditions, a target and a verification method. "
 
 | ID | Category | Requirement and measure | Verification | Priority | Measured (Dec 6) |
 |---|---|---|---|---|---|
-| NFR-SEC-01 | Security | Any deployment reachable from another machine must serve HTTPS with HTTP redirected, and must set `COOKIE_SECURE=true` so the session cookie carries `Secure`. The single-laptop demo at `127.0.0.1` is the only permitted HTTP environment (CHG-014). | Configuration review; `curl -I` on the Set-Cookie header of any deployed host | Must | Not applicable to the local demo. No deployed host. |
+| NFR-SEC-01 | Security | Any deployment reachable from another machine, including the demo laptop on the room network, must serve the app only over HTTPS (plain HTTP redirected or not served) and must set `COOKIE_SECURE=true` so the session cookie carries `Secure`. A laptop used only from its own browser at `127.0.0.1` may use plain HTTP (CHG-014, CHG-016). | Configuration review; Set-Cookie header; a plain-HTTP request from another device (TC-SEC-05) | Must | Met on the demo laptop (Dec 7, team-reported): Vite and Uvicorn use a local certificate, 4 devices connected over HTTPS, `COOKIE_SECURE=true`. Plain-HTTP behavior not reported. |
 | NFR-SEC-02 | Security | Passwords must be stored only as Argon2 hashes, enforced on the server by FR-ACC-03, and must never appear in storage, logs or error responses. | Database inspection, `test_validation_does_not_echo_secret`, log review | Must | Pass |
 | NFR-SEC-03 | Security | Every request body must be validated by a schema; invalid input must return 422 without echoing the submitted values. | `test_it10_final_hardening`, schema tests | Must | Pass |
 | NFR-SEC-04 | Security | Every route except health, docs, register, login, logout and email-token confirmation must return 401 without a valid session, and a test must fail if a new route omits the authentication dependency. | `test_protected_routes_declare_authentication`; probe | Must | Pass. Probe: `GET /groups` and `GET /admin/summary` without a cookie returned 401. |
 | NFR-SEC-05 | Security | Per client address in a 60-second window: at most 15 customer logins, 15 admin logins, 10 registrations and 20 receipt uploads; the next request must get 429 with `Retry-After`. | `test_it10_rate_limit`; probe | Must | Pass. Probe: 15 bad logins returned 401, the 16th 429 with `Retry-After: 60`. |
 | NFR-SEC-06 | Security | No secret (database password, verification secret, reader API key) may be committed; `.env` files must be git-ignored and `.env.example` must hold placeholders only. | `git grep` before each merge | Must | Pass |
 | NFR-SEC-07 | Security and privacy | A customer must receive no data about a group where they are not an accepted member, and no other customer's activity or notifications; a site admin must receive no customer record. Each route has a negative authorization test. | Negative tests in every route file, `test_admin_boundary`, `test_users_privacy` | Must | Pass. `GET /users` returns 404. |
-| NFR-SEC-08 | Security | The security checklist in the Test Plan must have no open Blocker or Major item at delivery. | Checklist review | Must | Pass with recorded exceptions (HTTPS not applicable, single-process rate limit) |
+| NFR-SEC-08 | Security | The security checklist in the Test Plan must have no open Blocker or Major item at delivery. | Checklist review | Must | Pass with recorded exceptions (plain-HTTP check on the demo laptop not reported, single-process rate limit) |
 | NFR-PRIV-01 | Privacy | The application and every demonstration must use fabricated financial data and must not request bank credentials, card numbers or account numbers. | Repository, database and demo review | Must | Pass |
 | NFR-DAT-01 | Data integrity | Every multi-row write (expense, receipt confirmation, settlement, edit, delete, upload) must commit fully or not at all. | Rollback tests (TC-EXP-09, TC-RCP-07, TC-RCP-10) | Must | Pass |
 | NFR-DAT-02 | Data integrity | Any expense must be correctable or removable by an authorized user so entered data is never permanently wrong. | TC-EXP-15, TC-EXP-18 | Must | Pass |
 | NFR-DAT-03 | Data integrity | Deleting an expense that was partly repaid must leave a refund obligation equal to the repaid amount. | `test_delete_after_repayment_creates_refund_obligation` | Must | Pass |
 | NFR-DAT-04 | Data integrity | Money must be stored as `NUMERIC(10,2)` and computed in whole cents; shares must add up exactly to totals. | Split calculator tests | Must | Pass |
 | NFR-PER-01 | Performance | With at least 4 devices signed in and using the app at the same time on the demo laptop, every page loads and every save completes with 0 errors. Headroom check: 10 simultaneous signed-in users for 60 seconds on the demo dataset, each looping over groups, balances, group expenses, activity, analysis and one new expense, with a 95th-percentile response at most 1 s for reads and at most 2 s for writes, and 0 errors. | Manual run on the demo laptop; `e2e/loadcheck.py` (TC-PER-01) | Must | Pass. Demo laptop, Dec 7: 4 devices at once, no errors (team-reported; timings not recorded). Workspace, Dec 6: 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. |
-| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Target met outside the app (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader, about 47% untuned, on his own setup. The Qwen adapter is not connected, so the connected Haiku reader is unmeasured. Per-condition figures and the scoring rule were not reported. |
+| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Target met on Cole's run (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader, about 47% untuned, on his own setup. Qwen is the demo reader, but its adapter is not in the repo at `34f4cea`; the Haiku fallback is unmeasured. Per-condition figures and the scoring rule were not reported. |
 | NFR-REL-01 | Reliability | A reader failure must leave the receipt `failed` with the upload kept and manual entry available; a database outage must return a generic 5xx without a stack trace and `/health` must report it. | TC-RCP-04, reader tests | Must | Pass (reader 40 tests) |
 | NFR-CMP-01 | Compatibility | Every screen must render without horizontal scrolling at 390 px width. | Selenium walkthrough at 390 px | Must | Pass for walkthrough screens (Nov 24); receipt, budget and report screens checked by Cole Dec 6 |
 | NFR-CMP-02 | Compatibility | Tap targets on phone layouts must be at least 44 by 44 px. | Manual measurement in browser tools | Should | Not measured |
@@ -1513,9 +1514,9 @@ Prohibited data in every entity: real bank credentials, card numbers, account nu
 | Interface ID | System or service | Purpose and contract | Authentication, data and failure behavior | Owner |
 |---|---|---|---|---|
 | INT-001 | Browser to API | REST over HTTP JSON at `/api` (Vite proxy) to Uvicorn port 8000. Amounts as decimal strings. Errors as `{"detail": ...}`. Status codes 200, 201, 401, 403, 404, 409, 413, 422, 429. Unversioned during the course; contract in OpenAPI at `/openapi.json`. | Session cookie `access_token` (HttpOnly, SameSite=Lax). Same-origin through the proxy. On 401 the client goes to login. | Lukas |
-| INT-002 | Reader to model service (fallback, connected) | Anthropic Messages API, streaming. Model `claude-haiku-5-5`, effort medium, thinking disabled, `max_tokens` 64,000. Sends one content block (the receipt JPEG after OpenCV crop and deskew of a copy, or the PDF unchanged) and a fixed prompt. Receives JSON validated by a strict Pydantic schema with extra fields forbidden. | API key in `RECEIPT_READER_API_KEY` in `temporary-reader/.env` (git-ignored), sent over HTTPS. **Information sent:** the receipt file and prompt only; no name, email, group, password or session. **Timeout:** SDK default 600 s; no transport retry (`max_retries=0`). **Retry:** one more attempt on a bad or truncated reply. **Failure:** receipt `failed`, error logged, worker continues; optional call cap `RECEIPT_READER_MAX_CALLS`. Stuck `reading` receipts need a manual reset (Q-010). | Cole |
+| INT-002 | Reader to model service (fallback) | Anthropic Messages API, streaming. Model `claude-haiku-5-5`, effort medium, thinking disabled, `max_tokens` 64,000. Sends one content block (the receipt JPEG after OpenCV crop and deskew of a copy, or the PDF unchanged) and a fixed prompt. Receives JSON validated by a strict Pydantic schema with extra fields forbidden. | API key in `RECEIPT_READER_API_KEY` in `temporary-reader/.env` (git-ignored), sent over HTTPS. **Information sent:** the receipt file and prompt only; no name, email, group, password or session. **Timeout:** SDK default 600 s; no transport retry (`max_retries=0`). **Retry:** one more attempt on a bad or truncated reply. **Failure:** receipt `failed`, error logged, worker continues; optional call cap `RECEIPT_READER_MAX_CALLS`. Stuck `reading` receipts need a manual reset (Q-010). | Cole |
 | INT-003 | Reader to database | Polls every 2 s, claims the oldest `uploaded` receipt with `SELECT ... FOR UPDATE SKIP LOCKED` and sets `reading`, then writes items and amounts and sets `read`, or sets `failed`. Uses the backend's own models and `DATABASE_URL` from `backend/.env`. | Same database credentials as the backend. Writes only to receipt rows it claimed. | Cole |
-| INT-004 | Reader to local model (target, not connected) | Qwen3.5-2B Q4_K_M (4-bit, LoRA-tuned) on the GPU with RapidOCR on the CPU, behind an adapter that returns the same JSON as INT-002 and keeps the same validation and arithmetic check. | No data leaves the laptop. No API key. Cole reported 95.7% tuned on his own setup; re-measure through the adapter (NFR-PER-02). Due after delivery (Q-005). | Cole |
+| INT-004 | Reader to local model (demo reader) | Qwen3.5-2B Q4_K_M (4-bit, LoRA-tuned) on the GPU with RapidOCR on the CPU, behind an adapter that returns the same JSON as INT-002 and keeps the same validation and arithmetic check. | No data leaves the laptop. No API key. Cole reported 95.7% tuned on his own setup; re-measure through the adapter (NFR-PER-02). Runs on the demo laptop; adapter commit due Dec 7 (Q-005, CHG-017). | Cole |
 | INT-005 | Operator scripts | `python -m scripts.cleanup_receipt_pictures` and `python -m scripts.process_recurring_expenses`, daily, from `backend/` with its virtual environment; `python -m scripts.make_site_admin <email>` once. | Database credentials from `backend/.env`. Each script is safe to re-run. No scheduler is configured on the demo laptop (Q-009). | Mick |
 | INT-006 | Email | Not connected. Email-change verification tokens are demo-only; invitations and notifications are in-app. | n/a | Lukas |
 | INT-007 | Bank or payment network | None, by design. | n/a | n/a |
@@ -1580,7 +1581,7 @@ Iterations are one week, Monday to Friday. The Jira sprint names in the export d
 | SCRUM-122, SCRUM-130, SCRUM-135 | UC-EXP-05 | Deleting a $40.00 split restores both balances | It7 | Xander, Lukas, Cole | Done; creator-edit rule added Dec 6 |
 | SCRUM-126 | UC-GRP-03 step 4 | Expense carries an optional event of its own group | It7 | Mick | Done |
 | SCRUM-127, SCRUM-132, SCRUM-137 | UC-EXP-03 | Picture deleted, items kept; failure restores picture | It7, It10 | Mick, Lukas, Cole | Done; cleanup job It10 |
-| SCRUM-133, SCRUM-111, SCRUM-107 | UC-EXP-04 read | Bad reply after one retry is `failed` | It6, It7 | Cole, Lukas | Done with fallback reader; Qwen adapter after delivery |
+| SCRUM-133, SCRUM-111, SCRUM-107 | UC-EXP-04 read | Bad reply after one retry is `failed` | It6, It7 | Cole, Lukas | Done; Qwen adapter commit Dec 7 (CHG-017) |
 | SCRUM-113, SCRUM-123 | NFR-PER-02 | 15 receipts, at least 90% of items right | It6, It7 | Xander | Test set done; Cole's tuned Qwen run 95.7%; in-app run open |
 | SCRUM-138, SCRUM-144, SCRUM-149 | UC-EXP-01 category, UC-BUD-01 | Category 1 to 30 characters; `overall` reserved | It8 | Mick, Lukas, Cole | Done |
 | SCRUM-139, SCRUM-150, SCRUM-155 | UC-BUD-01 | Over goal never blocks; mid-month edit rescores the month | It8 | Mick, Cole, Xander | Done |
@@ -1588,7 +1589,7 @@ Iterations are one week, Monday to Friday. The Jira sprint names in the export d
 | SCRUM-141, SCRUM-146 | UC-EXP-06 | Second run on the same day adds nothing | It8 | Mick, Lukas | Done |
 | SCRUM-142, SCRUM-147, SCRUM-152 | UC-SOC-01, UC-SOC-02 | Outsider sees nothing; actor not notified | It8, It9 | Mick, Lukas, Cole | Done |
 | SCRUM-143, SCRUM-148, SCRUM-154 | UC-ADM-01, UC-ADM-02 | Dashboard has four counts and no email; customer on admin route gets 403 and a log row | It9, It10 | Mick, Lukas, Xander | Done |
-| SCRUM-157 | NFR-SEC-01 to NFR-SEC-08 | Rate limits, route-authentication test, secrets check | It10 | Lukas | Done; HTTPS not applicable to local demo |
+| SCRUM-157 | NFR-SEC-01 to NFR-SEC-08 | Rate limits, route-authentication test, secrets check | It10 | Lukas | Done; HTTPS on the demo laptop Dec 7 (CHG-016) |
 | SCRUM-158 | NFR-A11Y-02 to NFR-A11Y-04 | 0 axe violations; keyboard and screen-reader pass | It10 | Cole | Keyboard and screen-reader pass Dec 7; scan of newer screens open |
 | SCRUM-159 | NFR-PER-01 | 4 devices on the laptop; 10-user script with p95 at most 1 s reads, 2 s writes | It10 | Mick | Done: script Dec 6, laptop Dec 7 |
 | SCRUM-160 | F2 source package | Repository runs from the README on a clean laptop | It10 | Mick | In progress |
@@ -1634,6 +1635,8 @@ Must items form the MVP: the core ledger (accounts, groups, expenses, splits, ba
 | CHG-013 | Defer account deletion; shared expenses must stay for other members. | Q-003 | Deferred; team | Dec 6 |
 | CHG-014 | Run the final demo on one team laptop over `127.0.0.1`; HTTPS applies only to a host reachable from another machine. | NFR-SEC-01, Q-013 | Approved; team | Dec 6 |
 | CHG-015 | NFR-PER-01 names the demo audience: at least 4 devices on the demo laptop at once. The 10-user script stays as a headroom check. | NFR-PER-01, TC-PER-01 | Approved; Xander | Dec 7 |
+| CHG-016 | The demo laptop serves the app over HTTPS with a local certificate on Vite and Uvicorn, so other devices on the room network can use it, with `COOKIE_SECURE=true`. NFR-SEC-01 now covers the laptop and accepts plain HTTP not being served as well as a redirect. Supersedes the `127.0.0.1`-only part of CHG-014. | NFR-SEC-01, NFR-SEC-08, Q-013, TC-SEC-05 | Approved; Xander | Dec 7 |
+| CHG-017 | The live demo uses the Qwen reader (Qwen3.5-2B Q4_K_M with RapidOCR) on the laptop; Cole commits the adapter Dec 7. Haiku 5.5 in `temporary-reader/` stays as the fallback. Supersedes the "connected reader at delivery" part of CHG-008. | Q-005, D-003, INT-004, NFR-PER-02 | Approved; team | Dec 7 |
 
 ## 9.3 Review record
 
@@ -1641,8 +1644,8 @@ Must items form the MVP: the core ledger (accounts, groups, expenses, splits, ba
 |---|---|
 | Owner and last updated | Xander McKie, Dec 7, 2026 |
 | Reviewers | Cole Hanson (frontend and reader), Mick Leinbach (database), Lukas Viskovic (backend): reviewed and approved Dec 6, 2026. Xander McKie (requirements lead and tester). |
-| Status and target | Approved baseline 2.0 for release 1.0 (Dec 7, 2026). Version 2.1 records the Dec 7 results and CHG-015. |
-| Decision or follow-up | Approved. NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 met Dec 7. Follow-ups: Q-009 cleanup run before the demo (Mick); NFR-USE-01 sessions 2 to 5 (Xander); NFR-PER-02 re-run through the app when the Qwen adapter lands (Cole). |
+| Status and target | Approved baseline 2.0 for release 1.0 (Dec 7, 2026). Versions 2.1 and 2.2 record the Dec 7 results and CHG-015 to CHG-017. |
+| Decision or follow-up | Approved. NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 met Dec 7. Follow-ups: Q-009 cleanup run before the demo (Mick); NFR-USE-01 sessions 2 to 5 (Xander); Qwen adapter commit Dec 7 and an NFR-PER-02 re-run from the repo (Cole); plain-HTTP check on the demo laptop (Xander). |
 
 ---
 

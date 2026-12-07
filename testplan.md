@@ -24,7 +24,7 @@ Viskovic, Lukas
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
 | Document owner | Xander McKie |
-| Version and date | 2.1, December 7, 2026 |
+| Version and date | 2.2, December 7, 2026 |
 | Status | Final for delivery. Baseline `main` at `34f4cea` (the Dec 6 run was on `c4bbcd2`). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
@@ -37,6 +37,7 @@ Viskovic, Lukas
 | 1.3 | Dec 2, 2026 | Xander McKie | Activity and admin are in the schedule as a local regression. Stretch stays no-go. There is no hosted server, so the close-out is not described as a server run. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Synchronized with Requirements v2.0 (use case, FR and NFR IDs) and commit `c4bbcd2`. Items tested and the schedule show the Dec 6 run. Pass/fail criteria use the measured NFR targets. Load check script and new test cases (TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06, TC-SEC-07) added. OI-26 closed. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Dec 7 checks recorded in the items tested and the schedule. NFR-PER-01 threshold names 4 devices on the demo laptop (Requirements CHG-015). |
+| 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 is in scope: the demo laptop serves HTTPS on the room network (Requirements CHG-016). Qwen is the demo reader (CHG-017). |
 
 ## Contents
 
@@ -86,7 +87,7 @@ These terms are used throughout the three test documents. The full glossary is R
 | Balance | What one member owes another inside a group, after opposite debts are netted. |
 | Settlement (settle up) | A record that one member paid another outside the app. The app moves no money. |
 | Receipt | A JPEG photo or PDF a user uploads. The reader turns it into a store, a date, items and amounts. |
-| Reader | The separate process in `temporary-reader/`. It calls `claude-haiku-5-5` at medium effort with thinking off and is the fallback reader; the decided target is a local Qwen model, not yet connected (Architecture ADR-12). Automated reader tests use a fake client and make no network calls. |
+| Reader | The process that reads receipts. The demo uses the Qwen reader (Qwen3.5-2B Q4_K_M with RapidOCR) on the laptop; its adapter is committed Dec 7 (Architecture ADR-12). The fallback in `temporary-reader/` calls `claude-haiku-5-5` at medium effort with thinking off. Automated reader tests use a fake client and make no network calls. |
 | Site admin | A Commerce Bank staff account in `admin_users`. Sees counts and the refused-access log only. |
 | Session | The login cookie that keeps a user signed in. It can expire or be revoked. |
 | Close-out | The Friday that ends each one-week iteration, when the full regression runs. |
@@ -119,7 +120,7 @@ Items to be tested, as laid out in the Requirements and the Project Plan, includ
 | Ability to see spending analysis for a month or a date range | UC-ANL-01 | TC-ANL-01, TC-ANL-02 | Dec 6 |
 | Ability to see activity and notifications, shown only to the people involved | UC-SOC-01, UC-SOC-02 | TC-SOC-01, TC-SOC-02 | Dec 6 |
 | Ability for a site admin to log in on a separate page, see only counts, and grant or revoke other admins, with every crossing blocked and logged | UC-ADM-01, UC-ADM-02 | TC-ADM-01 to TC-ADM-04 | Dec 6 |
-| Security: login on every protected route, no exposed user data, rate limits, secrets out of git, safe validation errors, HTTPS where applicable | NFR-SEC-01 to NFR-SEC-08 | TC-SEC-01 to TC-SEC-07 | Dec 6 (TC-SEC-05 not applicable to the local demo) |
+| Security: login on every protected route, no exposed user data, rate limits, secrets out of git, safe validation errors, HTTPS where applicable | NFR-SEC-01 to NFR-SEC-08 | TC-SEC-01 to TC-SEC-07 | Dec 6; TC-SEC-05 Dec 7 on the demo laptop |
 | Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 and Nov 24; TC-A11Y-02 Dec 7 |
 | Demo database built from empty, and seeded data shown in Balances | NFR-MNT-01, FR-SPL-11 | TC-DAT-01, TC-DAT-02 | Dec 6 |
 | Several users at once (a 10-user script and 4 devices on the demo laptop); a first-time user adds an expense unaided | NFR-PER-01, NFR-USE-01 | TC-PER-01, TC-USE-01 | TC-PER-01 Dec 6 and Dec 7; TC-USE-01 1 of 5 sessions |
@@ -137,14 +138,14 @@ Some features are not part of this testing. Some are outside the product's scope
 - Real bank data or real money movement. The product never does either.
 - Native mobile apps. The product is a web app.
 - Browsers older than the current versions of Chrome, Safari, Firefox and Edge.
-- HTTPS on a shared host. The demo runs on one laptop at `127.0.0.1` (Requirements CHG-014); TC-SEC-05 applies only if the app is deployed to a shared host.
+- A public host. The demo runs on one laptop, which serves HTTPS to devices on the room network with a local certificate (Requirements CHG-016); TC-SEC-05 covers that.
 
 **Cut or deferred, and not tested:**
 
 - Password reset by email (FR-ACC-11, deferred stretch goal, Q-011). TC-ACC-16 holds its place.
 - Comments and emoji reactions (FR-SOC-03) and spending advice (FR-ANL-06), cut at the Dec 2 freeze (CHG-012).
 - Account deletion (Q-003, deferred).
-- The local Qwen reader adapter (not connected; ADR-12). The accuracy target must be measured again when it lands.
+- Automated tests for the Qwen reader adapter, which is committed Dec 7 (Requirements CHG-017). Until they exist, the Qwen reader is covered only by Cole's accuracy run (TC-RCP-05).
 - Email delivery (not connected; invitations and notifications are in-app).
 
 ## 5 Approach
@@ -192,7 +193,7 @@ Every Friday close-out runs everything, old and new, on the newest `main`. New c
 
 - **Local:** Postgres in Docker (`docker compose up -d`) or `backend/scripts/dev-postgres.sh start`; backend on port 8000; frontend on port 5173.
 - **Test database:** integration tests run on `shared_expense_sprint4_test`, migrated to head `f86a0b3c25d7`, inside transactions that roll back.
-- **Demo:** the presenter laptop with `seed_monthly_report.py --refresh` data (Architecture section 9). There is no hosted server; regression runs are local.
+- **Demo:** the presenter laptop with `seed_monthly_report.py --refresh` data (Architecture section 9). It serves HTTPS with a local certificate and runs the Qwen reader. There is no hosted server; regression runs are local.
 - **Data:** synthetic only. No real names, cards, receipts or bank details are ever used.
 - **Reader:** automated tests use a fake client, so no model calls happen during a test run. A live read is part of the accuracy run only.
 

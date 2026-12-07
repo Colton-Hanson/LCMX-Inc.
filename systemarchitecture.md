@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.1, December 7, 2026 |
+| Version and date | 2.2, December 7, 2026 |
 | Approval status | Approved. Accepted by the team Dec 6, 2026 (section 18). |
 | Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). The views were reviewed at `c4bbcd2`; `34f4cea` adds only web-client accessibility fixes and documentation, so every view still holds. |
 
@@ -28,6 +28,7 @@
 | 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts added; `GET /users` removed | Pending Cole, Mick, Lukas |
 | 2.0 | Dec 6, 2026 | Xander McKie | Every view, diagram and table synchronized with one baseline, commit `c4bbcd2`. Receipt reader drawn as its own deployed process with its job claim, authentication, status updates and retries. Reader decision recorded (local Qwen target, Haiku fallback). Actual demo deployment, TLS position, database location, secrets source and fallback plan documented. Security blockers closed with test and probe evidence. Requirement IDs moved to Requirements v2.0. Reviews recorded. | Approved Dec 6: Cole Hanson, Mick Leinbach, Lukas Viskovic |
 | 2.1 | Dec 7, 2026 | Xander McKie | Baseline moved to `34f4cea`: the web client makes the page inert under a dialog and shows focus rings on script-focused messages. No component, interface, table or deployment change. Dec 7 results recorded in sections 13 and 16 (keyboard and screen-reader pass, 4-device laptop load check, Cole's 95.7% Qwen run outside the app). | Xander McKie, document owner |
+| 2.2 | Dec 7, 2026 | Xander McKie | Deployment view redrawn: HTTPS on the demo laptop with a local certificate on Vite and Uvicorn, devices on the room network, Qwen as the demo reader and Haiku as the fallback. ADR-12 and ADR-16 amended (Requirements CHG-016, CHG-017). AR-11 and AR-12 added. | Xander McKie, document owner |
 
 ## Contents
 
@@ -65,10 +66,10 @@ This document describes the web client, REST API, PostgreSQL database, receipt r
 | Item | Team entry |
 |---|---|
 | Architecture version | 2.0, Dec 6, 2026 |
-| Current status | Implemented. Every element below is in the baseline except the local Qwen reader adapter (🔵). |
+| Current status | Implemented. Every element below is in the baseline except the Qwen reader adapter (🔵), which runs on the demo laptop and is committed Dec 7. The laptop's HTTPS certificate is deliberately kept out of the repo. |
 | Implementation baseline | `main` at `34f4cea` (Dec 6, 2026), which adds the three accessibility fixes to `c4bbcd2`. Frontend re-run on `34f4cea` Dec 7: 686 passed in 47 files, build succeeded. `c4bbcd2` was verified Dec 6: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
-| Known gaps | (1) The reader that is connected is the Claude Haiku 5.5 fallback; the decided local Qwen reader is not connected (ADR-12, Requirements Q-005). Cole's tuned Qwen run reached 95.7% outside the app. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS is not used because the demo is one laptop at `127.0.0.1` (ADR-16). |
-| Next update | Only if the Qwen adapter lands or the demo moves to a shared host. |
+| Known gaps | (1) The live demo uses the Qwen reader on the laptop, but its adapter is not in `34f4cea`; Cole commits it Dec 7 (ADR-12, Requirements CHG-017). The Haiku 5.5 fallback is the only reader in the repo. Cole's tuned Qwen run reached 95.7%. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS on the demo laptop uses a local certificate that each device must trust; the certificate and its settings are not in the repo, and plain-HTTP behavior has not been checked (ADR-16). |
+| Next update | When the Qwen adapter is committed (Dec 7), or if the demo moves to a shared host. |
 
 ## 1.3 Short architecture narrative
 
@@ -156,7 +157,7 @@ Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
 | Database | Persistent storage; constraints enforce money and status rules | SQL via SQLAlchemy 2; Alembic migrations (42, head `f86a0b3c25d7`) | All tables in section 11 | Mick | ✅ |
 | Receipt file store | Holds uploaded receipt files and profile photos privately | Filesystem `backend/uploads/` (git-ignored); never served statically | Receipt pictures, profile photos | Lukas | ✅ |
 | Reader process (fallback) | Claims uploaded receipts, preprocesses a copy, calls the model, validates, writes items and status | Database (INT-003); Anthropic Messages API (INT-002) | Receipts, items | Cole | ✅ |
-| Reader adapter (target) | Same output contract from Qwen3.5-2B Q4_K_M (LoRA-tuned, GPU) with RapidOCR (CPU) | Local model | Receipts, items | Cole | 🔵 After delivery |
+| Reader adapter (Qwen, demo reader) | Same output contract from Qwen3.5-2B Q4_K_M (LoRA-tuned, GPU) with RapidOCR (CPU) | Local model | Receipts, items | Cole | 🔵 Runs on the demo laptop; commit due Dec 7 |
 | Maintenance scripts | Daily picture cleanup and recurring bills; first-admin bootstrap | `python -m scripts.*` (INT-005) | Receipts, expenses, admin users | Mick | ✅ (not scheduled) |
 | Admin boundary | Refuses and logs crossings between admin and customer routes | ASGI middleware | Admin access log | Lukas | ✅ |
 | Test suites | Automated checks | `pytest`, `npm test` | Test database `shared_expense_sprint4_test`, fake reader client | Xander and all | ✅ |
@@ -167,7 +168,7 @@ Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
 
 ## 5.1 Context diagram
 
-*Title: System context. Version 2.0, Dec 6, 2026. Legend: solid arrow = implemented; dashed = proposed. There is deliberately no edge to a bank.*
+*Title: System context. Version 2.2, Dec 7, 2026. Legend: solid arrow = in the repo at `34f4cea`; dashed = runs on the demo laptop, not yet in the repo. There is deliberately no edge to a bank.*
 
 ```mermaid
 flowchart LR
@@ -177,14 +178,14 @@ flowchart LR
     OP["Operator<br/>(runs daily scripts)"]
     S["Shared Expense<br/>Management Tool"]
     A["Anthropic Messages API<br/>Claude Haiku 5.5<br/>(fallback reader model)"]
-    Q["Local Qwen + RapidOCR<br/>(target reader, on the laptop)"]
+    Q["Local Qwen + RapidOCR<br/>(demo reader, on the laptop)"]
 
     G -->|"login and register only"| S
     C -->|"groups, expenses, receipts,<br/>settle, budgets, report (JSON)"| S
     SA -->|"admin login, counts,<br/>grant or revoke admins"| S
     OP -->|"cleanup and recurring jobs"| S
-    S -->|"receipt file + prompt over HTTPS;<br/>JSON items back"| A
-    S -.->|"same contract, local"| Q
+    S -->|"fallback: receipt file + prompt<br/>over HTTPS, JSON items back"| A
+    S -.->|"demo reader: same contract,<br/>local (commit due Dec 7)"| Q
 ```
 
 ## 5.2 Context explanation
@@ -196,7 +197,7 @@ flowchart LR
 | Site admin | Separate admin login and dashboard | Four counts, access log, admin accounts | Must never receive customer data | ✅ |
 | Operator | Runs scripts from `backend/` | None beyond logs | Uses the backend's own database credentials | ✅ |
 | Anthropic Messages API | Called by the reader process only | Receipt file bytes and a fixed prompt out; JSON back. No names, emails, groups or sessions. | Output is untrusted: strict schema, then human review. Needs internet and an API key. | ✅ |
-| Local Qwen reader | Would replace the hosted call | Same as above, on the laptop | Cole's tuned run reached 95.7% outside the app; re-measure through the adapter | 🔵 |
+| Local Qwen reader | Demo reader; replaces the hosted call | Same as above, on the laptop; nothing leaves it | Cole's tuned run reached 95.7%; re-measure once the adapter is in the repo | 🔵 Commit due Dec 7 |
 | Email service | None. Invitations and notifications are in-app; email-change tokens are demo-only. | n/a | n/a | Not used |
 | Bank or payment network | None, by design | None | Out of scope | n/a |
 
@@ -406,42 +407,41 @@ Integration rules in use:
 
 ## 9.1 Deployment diagram
 
-*Title: Deployment for release 1.0 (final demo Dec 7, 2026). Version 2.0, Dec 6, 2026. Legend: solid = how the demo runs; dashed = proposed only if the app moves to a shared host.*
+*Title: Deployment for release 1.0 (final demo Dec 7, 2026). Version 2.2, Dec 7, 2026. Legend: solid = how the demo runs; dashed = fallback reader.*
 
 ```mermaid
 flowchart LR
+    subgraph N["Room network"]
+      DEV["Phones and laptops<br/>(4 tested Dec 7)"]
+    end
     subgraph L["Presenter laptop (Windows), the only demo host"]
-      BR["Browser<br/>http://127.0.0.1:5173"]
-      V["Vite dev server :5173<br/>/api proxy"]
-      U["Uvicorn :8000<br/>1 worker<br/>backend/.env"]
+      BR["Browser on the laptop"]
+      V["Vite dev server :5173<br/>HTTPS, local certificate<br/>/api proxy"]
+      U["Uvicorn :8000<br/>HTTPS, local certificate<br/>1 worker, COOKIE_SECURE=true"]
       D[("Docker postgres:16 :5432<br/>db shared_expense_dev<br/>volume pgdata")]
       F[("backend/uploads/")]
-      R["Reader window<br/>Start_Receipt_Reader.bat<br/>temporary-reader/.env (API key)"]
-      BR -->|"HTTP"| V -->|"HTTP"| U -->|"SQL"| D
+      R["Reader process<br/>polls uploaded receipts"]
+      Q["Qwen3.5-2B Q4_K_M on the GPU<br/>RapidOCR on the CPU<br/>(adapter commit due Dec 7)"]
+      BR -->|"HTTPS"| V
+      V -->|"HTTPS"| U -->|"SQL"| D
       U --> F
       R -->|"SQL"| D
       R --> F
+      R -->|"local call"| Q
     end
-    R -->|"HTTPS"| A["Anthropic API"]
-    subgraph H["Shared host (proposed, not built)"]
-      P["Reverse proxy<br/>TLS termination<br/>HTTP → HTTPS redirect"]
-      S["Static SPA build"]
-      U2["Uvicorn, COOKIE_SECURE=true"]
-      D2[("PostgreSQL")]
-      P -.-> S
-      P -.-> U2 -.-> D2
-    end
+    DEV -->|"HTTPS"| V
+    R -.->|"fallback, HTTPS"| A["Anthropic API<br/>Claude Haiku 5.5"]
 ```
 
 **Where things are for the demo:**
 
 | Item | Decision |
 |---|---|
-| Demo host | One team laptop (the presenter's), running everything locally. No public URL. (ADR-16) |
-| HTTPS termination | None. Traffic never leaves `127.0.0.1` except the reader's outbound HTTPS call to the Anthropic API. `COOKIE_SECURE=false` is correct here. On any shared host, TLS terminates at a reverse proxy, HTTP redirects to HTTPS and `COOKIE_SECURE=true` (Requirements NFR-SEC-01). |
+| Demo host | One team laptop (the presenter's), running everything locally. Other devices on the room network reach it over HTTPS. No public URL. (ADR-16) |
+| HTTPS termination | On the laptop. Vite and Uvicorn each run with a local certificate (mkcert or self-signed), so the laptop's browser and the devices on the room network use HTTPS. `COOKIE_SECURE=true` in `backend/.env`. Each device must trust the certificate. The certificate, its private key and its settings stay on the laptop and are not in the repo. Plain-HTTP behavior has not been checked (TC-SEC-05). |
 | Database location | Docker container `db` (`postgres:16`) on the laptop, data in the named volume `pgdata`, port 5432 bound locally. |
 | Secrets source | `backend/.env` (`DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `MAX_RECEIPT_MB`) and `temporary-reader/.env` (`RECEIPT_READER_API_KEY`, optional `RECEIPT_READER_MAX_CALLS`). Both git-ignored; only placeholders in `.env.example`. |
-| Reader | The fallback reader window runs beside the backend. It reads the database address from `backend/.env` and finds pictures under `backend/uploads/receipts` (override `RECEIPT_UPLOAD_DIR`). |
+| Reader | The demo reader is Qwen3.5-2B Q4_K_M on the laptop's GPU with RapidOCR on the CPU, behind the adapter Cole commits Dec 7 (Requirements CHG-017). It needs no internet or key. The Haiku fallback window (`Start_Receipt_Reader.bat`) needs internet and the key in `temporary-reader/.env`. Both read the database address from `backend/.env` and find pictures under `backend/uploads/receipts` (override `RECEIPT_UPLOAD_DIR`). |
 | Scheduled jobs | No scheduler. The operator runs the cleanup and recurring scripts by hand before the demo (Q-009). |
 
 ## 9.2 Environment inventory
@@ -458,7 +458,8 @@ flowchart LR
 
 | Failure during the demo | Response |
 |---|---|
-| Reader or API key fails, or no internet | Show the `failed` screen as a feature (distinct error), then enter the receipt by hand. Seeded expenses already show confirmed receipts and mini receipts. |
+| Qwen reader fails | Start the Haiku fallback (`Start_Receipt_Reader.bat`, needs internet and the key). If that fails too, show the `failed` screen as a feature (distinct error), then enter the receipt by hand. Seeded expenses already show confirmed receipts and mini receipts. |
+| A device does not trust the laptop's certificate | Use the laptop's own browser, or a device that already trusts the local certificate. |
 | Database is damaged or messy | `python seed_monthly_report.py --refresh` rebuilds the demo data in under a minute. A `pg_dump` of the seeded database is taken the morning of the demo and can be restored with `pg_restore`. |
 | Presenter laptop fails | Switch to the backup laptop prepared from the README the same morning. |
 | Everything fails | Walk through the user guide screenshots (`userguide-images/`), which come from the Selenium run. |
@@ -622,7 +623,7 @@ erDiagram
 
 ## 12.1 Interface catalog
 
-All routes are JSON over HTTP on the demo laptop (HTTPS on any shared host). "Customer" means a valid customer session cookie; "Admin" means a valid admin session. The authoritative list is OpenAPI at `/openapi.json` and Swagger UI at `/api/docs`.
+All routes are JSON over HTTPS on the demo laptop (local certificate, ADR-16). "Customer" means a valid customer session cookie; "Admin" means a valid admin session. The authoritative list is OpenAPI at `/openapi.json` and Swagger UI at `/api/docs`.
 
 | Interface ID | Provider and consumer | Purpose | Protocol or format | Authentication | Version or status |
 |---|---|---|---|---|---|
@@ -687,7 +688,7 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | Hostile or wrong model output | Balances | Strict schema with extra fields forbidden; arithmetic check; human review before any balance changes | Reader tests, `test_cancel_confirm_saves_nothing` | Cole | ✅ |
 | Customer data sent to the model | Privacy | Only the receipt file and a fixed prompt are sent | Code review of `reader.py` | Cole | ✅ |
 | Secrets committed | Keys | `.env` files git-ignored; placeholders only in examples | `git grep` before merge | Xander | ✅ |
-| Interception on the network | All traffic | Demo traffic stays on `127.0.0.1`; TLS required on any shared host | Deployment review (ADR-16) | Team | ✅ Not applicable to local demo |
+| Interception on the network | All traffic | TLS on the demo laptop with a local certificate on Vite and Uvicorn; `COOKIE_SECURE=true`; the certificate key stays out of the repo (ADR-16) | Dec 7, team-reported: 4 devices used the app over HTTPS (TC-SEC-05, TC-PER-01) | Team | ✅ Implemented; plain-HTTP check open |
 
 ## 13.2 Security and privacy decisions
 
@@ -735,11 +736,11 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | ADR-09 | Server-side sessions with a hashed random token | Accepted, implemented | Oct 2026 | Lukas | FR-ACC-07, NFR-SEC-02 |
 | ADR-10 | Argon2 password hashing via `pwdlib` | Accepted, implemented | Oct 2026 | Lukas | FR-ACC-05 |
 | ADR-11 | Browser-stored group list as a workaround | Replaced by `GET /groups` | Nov 2026 | Lukas, Cole | FR-GRP-16 |
-| ADR-12 | Receipt reader model: local Qwen target, Claude Haiku 5.5 fallback | Accepted; Qwen adapter proposed | Dec 6, 2026 | Cole | FR-EXP-13, NFR-PER-02 |
+| ADR-12 | Receipt reader model: local Qwen, Claude Haiku 5.5 fallback | Accepted; Qwen is the demo reader, adapter commit due Dec 7 | Dec 6, 2026 | Cole | FR-EXP-13, NFR-PER-02 |
 | ADR-13 | Reader runs as a separate polling process, integrated through the database | Accepted, implemented | Nov 21, 2026 | Cole | FR-EXP-13 to FR-EXP-17 |
 | ADR-14 | Separate admin identity, sessions and boundary middleware | Accepted, implemented | Dec 2, 2026 | Lukas | FR-ADM-01 to FR-ADM-08 |
 | ADR-15 | Process-local fixed-window rate limiter | Accepted, implemented | Dec 4, 2026 | Lukas | NFR-SEC-05 |
-| ADR-16 | Final demo on one laptop over `127.0.0.1` | Accepted | Dec 6, 2026 | Team | NFR-SEC-01 |
+| ADR-16 | Final demo on one laptop, HTTPS with a local certificate | Accepted; amended Dec 7 | Dec 6, 2026 | Team | NFR-SEC-01 |
 
 ## 15.2 Decision records
 
@@ -747,12 +748,12 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Field | Content |
 |---|---|
-| Decision | The target reader is a local Qwen vision model (Qwen3.5-2B Q4_K_M, 4-bit, LoRA-tuned, on the GPU) with RapidOCR on the CPU, behind an adapter. The connected reader for release 1.0 is Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/`, kept as the fallback. |
-| Status and date | Accepted Dec 6, 2026. Adapter proposed for after delivery. |
+| Decision | The target reader is a local Qwen vision model (Qwen3.5-2B Q4_K_M, 4-bit, LoRA-tuned, on the GPU) with RapidOCR on the CPU, behind an adapter. The live demo uses it (Requirements CHG-017). Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/` is the fallback and the only reader in the repo at `34f4cea`. |
+| Status and date | Accepted Dec 6, 2026. Amended Dec 7: Qwen is the demo reader; Cole commits the adapter Dec 7. |
 | Context | Receipts must become structured items reliably enough that review is a check, not retyping. The sponsor noted on Oct 30 that a large hosted model costs tokens and suggested OCR. The local model was chosen but not connected by the freeze. |
 | Options considered | Hosted LLM only; local Qwen + OCR only; classic OCR with rules; Haiku now with Qwen later. |
 | Choice and reason | Haiku now because it works today with a strict output schema; Qwen as the target because it costs nothing per receipt and keeps receipt images on the laptop. |
-| Consequences | The demo needs internet and an API key. The adapter must return the same JSON and keep `check_reply`. Accuracy must be measured separately for each model (NFR-PER-02). |
+| Consequences | With Qwen, reading needs no internet or API key; the Haiku fallback does. The adapter must return the same JSON and keep `check_reply`. Accuracy must be measured separately for each model (NFR-PER-02). |
 | Owner and reviewers | Cole; reviewed by Lukas, Mick, Xander |
 | Related evidence | Reader tests (40), Requirements Q-005, sponsor feedback Oct 30. Cole reported about 47% untuned and 95.7% on his last tuned Qwen run (Dec 7), on his own setup. |
 
@@ -799,12 +800,12 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Field | Content |
 |---|---|
-| Decision | The final demo runs the whole stack on the presenter's laptop over `127.0.0.1`, with a second laptop as backup. No public host. |
-| Status and date | Accepted Dec 6, 2026. |
+| Decision | The final demo runs the whole stack on the presenter's laptop, served over HTTPS with a local certificate so other devices on the room network can join, with a second laptop as backup. No public host. |
+| Status and date | Accepted Dec 6, 2026. Amended Dec 7: HTTPS on the room network (Requirements CHG-016). |
 | Context | No hosting was provisioned; the sponsor brief does not require a public URL; the course demo is in person. |
 | Options considered | Cloud VM with TLS; platform host; local laptop. |
 | Choice and reason | Local: no cost, no new failure points, and the same setup the team has tested all semester. |
-| Consequences | HTTPS is not exercised (NFR-SEC-01 scoped to shared hosts). The reader still needs internet. |
+| Consequences | HTTPS is exercised on the laptop (NFR-SEC-01); each device must trust the local certificate. With the Qwen reader, reading works offline; only the Haiku fallback needs internet. |
 | Owner and reviewers | Team |
 | Related evidence | Section 9 |
 
@@ -828,7 +829,7 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | FR-ANL-01 to FR-ANL-05 | `analysis`, `analysis_rules` | `test_it8_analysis_api` | Implemented |
 | FR-SOC-01, FR-SOC-02 | `activity` | `test_activity`, `test_it8_notifications` | Implemented |
 | FR-ADM-01 to FR-ADM-08 | `admin`, `admin_boundary`; ADR-14 | `test_admin_boundary` | Implemented (grant and revoke API only) |
-| NFR-SEC-01 to NFR-SEC-08 | Section 13; ADR-15, ADR-16 | Section 13.1 evidence column | Implemented; HTTPS not applicable to local demo |
+| NFR-SEC-01 to NFR-SEC-08 | Section 13; ADR-15, ADR-16 | Section 13.1 evidence column | Implemented; HTTPS on the demo laptop (plain-HTTP check open) |
 | NFR-PER-01 | API and database | Dec 6 load script; Dec 7 run with 4 devices on the demo laptop | Pass |
 | NFR-PER-02 | Reader | Cole's tuned Qwen run, Dec 7 | 95.7% outside the app; in-app run open |
 | NFR-A11Y-01 to NFR-A11Y-04, NFR-CMP | Web client | axe scan, Selenium | Partial |
@@ -837,7 +838,7 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | ID | Risk or question | Why it matters | Validation or response | Owner | Target date | Status |
 |---|---|---|---|---|---|---|
-| AR-01 | Model output is wrong or inconsistent | Wrong items reach review | Strict schema, retry, mandatory review, 15-receipt accuracy run | Cole, Xander | When the Qwen adapter lands | Open. Cole's tuned run reached 95.7% outside the app; the connected Haiku reader is not measured |
+| AR-01 | Model output is wrong or inconsistent | Wrong items reach review | Strict schema, retry, mandatory review, 15-receipt accuracy run | Cole, Xander | Dec 7 (adapter commit) | Open. Cole's tuned run reached 95.7%; re-measure from the repo once the adapter is in; the Haiku fallback is not measured |
 | AR-02 | A new route ships without an authorization check | Data leak | `test_protected_routes_declare_authentication`; `GET /users` removed | Lukas | Dec 4 | Closed |
 | AR-03 | Rounding errors in splits | Balances drift | `NUMERIC`, remainder rule, tests | Lukas | Oct 23 | Closed |
 | AR-04 | Schema changes break other modules | Broken migrations | Single-head test; merge revision `f86a0b3c25d7` | Mick | Dec 4 | Closed |
@@ -846,7 +847,9 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | AR-07 | Group list kept in browser storage | Wrong list on a second device | `GET /groups` | Lukas, Cole | Nov 24 | Closed |
 | AR-08 | Receipt stuck in `reading` after a reader crash | Customer waits forever | Explicit timeout and recovery (Q-010); manual reset meanwhile | Cole | After Dec 7 | Open |
 | AR-09 | Cleanup and recurring jobs not scheduled | Old pictures linger; bills not added | Run by hand before the demo (Q-009) | Mick | Dec 7 | Open |
-| AR-10 | Reader needs internet and an API key during the demo | Reading fails live | Manual-entry fallback; seeded confirmed receipts | Cole | Dec 7 | Mitigated |
+| AR-10 | The Haiku fallback needs internet and an API key | Fallback reading fails live | Qwen runs offline on the laptop; manual-entry fallback; seeded confirmed receipts | Cole | Dec 7 | Mitigated |
+| AR-11 | The Qwen adapter is committed on demo day | Untested code in the demo | Reader tests and one live receipt on the laptop before the demo; Haiku fallback ready | Cole | Dec 7 | Open |
+| AR-12 | A demo device does not trust the laptop's certificate | That device cannot open the app | Install the local certificate authority on the demo devices beforehand; use the laptop's own browser | Xander | Dec 7 | Open |
 
 ---
 
@@ -876,6 +879,7 @@ Xander maintains this document and reviews it at every sprint close-out and when
 | Lukas Viskovic | Backend owner | Approve | Sections 6.2, 7, 12, 13 and ADR-14, ADR-15 | Dec 6, 2026 |
 | Xander McKie | Architecture document owner | Team acceptance | Baseline `c4bbcd2` recorded; status changed from Draft to Approved | Dec 6, 2026 |
 | Xander McKie | Architecture document owner | Update 2.1 | `34f4cea` merged (web-client accessibility fixes only, no view changes); Dec 7 results recorded | Dec 7, 2026 |
+| Xander McKie | Architecture document owner | Update 2.2 | HTTPS on the laptop and Qwen as the demo reader recorded (ADR-12, ADR-16, section 9) | Dec 7, 2026 |
 | Commerce Bank mentors | Sponsor | Pending | Final presentation | Dec 7, 2026 |
 | Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
 

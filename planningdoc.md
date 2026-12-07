@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.2, December 7, 2026 |
+| Version and date | 2.3, December 7, 2026 |
 | Approval status | Approved by the team (section 14). Repository baseline `main` at `34f4cea`. |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.> · Backlog: Jira (SCRUM project) · Companion documents: [Charter](projectcharter.md), [Requirements](projectrequirements.md), [Architecture](systemarchitecture.md), [Team Effort Estimation](teameffortestimation.md), [Test Plan](testplan.md).
@@ -26,6 +26,7 @@
 | 2.0 | Dec 6, 2026 | Xander McKie | Answers the instructor's feedback. Capacity table filled with each member's reported hours, absences and usable hours; It6 to It10 effort estimated; planned versus actual compared. Delivery date confirmed as Dec 7 and the Charter, milestones, schedule, risks and delivery plan reconciled to it (CHG-007). Roadmap, backlog, risks and issues updated to the repository at `c4bbcd2`; resolved issues closed. Team name confirmed. Student review recorded. | Reviewed and approved Dec 6, 2026 by Xander McKie (student reviewer); team approval of the Requirements and Architecture the same day |
 | 2.1 | Dec 7, 2026 | Xander McKie | Mick's reported hours (2 to 3 a week) added to capacity and planned versus actual; R-18 and I-12 closed. | Xander McKie |
 | 2.2 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: keyboard and screen-reader pass and 4-device laptop load check passed; Cole's tuned Qwen run 95.7% outside the app; 1 of 5 usability sessions. M7, R-1, R-5, R-11 and I-11 updated. | Xander McKie |
+| 2.3 | Dec 7, 2026 | Xander McKie | HTTPS on the demo laptop (CHG-016) and Qwen as the live demo reader (CHG-017). Delivery sprint dependencies and adjustment rule updated; R-17 updated; R-19 and R-20 added. | Xander McKie |
 
 ## Contents
 
@@ -62,7 +63,7 @@
 
 Adaptive planning in one-week iterations, Monday to Friday, from Iteration 0 (Sep 23) to Iteration 10 (Nov 30 to Dec 4), with final delivery on **Monday, December 7, 2026** (CHG-007). The next iteration was planned in detail as Jira stories with hours; the two after it as estimated goals; later work stayed at roadmap level. At each Friday close-out the team moved unfinished stories back to the backlog and re-planned. When the schedule slipped, Could items were cut first, then Should; no Must was cut.
 
-**Where we are (Dec 6):** every Must use case is in `main` at `c4bbcd2` and verified: backend 376 tests, frontend 686 tests, reader 40 tests, all passing; a 10-user load check passed its target. **Dec 7:** `main` moved to `34f4cea` (accessibility fixes); the keyboard and screen-reader pass and a 4-device load check on the demo laptop passed; Cole's tuned Qwen run reached 95.7% outside the app; 1 of 5 usability sessions ran. What remains is the presentation, usability sessions 2 to 5, and the Q-009 cleanup run.
+**Where we are (Dec 6):** every Must use case is in `main` at `c4bbcd2` and verified: backend 376 tests, frontend 686 tests, reader 40 tests, all passing; a 10-user load check passed its target. **Dec 7:** `main` moved to `34f4cea` (accessibility fixes); the keyboard and screen-reader pass and a 4-device load check on the demo laptop passed; Cole's tuned Qwen run reached 95.7% outside the app; 1 of 5 usability sessions ran. The laptop serves HTTPS to the demo devices, and the live demo uses the Qwen reader. What remains is the Qwen adapter commit (Cole), the presentation, usability sessions 2 to 5, and the Q-009 cleanup run.
 
 ## 1.3 Priorities, constraints and assumptions
 
@@ -74,7 +75,7 @@ Adaptive planning in one-week iterations, Monday to Friday, from Iteration 0 (Se
 | Constraint | Final delivery Dec 7, 2026 | Fixed course calendar | Scope cut before dates moved |
 | Constraint | PostgreSQL, hashed passwords, exactly one CSS framework, phone and PC | Sponsor brief | Fixed technical choices (Architecture ADR-01 to ADR-03) |
 | Constraint | Thanksgiving week (It9, Nov 23 to 27) has three working days | Reduced capacity | Planned at about 60% (section 4.3) |
-| Assumption | An image-reading model is available | Receipt feature depends on it | Held: Haiku 5.5 fallback connected; local Qwen chosen as target (ADR-12) |
+| Assumption | An image-reading model is available | Receipt feature depends on it | Held: Qwen on the demo laptop (CHG-017); Haiku 5.5 fallback in the repo (ADR-12) |
 | Assumption | All test data is synthetic | Sponsor brief | Held |
 | Assumption | All four members are available each week | Capacity | Held, at lower hours than planned (section 4.3) |
 
@@ -150,7 +151,7 @@ Priority: Must, Should, Could, as in the Requirements. Status is the repository 
 | 21 | Standalone split creation (old UC-03) | FR-SPL-02 | Must | n/a | n/a | Closed: merged into UC-EXP-01 and UC-EXP-06 (CHG-003) |
 | 22 | Password reset | FR-ACC-11 | Should (stretch) | n/a | n/a | Deferred (Q-011) |
 | 23 | Comments, reactions, advice | FR-SOC-03, FR-ANL-06 | Could | n/a | n/a | Cut at the Dec 2 freeze (CHG-012) |
-| 24 | Local Qwen reader adapter | INT-004 | Should | n/a | After delivery | Proposed (ADR-12) |
+| 24 | Local Qwen reader adapter | INT-004 | Should | n/a | Dec 7 | Runs on the demo laptop; commit due Dec 7 (CHG-017) |
 
 ## 3.2 Work breakdown structure
 
@@ -344,9 +345,9 @@ Xander carried testing, documentation and Figma together (R-10). Iterations 3 an
 | Sprint goal | Present and demo every Must use case live from the presenter laptop. |
 | Committed stories or deliverables | SCRUM-163 presentation; SCRUM-160 source package; NFR-PER-01 repeat on the laptop; NFR-PER-02 accuracy run; NFR-USE-01 usability test; Q-009 cleanup run |
 | Capacity and known absences | 3 hours each planned; no absences |
-| Main dependencies | Laptop with Docker, Python 3.12, Node 22; reader API key; internet for the reader |
+| Main dependencies | Laptop with Docker, Python 3.12, Node 22 and a GPU for Qwen; a local certificate the demo devices trust; reader API key and internet only for the Haiku fallback |
 | Review evidence | Live demo; Test Reports section 2.5; approved documents |
-| Plan adjustment rule | If the reader fails live, demo the failed-read screen and manual entry; if the laptop fails, switch to the backup laptop; never change code on Dec 7 |
+| Plan adjustment rule | If the Qwen reader fails live, start the Haiku fallback, then the failed-read screen and manual entry; if the laptop fails, switch to the backup laptop. The only code change on Dec 7 is the Qwen adapter commit (CHG-017), which gets the reader tests and one live receipt on the laptop before the demo. |
 
 ## 6.3 Definition of Ready and Definition of Done
 
@@ -444,8 +445,10 @@ Probability and impact: L, M, H. R-1 to R-7 are the Charter risks; R-8 to R-16 c
 | R-14 | One owner per component, so an absence stalls it | M | M | Owner unavailable | Mandatory cross-review | Team | Open until Dec 7 |
 | R-15 | `GET /users` exposed emails; server password rule thought length-only | H | H | Probe Oct 30 | Route removed; server rule tested | Lukas | Closed Dec 2 |
 | R-16 | Event data model differs from the agreed design | M | M | Event expense needed | Optional `event_id` on expenses (ADR-05) | Mick | Closed (It7) |
-| R-17 | The reader needs internet and an API key during the demo | M | M | No network in the room | Manual-entry path; seeded confirmed receipts; backup laptop | Cole | Mitigated |
+| R-17 | The Haiku fallback needs internet and an API key | L | M | No network in the room | Qwen runs offline on the laptop; manual-entry path; seeded confirmed receipts; backup laptop | Cole | Mitigated Dec 7 |
 | R-18 | Mick's hours not reported, weakening participation evidence | M | M | No figure by Dec 7 | Ask Mick for his weekly average; Jira assignments as secondary evidence | Xander | Closed Dec 7 (2 to 3 hours a week) |
+| R-19 | The Qwen adapter is committed on demo day | M | H | Reader tests or a live receipt fail on the laptop | Reader tests and one live receipt before the demo; Haiku fallback ready | Cole | Open |
+| R-20 | A demo device does not trust the laptop's certificate | L | M | Browser certificate warning | Install the local certificate authority on the demo devices beforehand; use the laptop's own browser | Xander | Open |
 
 ## 10.2 Issue log
 
@@ -521,7 +524,7 @@ Help needed: <list>
 
 **Latest report (Dec 6):** Goal: harden and document release 1.0. Result: Met except manual accessibility and usability checks. Done: rate limiting, route-authentication test, 7-day cleanup job, recurring bills, budgets, monthly report, notifications, creator-edit rule, profile photo, all documents approved. Tests: backend 376, frontend 686, reader 40, all passing; no open Blocker or Major. Risks changed: R-8, R-3, R-4, R-12 closed; R-17, R-18 added. Decisions: CHG-005 to CHG-009, CHG-013, CHG-014; ADR-12 to ADR-16. Next goal: deliver Dec 7. Help needed: none (Mick's hours received Dec 7).
 
-**Update (Dec 7):** merged `34f4cea` (dialog inert, focus rings, report title wrap). Keyboard and screen-reader pass done. Load check with 4 devices on the demo laptop passed (CHG-015). Cole's tuned Qwen run reached 95.7% outside the app. Usability: 1 of 5 sessions, under 3 minutes, unaided. Still open: usability sessions 2 to 5, the in-app accuracy run, and the Q-009 cleanup run.
+**Update (Dec 7):** merged `34f4cea` (dialog inert, focus rings, report title wrap). Keyboard and screen-reader pass done. Load check with 4 devices on the demo laptop passed (CHG-015). Cole's tuned Qwen run reached 95.7% outside the app. Usability: 1 of 5 sessions, under 3 minutes, unaided. Still open: usability sessions 2 to 5, the in-app accuracy run, and the Q-009 cleanup run. HTTPS works on the demo laptop with a local certificate and `COOKIE_SECURE=true` (CHG-016). The live demo uses the Qwen reader; Cole commits its adapter Dec 7 (CHG-017).
 
 ---
 
@@ -535,7 +538,7 @@ Help needed: <list>
 | Test | pytest database `shared_expense_sprint4_test`; Vitest; reader fake client | Test Plan section 11 | Xander | Re-created by migrations |
 | Demo | Presenter laptop; backup laptop | Architecture section 9 | Xander, Cole | Seed rebuild and `pg_dump` backup |
 | Design | Figma and HTML mockups | Linked from the README | Xander, Cole | View-only link |
-| Reader model | Anthropic API (fallback); local Qwen (target) | `temporary-reader/` | Cole | Key in `temporary-reader/.env` only |
+| Reader model | Local Qwen3.5-2B with RapidOCR (demo); Anthropic API (fallback) | Qwen adapter (commit due Dec 7); `temporary-reader/` | Cole | Fallback key in `temporary-reader/.env` only |
 | Meetings | Zoom and in person | n/a | Xander | Test screen share before each demo |
 
 ---

@@ -9,7 +9,7 @@
 | Document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
-| Version and date | 2.1, December 7, 2026 |
+| Version and date | 2.2, December 7, 2026 |
 | Status | Final for delivery. Matches `main` at `34f4cea`. The app runs on a computer you start yourself; there is no hosted address. |
 
 ## Contents
@@ -103,7 +103,7 @@ Open `backend/.env` and set these values:
 | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/shared_expense_dev` | Where the database is |
 | `EMAIL_VERIFICATION_SECRET` | Any long random string, for example the output of `python -c "import secrets; print(secrets.token_hex(32))"` | Signs email-change codes |
 | `SESSION_EXPIRE_HOURS` | `168` | How long you stay logged in (168 hours is 7 days) |
-| `COOKIE_SECURE` | `false` on your computer, `true` on an HTTPS server | Whether the login cookie is sent only over HTTPS |
+| `COOKIE_SECURE` | `false` on your computer over plain HTTP; `true` whenever the app is served over HTTPS, as on the demo laptop | Whether the login cookie is sent only over HTTPS |
 | `EMAIL_VERIFICATION_EXPIRE_MINUTES` | `30` | How long an email-change code works |
 
 Never commit `.env`; it is ignored by git on purpose.
@@ -138,7 +138,7 @@ Only needed when you want an uploaded receipt to be read. Without it, the receip
 1. Start the database and the backend first.
 2. On Windows, double-click `temporary-reader\Start_Receipt_Reader.bat`.
 3. The first time, paste the API key when it asks. It is saved in `temporary-reader\.env`. Git ignores that file. Never commit it.
-4. Leave the window open. The reader that runs today is Claude Haiku 5.5, medium effort, with thinking off. Cole is porting a local replacement: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA for the GPU, and RapidOCR for the CPU. It is not connected yet. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
+4. Leave the window open. This window runs the fallback reader, Claude Haiku 5.5, medium effort, with thinking off. The Dec 7 demo uses the local Qwen reader instead: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA, on the GPU, with RapidOCR on the CPU. Cole is adding its code to the repo on Dec 7; until then it runs only on the demo laptop. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
 
 ## 2.5 Optional: sample data
 
@@ -384,13 +384,13 @@ The team ran a keyboard-only and screen-reader pass on Dec 7, and it passed.
 
 | Feature | What it would do |
 |---|---|
-| Hosted HTTPS | An address you can open from any device. This guide only covers a computer you start yourself. |
+| Public HTTPS address | An address anyone can open from anywhere. The demo laptop serves HTTPS to devices on the same network with a local certificate; that setup is not in the repo, and this guide does not cover it. |
 | Staff management on the dashboard | Buttons to grant or revoke other staff. The API already does it (section 5). |
 | Make another member a group admin | The **Make admin** button is disabled. A group's only admin cannot leave it. |
 | Password reset | A "forgot password" email. |
 | Delete my account | Removing an account and deciding what happens to shared expenses. |
 | Comments and reactions; spending advice | Cut from this release. |
-| Local receipt reader | Cole is porting Qwen3.5-2B (Q4_K_M, LoRA-tuned) with RapidOCR to replace the Haiku reader. It is not connected. He reported about 47% accuracy untuned and 95.7% on his last tuned run. |
+| Qwen reader code in the repo | The demo laptop runs the Qwen reader (Qwen3.5-2B, Q4_K_M, LoRA-tuned, with RapidOCR). Cole is adding its code to the repo on Dec 7. He reported about 47% accuracy untuned and 95.7% on his last tuned run. |
 | Scheduled jobs | The 7-day picture cleanup and recurring bills run when you start them; nothing schedules them. |
 
 ---

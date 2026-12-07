@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 2.1, December 7, 2026 |
+| Version and date | 2.2, December 7, 2026 |
 | Status | Final for delivery. The final automated run is section 2.5, on `main` at `c4bbcd2`. Section 2.6 records the Dec 7 checks on `34f4cea`. |
 
 ## Revision history
@@ -36,6 +36,7 @@ Viskovic, Lukas
 | 1.4 | Dec 2, 2026 | Xander McKie | Local regression after activity and the admin screens. Stretch stays no-go. `GET /users` (BUG-04) is closed. No server run. |
 | 2.0 | Dec 6, 2026 | Xander McKie | Run 5 on `c4bbcd2`: all three suites, the frontend build, security probes, the load check (NFR-PER-01) and a timed rebuild. Every open incident re-tested; all nine closed. Change requests and the not-yet-tested list brought up to date. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Section 2.6 (Run 6): frontend suite on `34f4cea`, keyboard and screen-reader pass, 4-device laptop load check, Cole's Qwen accuracy figures, first usability session. Sections 6 and 7 updated. |
+| 2.2 | Dec 7, 2026 | Xander McKie | HTTPS on the demo laptop added to Run 6 (TC-SEC-05). Qwen named as the demo reader. Sections 6 and 7 updated. |
 
 ## Contents
 
@@ -360,17 +361,18 @@ Final position: the Web API stretch goal is done (`/api/docs`, user guide API se
 |---|---|
 | Date | Dec 7, 2026 |
 | Code | `main` at `34f4cea`, merged into the delivery branch. It adds the Dec 6 accessibility fixes to `c4bbcd2`: the page is inert under an open dialog, script-focused messages show the focus ring, and the report title wraps. Backend and reader code are unchanged. |
-| Sources | Frontend suite and build: re-run in the workspace. Manual checks: reported by the team. Reader accuracy: reported by Cole from his own setup. |
+| Sources | Frontend suite and build: re-run in the workspace. Manual checks and the HTTPS setup: reported by the team. Reader accuracy: reported by Cole from his own setup. |
 
 | Check | Case | Result |
 |---|---|---|
 | Frontend suite and build on `34f4cea` | Regression | 686 passed in 47 files; build succeeds |
 | Keyboard-only and screen-reader pass | TC-A11Y-02 | Pass |
-| Receipt accuracy, tuned local Qwen | TC-RCP-05 | 95.7% on the last tuned run (about 47% untuned); target 90%. Run outside the app because the adapter is not connected. Per-condition figures and the scoring rule not reported. |
+| Receipt accuracy, tuned local Qwen | TC-RCP-05 | 95.7% on the last tuned run (about 47% untuned); target 90%. Qwen is the demo reader, but its adapter is not in `34f4cea` (Cole commits it Dec 7). Per-condition figures and the scoring rule not reported. |
 | Load on the demo laptop | TC-PER-01 | 4 devices at once, pass. Timings not recorded. |
+| HTTPS on the demo laptop | TC-SEC-05 | Vite and Uvicorn use a local certificate; `COOKIE_SECURE=true`; the 4 devices connected over HTTPS. Plain-HTTP behavior not reported. |
 | First-time-user test | TC-USE-01 | 1 of 5 sessions: under 3 minutes, no help. Sessions 2 to 5 go in a separate usability document. |
 
-**Result.** NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 are met. NFR-PER-02 is met on Cole's run but not yet through the app, so TC-RCP-05 is ⚠️. NFR-USE-01 is not decided until four more sessions run. No new incidents.
+**Result.** NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 are met. NFR-SEC-01 is met on the laptop except the plain-HTTP check, so TC-SEC-05 is ⚠️. NFR-PER-02 is met on Cole's run but cannot be repeated from the repo until the adapter is committed, so TC-RCP-05 is ⚠️. NFR-USE-01 is not decided until four more sessions run. No new incidents.
 ## 3 Incidents
 
 This section defines the incidents found while testing the system. It grows as more are found. Each Incident ID is the test case it ties to plus a letter, so TC-SEC-02-A is the first incident from test case TC-SEC-02. The JIRA bug number is shown with it. BUG-09 came from a document review, not a test case, so it keeps only its bug number.
@@ -646,13 +648,15 @@ Open on Dec 7, each with an owner:
 
 | Check | Test case | Owner | Why it is open |
 |---|---|---|---|
-| Accuracy run through the app with the connected reader | TC-RCP-05 | Cole, Xander | Cole's 95.7% run used his own setup; the Qwen adapter is not connected, and per-condition figures were not reported |
+| Accuracy run from the repo once the Qwen adapter is committed | TC-RCP-05 | Cole, Xander | Cole's 95.7% run used his setup; the adapter is not in `34f4cea`, and per-condition figures were not reported |
+| Reader tests for the Qwen adapter | none yet | Cole | The adapter lands Dec 7; the 40 reader tests cover the Haiku path only |
+| Plain HTTP to the demo laptop redirects or gets no answer | TC-SEC-05 | Xander | Not reported Dec 7 |
 | axe scan of the screens added since Oct 30 | TC-A11Y-01 | Cole, Xander | Needs the running app in a browser |
 | Selenium walkthrough of receipts, budgets, report, activity and admin | TC-CMP-01 | Xander | The walkthrough covers the Nov 24 screens |
 | First-time-user test, sessions 2 to 5 | TC-USE-01 | Xander | 1 of 5 done Dec 7; the rest go in a separate usability document |
 | Rehearsal and backup recording | none | Team | Planned for Dec 7 morning |
 
-HTTPS on a shared host (TC-SEC-05) does not apply: the demo runs on one laptop (Requirements CHG-014). Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
+Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
 
 ### 6.1 Run on November 24, 2026
 
@@ -704,12 +708,12 @@ Testing used automated unit, API and component tests, a reader suite with a fake
 - Receipt upload, reading with the fallback reader, review and assignment, picture deletion and the 7-day cleanup. Test cases: TC-RCP-01 to TC-RCP-04, TC-RCP-06 to TC-RCP-11
 - Budgets, the mid-month rule, and the monthly analysis with its empty state. Test cases: TC-BUD-01 to TC-BUD-03, TC-ANL-01, TC-ANL-02
 - Activity, notifications, the site-admin login, counts, blocked paths, and granting and revoking admins. Test cases: TC-SOC-01, TC-SOC-02, TC-ADM-01 to TC-ADM-04
-- Login on every protected route, data exposure, rate limits, secrets, the route-authorization regression and safe error bodies. Test cases: TC-SEC-01 to TC-SEC-04, TC-SEC-06, TC-SEC-07
+- Login on every protected route, data exposure, rate limits, secrets, HTTPS on the demo laptop, the route-authorization regression and safe error bodies. Test cases: TC-SEC-01 to TC-SEC-07
 - Phone width, accessibility scan, keyboard and screen-reader pass, demo database rebuild, seeded balances, and several users at once (a 10-user script and 4 devices on the demo laptop). Test cases: TC-CMP-01, TC-A11Y-01, TC-A11Y-02, TC-DAT-01, TC-DAT-02, TC-PER-01
-- Receipt reading accuracy, measured by Cole on the tuned local Qwen reader outside the app. Test case: TC-RCP-05
+- Receipt reading accuracy, measured by Cole on the tuned Qwen reader the demo uses. Test case: TC-RCP-05
 
 History: on Oct 30, all 422 automated tests passed on the pre-merge code and the run found nine incidents (two Blockers, six Majors, one Minor). The Nov 19, Nov 24 and Dec 2 local runs passed with the Sprint 8 cases skipped.
 
 **Final result (Dec 6, `c4bbcd2`):** backend 376 passed, frontend 686 passed, reader 40 passed, with no skips and no failures; the frontend build succeeds; every probe matched; ten simultaneous users ran for 60 seconds with 0 errors and a p95 of 344 ms; an empty database is ready in under 6 seconds. All nine incidents are closed. Of the 86 test cases, 79 pass, 2 pass with a recorded gap (TC-CMP-01, TC-A11Y-01: newer screens not yet scanned), 4 are not run (the manual checks TC-RCP-05, TC-A11Y-02 and TC-USE-01, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready except for the manual checks listed in section 6.
 
-**Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed. Cole reported 95.7% accuracy on his tuned local Qwen run, outside the app. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 3 pass with a recorded gap (TC-RCP-05: target met outside the app; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.
+**Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed, with the laptop serving HTTPS from a local certificate. Cole reported 95.7% accuracy on his tuned Qwen reader, which the demo uses; its adapter is committed Dec 7. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 4 pass with a recorded gap (TC-RCP-05: adapter not in the repo yet; TC-SEC-05: plain-HTTP check not reported; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), and 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.
