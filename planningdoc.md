@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.3, December 7, 2026 |
+| Version and date | 2.4, December 7, 2026 |
 | Approval status | Approved by the team (section 14). Repository baseline `main` at `34f4cea`. |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.> · Backlog: Jira (SCRUM project) · Companion documents: [Charter](projectcharter.md), [Requirements](projectrequirements.md), [Architecture](systemarchitecture.md), [Team Effort Estimation](teameffortestimation.md), [Test Plan](testplan.md).
@@ -27,6 +27,7 @@
 | 2.1 | Dec 7, 2026 | Xander McKie | Mick's reported hours (2 to 3 a week) added to capacity and planned versus actual; R-18 and I-12 closed. | Xander McKie |
 | 2.2 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: keyboard and screen-reader pass and 4-device laptop load check passed; Cole's tuned Qwen run 95.7% outside the app; 1 of 5 usability sessions. M7, R-1, R-5, R-11 and I-11 updated. | Xander McKie |
 | 2.3 | Dec 7, 2026 | Xander McKie | HTTPS on the demo laptop (CHG-016) and Qwen as the live demo reader (CHG-017). Delivery sprint dependencies and adjustment rule updated; R-17 updated; R-19 and R-20 added. | Xander McKie |
+| 2.4 | Dec 7, 2026 | Xander McKie | M8 split: documents and code Dec 7, presentation on Zoom Dec 11 with a recorded demo (CHG-018). Cleanup run (I-10). Dec 7 scan, 390 px check and dependency audits. R-19 and the adjustment rule reworded for the video. | Xander McKie |
 
 ## Contents
 
@@ -97,7 +98,7 @@ The Charter's original dates for m3 to m8 were one to two weeks earlier than the
 | M5 | Receipts | Upload, AI reading to JSON, review and assign, failed upload and failed read, picture deletion | Oct 30 | Nov 13 | Nov 24 | Cole, Lukas | Xander | Done (fallback reader; Cole's tuned Qwen run 95.7% outside the app) |
 | M6 | Money, insight, admin | Settle, budgets, analysis, activity, notifications, admin boundary; feature freeze | Nov 13 | Nov 27 | Dec 4 (freeze Dec 2) | Team | Xander | Done |
 | M7 | Hardening | Full test pass and report; security and ADA checklists; load check; User Guide | Nov 27 | Dec 4 | Dec 7 | Team | Xander | Done; usability sessions 2 to 5 open |
-| M8 | Final delivery | Presentation, live demo of all core features, source files | Dec 7 (was Dec 2) | Dec 7 | | Xander | Instructor, sponsor | Planned |
+| M8 | Final delivery | Documents and source files Dec 7; final presentation on Zoom Dec 11 (slot 4) with a recorded demo of all core features (CHG-018) | Dec 7 (was Dec 2); presentation Dec 11 | | | Xander | Instructor, sponsor | Documents and code due Dec 7; presentation planned |
 
 **Required documents:** 1 Project Charter, 2 Requirements Specification, 3 Project Plan (this file), 4 System Architecture, 5 Test Documentation (plan, specification, reports), 6 Team Effort Estimation, 7 User Guide; plus F1 final presentation and F2 source files.
 
@@ -116,7 +117,7 @@ The Charter's original dates for m3 to m8 were one to two weeks earlier than the
 | It8 | Nov 16 to 20 | Budgets, goals, analysis, recurring bills | Budget screens, monthly report with empty state, recurring bills | Expense data | Budget and analysis tests | Met late: backend Dec 4, screens Dec 6 |
 | It9 | Nov 23 to 27 (3 days) | Admin, activity, freeze | Admin dashboard with privacy boundary; activity; notifications | Balances | Blocked-admin-path tests | Met Dec 2 (freeze Dec 2) |
 | It10 | Nov 30 to Dec 4 | Hardening | Full test pass; security and ADA checks; rate limiting; load check; User Guide | Freeze | Test Reports 2.5 | Met Dec 6; manual accessibility and laptop load checks Dec 7; usability sessions 2 to 5 open |
-| Delivery | Dec 7 | Final delivery | Presentation, live demo, source files | It10 | Submission | Planned |
+| Delivery | Dec 7 and Dec 11 | Final delivery | Documents and source files Dec 7; presentation on Zoom with a recorded demo Dec 11 | It10 | Submission | Planned |
 
 ---
 
@@ -198,7 +199,7 @@ Effort is in person-hours; It3 to It5 come from the Iteration Plan, It6 to It10 
 | 1.6 | Budgets, analysis, recurring bills | Lukas; Mick, Cole, Xander | Budget, analysis, recurring tests pass | 22 / 12 / 22 / 14 = 70 | 1 week planned; 3 weeks actual | 1.4 |
 | 1.7 | Admin, activity, notifications | Lukas; Mick, Cole, Xander | Admin boundary, activity, notification tests pass | 10 / 6 / 12 / 8 = 36 | 3 days planned; 1.5 weeks actual | 1.4.3 |
 | 1.9, 1.10.1 | Hardening, documents | Team | Suites green, rate limit, load check, documents approved | 14 / 12 / 14 / 22 = 62 | 1 week | Freeze |
-| 1.10.2 | Final presentation and source package | Xander; Mick | Live demo of every Must use case; repository runs from README | 3 / 3 / 3 / 3 = 12 | Dec 7 | 1.9 |
+| 1.10.2 | Final presentation and source package | Xander; Mick | Recorded demo of every Must use case for the Dec 11 Zoom presentation; repository runs from README | 3 / 3 / 3 / 3 = 12 | Dec 11 | 1.9 |
 
 ---
 
@@ -347,7 +348,7 @@ Xander carried testing, documentation and Figma together (R-10). Iterations 3 an
 | Capacity and known absences | 3 hours each planned; no absences |
 | Main dependencies | Laptop with Docker, Python 3.12, Node 22 and a GPU for Qwen; a local certificate the demo devices trust; reader API key and internet only for the Haiku fallback |
 | Review evidence | Live demo; Test Reports section 2.5; approved documents |
-| Plan adjustment rule | If the Qwen reader fails live, start the Haiku fallback, then the failed-read screen and manual entry; if the laptop fails, switch to the backup laptop. The only code change on Dec 7 is the Qwen adapter commit (CHG-017), which gets the reader tests and one live receipt on the laptop before the demo. |
+| Plan adjustment rule | If the Qwen reader fails live, start the Haiku fallback, then the failed-read screen and manual entry; if the laptop fails, switch to the backup laptop. Code is due Dec 7: the Qwen adapter (CHG-017) and the Dec 7 accessibility and dependency fixes. After that, only fixes found while recording the video, each with the full suites run before it is re-recorded. |
 
 ## 6.3 Definition of Ready and Definition of Done
 
@@ -447,7 +448,7 @@ Probability and impact: L, M, H. R-1 to R-7 are the Charter risks; R-8 to R-16 c
 | R-16 | Event data model differs from the agreed design | M | M | Event expense needed | Optional `event_id` on expenses (ADR-05) | Mick | Closed (It7) |
 | R-17 | The Haiku fallback needs internet and an API key | L | M | No network in the room | Qwen runs offline on the laptop; manual-entry path; seeded confirmed receipts; backup laptop | Cole | Mitigated Dec 7 |
 | R-18 | Mick's hours not reported, weakening participation evidence | M | M | No figure by Dec 7 | Ask Mick for his weekly average; Jira assignments as secondary evidence | Xander | Closed Dec 7 (2 to 3 hours a week) |
-| R-19 | The Qwen adapter is committed on demo day | M | H | Reader tests or a live receipt fail on the laptop | Reader tests and one live receipt before the demo; Haiku fallback ready | Cole | Open |
+| R-19 | The Qwen adapter is committed Dec 7, just before the demo video | M | H | Reader tests or a live receipt fail on the laptop | Reader tests and one live receipt before recording; Haiku fallback ready | Cole | Open |
 | R-20 | A demo device does not trust the laptop's certificate | L | M | Browser certificate warning | Install the local certificate authority on the demo devices beforehand; use the laptop's own browser | Xander | Open |
 
 ## 10.2 Issue log
@@ -463,7 +464,7 @@ Probability and impact: L, M, H. R-1 to R-7 are the Charter risks; R-8 to R-16 c
 | I-7 | When are never-confirmed pictures deleted? | Privacy | 7 days, then `abandoned` (BR-RCP-01); job built | Mick | Dec 4 | Closed (scheduling is Q-009) |
 | I-8 | Duplicate Jira tickets (SCRUM-45/60, SCRUM-50/59) | Double counting | The Jira export no longer contains SCRUM-45 to SCRUM-60 | Xander | Nov 16 | Closed |
 | I-9 | Seed used placeholder password hashes | Seeded logins fail | `seed_monthly_report.py` logins verified Dec 6 (load check logged in all 7 accounts) | Mick, Xander | Dec 6 | Closed |
-| I-10 | Cleanup and recurring jobs have no scheduler on the laptop | Old pictures linger; bills not added | Run both scripts by hand before the demo (Q-009) | Mick | Dec 7 | Open |
+| I-10 | Cleanup and recurring jobs have no scheduler on the laptop | Old pictures linger; bills not added | Run both scripts by hand before recording (Q-009) | Mick | Dec 7 | Mitigated Dec 7: Mick ran the cleanup by hand |
 | I-11 | Accuracy run, usability test and manual screen-reader pass not done | NFR-PER-02, NFR-USE-01, NFR-A11Y-04 unverified | Run before the demo where possible; otherwise report as open in the Test Reports | Xander, Cole | Dec 7 | Partly closed Dec 7: screen-reader and keyboard pass done; accuracy met on Cole's Qwen run outside the app; usability 1 of 5 sessions, the rest in a separate usability document |
 | I-12 | Mick's weekly hours not reported | Effort document incomplete | Figure received: 2 to 3 hours a week; effort document and capacity updated | Xander | Dec 7 | Closed Dec 7 |
 
@@ -524,7 +525,7 @@ Help needed: <list>
 
 **Latest report (Dec 6):** Goal: harden and document release 1.0. Result: Met except manual accessibility and usability checks. Done: rate limiting, route-authentication test, 7-day cleanup job, recurring bills, budgets, monthly report, notifications, creator-edit rule, profile photo, all documents approved. Tests: backend 376, frontend 686, reader 40, all passing; no open Blocker or Major. Risks changed: R-8, R-3, R-4, R-12 closed; R-17, R-18 added. Decisions: CHG-005 to CHG-009, CHG-013, CHG-014; ADR-12 to ADR-16. Next goal: deliver Dec 7. Help needed: none (Mick's hours received Dec 7).
 
-**Update (Dec 7):** merged `34f4cea` (dialog inert, focus rings, report title wrap). Keyboard and screen-reader pass done. Load check with 4 devices on the demo laptop passed (CHG-015). Cole's tuned Qwen run reached 95.7% outside the app. Usability: 1 of 5 sessions, under 3 minutes, unaided. Still open: usability sessions 2 to 5, the in-app accuracy run, and the Q-009 cleanup run. HTTPS works on the demo laptop with a local certificate and `COOKIE_SECURE=true` (CHG-016). The live demo uses the Qwen reader; Cole commits its adapter Dec 7 (CHG-017).
+**Update (Dec 7):** merged `34f4cea` (dialog inert, focus rings, report title wrap). Keyboard and screen-reader pass done. Load check with 4 devices on the demo laptop passed (CHG-015). Cole's tuned Qwen run reached 95.7% outside the app. Usability: 1 of 5 sessions, under 3 minutes, unaided. Still open: usability sessions 2 to 5, the in-app accuracy run, and the Q-009 cleanup run. HTTPS works on the demo laptop with a local certificate and `COOKIE_SECURE=true` (CHG-016). The live demo uses the Qwen reader; Cole commits its adapter Dec 7 (CHG-017). Later on Dec 7: the final presentation is confirmed for Dec 11 on Zoom with a recorded demo (CHG-018); Mick ran the picture cleanup; an axe scan of every screen and a 390 px check passed after two label fixes; npm and pip audits are clean after dependency bumps; the User Guide screenshots were retaken.
 
 ---
 
@@ -551,7 +552,7 @@ Help needed: <list>
 |---|---|---|---|---|
 | Xander McKie | Student reviewer and project lead | Approve | Requested changes from the instructor's feedback applied in v2.0: capacity filled from every member's reported hours, dates reconciled to Dec 7, statuses synchronized to `c4bbcd2`, resolved issues closed | Dec 6, 2026 |
 | Cole Hanson, Mick Leinbach, Lukas Viskovic | Team members | Approve | Approved the Requirements v2.0 and Architecture v2.0 this plan depends on | Dec 6, 2026 |
-| Commerce Bank mentors | Project sponsor | Pending | Final presentation | Dec 7, 2026 |
+| Commerce Bank mentors | Project sponsor | Pending | Final presentation | Dec 11, 2026 |
 | Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
 
 ## 14.2 Final submission checklist

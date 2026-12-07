@@ -9,7 +9,7 @@
 | Document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
-| Version and date | 2.2, December 7, 2026 |
+| Version and date | 2.3, December 7, 2026 |
 | Status | Final for delivery. Matches `main` at `34f4cea`. The app runs on a computer you start yourself; there is no hosted address. |
 
 ## Contents
@@ -138,7 +138,7 @@ Only needed when you want an uploaded receipt to be read. Without it, the receip
 1. Start the database and the backend first.
 2. On Windows, double-click `temporary-reader\Start_Receipt_Reader.bat`.
 3. The first time, paste the API key when it asks. It is saved in `temporary-reader\.env`. Git ignores that file. Never commit it.
-4. Leave the window open. This window runs the fallback reader, Claude Haiku 5.5, medium effort, with thinking off. The Dec 7 demo uses the local Qwen reader instead: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA, on the GPU, with RapidOCR on the CPU. Cole is adding its code to the repo on Dec 7; until then it runs only on the demo laptop. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
+4. Leave the window open. This window runs the fallback reader, Claude Haiku 5.5, medium effort, with thinking off. The demo video for the Dec 11 presentation uses the local Qwen reader instead: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA, on the GPU, with RapidOCR on the CPU. Cole is adding its code to the repo on Dec 7; until then it runs only on the demo laptop. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
 
 ## 2.5 Optional: sample data
 
@@ -183,7 +183,7 @@ The paid-up account is Emma. A chat note called her Ellie. The script uses `emma
 
 # 3 Using the app
 
-The screenshots below are from a Selenium walkthrough of the running app on Nov 24, 2026. Each step is marked pass, fail, or not run in the [browser checklist](userguide-images/checklist.md). The bar across the top of every page has **Home**, **Groups**, **Balances**, an **Add expense** button and your account menu.
+The screenshots below were retaken on Dec 7, 2026 from the running app (commit `66bac76`). Sections 3.1 to 3.11 follow the same steps as the Selenium walkthrough in `e2e/test_user_guide.py`. Sections 3.12 to 3.19 use the demo data from `seed_monthly_report.py`. Each step is listed in the [browser checklist](userguide-images/checklist.md). The bar across the top of every page has **Home**, **Groups**, **Balances**, **Budgets**, **Monthly Report**, **Activity**, an **Add Expense** button, the notifications bell and your account menu.
 
 ## 3.1 Create an account and log in
 
@@ -308,7 +308,13 @@ Every page fits a phone screen without sideways scrolling. On a phone, **Add exp
 
 Upload from Home. The file has to be a JPEG or a PDF. The app stores it and waits. Nothing is read until the temporary reader is running (section 2, and `temporary-reader/README.md`). Keep that window open. The receipt then moves from uploaded, to reading, to read. If the read fails, the screen says so and you can enter the expense by hand. That is different from a file the app refused at upload.
 
+![Scan a receipt: pick a group and a file](userguide-images/15-receipt-upload.png)
+
 **Review.** On the review screen, fix what was read and pick who shares each item. An item can go to some of the group and not the rest. An item you leave unassigned is left out. The shares on a line have to add up to that line, to the cent. $10.00 across three people is $3.34, $3.33, and $3.33. Cancel saves nothing. Save adds the expense.
+
+![Check and assign a read receipt](userguide-images/16-receipt-review.png)
+
+The receipt in this picture is a made-up sample. No reader was running when it was taken, so it was marked as read by hand.
 
 **Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is removed after 7 days by `python -m scripts.cleanup_receipt_pictures`, run from `backend/`. Nothing schedules that command, so it does not happen until someone runs it.
 
@@ -318,11 +324,15 @@ The reader's API key stays on your computer in `temporary-reader/.env`. Do not c
 
 On the group page or on Balances, the person who added an expense, or a group admin, can edit it. Only a group admin can delete it. Delete asks first. Deleting puts the balances back. A $40.00 expense split $20.00 and $20.00, once deleted, leaves $0.00 between those two people. An expense that came from a scanned receipt opens in the receipt editor instead, where the same two people can change it.
 
+![Editing an expense that came from a receipt](userguide-images/17-edit-expense.png)
+
 ## 3.14 Activity
 
 **Activity** is in the top bar, next to **Balances**. It lists expenses and payments you are part of, newest first. An expense appears if you paid it or you have a share. A payment appears if you paid it or you received it. Someone who is not part of those rows does not see them.
 
 The page does not list membership removals or notifications. Those are not stored.
+
+![Activity](userguide-images/18-activity.png)
 
 ## 3.15 Site admin
 
@@ -337,13 +347,19 @@ The script asks for the new admin's password (8 or more characters, a capital, a
 
 After login, **Dashboard** shows four counts, in this order: **Uptime**, **Error log** (refused crossings of the admin boundary), **Total users**, and **Flagged issues**. Flagged issues stays at 0 because nothing flags an issue yet. The dashboard does not show an email, a group, or an expense.
 
+![Site admin dashboard with the four counts](userguide-images/19-admin-dashboard.png)
+
 A staff session cannot open a customer's groups or expenses. The page for that refusal is **Access denied**. A customer who opens the dashboard gets the same page. Granting or revoking other staff accounts has no button on the dashboard yet; use `POST /admin/users` and `DELETE /admin/users/{id}` (section 5). The last active admin cannot be revoked.
+
+![Access denied for a staff session on a customer page](userguide-images/20-admin-denied.png)
 
 ## 3.16 Budgets
 
 **Budgets** is in the top bar. Pick a month and either your own goals or one group. A group admin sets that group's goals. Anyone can set their own. Choose a category and an amount, then **Save goal**.
 
 The bar shows what was spent against the goal. If spending is over the goal, the row says how far over. The expense still saves. A goal is a warning, not a block.
+
+![Budgets for December](userguide-images/21-budgets.png)
 
 If you change a goal during the current month, the new amount is scored against spending from the first of that month through today. Spending from before the change is included. You cannot change a goal for a month that is already over. A goal for a future month starts on the first of that month.
 
@@ -353,13 +369,20 @@ If you change a goal during the current month, the new amount is scored against 
 
 If the range has no expenses, the page says **No expenses in this range**. It does not show a broken chart. A range can cover up to 12 months.
 
+![Monthly report](userguide-images/22-report.png)
+
 ## 3.18 Notifications
 
 The bell in the top bar lists notices for the person who is signed in. Nobody else sees that list. Open **Settings** and use **Notifications** to turn off invites, new expenses, payments, or being removed from a group. The person who made the change is not notified about their own action. Tap a new row to mark it read, or use **Mark all read**.
 
+![The notifications list open from the bell](userguide-images/23-notifications.png)
+
 ## 3.19 Recurring bills
 
 On **Add an expense**, turn on **Repeats monthly** and pick a due date. The first expense is saved then. Later months are added by a job, not by the page itself:
+
+![Add an expense with Repeats monthly turned on](userguide-images/24-recurring.png)
+
 
 ```bash
 cd backend

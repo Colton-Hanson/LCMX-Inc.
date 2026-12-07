@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
-| Status | Final for delivery. The final automated run is section 2.5, on `main` at `c4bbcd2`. Section 2.6 records the Dec 7 checks on `34f4cea`. |
+| Version and date | 2.3, December 7, 2026 |
+| Status | Final for delivery. The final automated run is section 2.5, on `main` at `c4bbcd2`. Sections 2.6 and 2.7 record the Dec 7 checks. |
 
 ## Revision history
 
@@ -37,6 +37,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Run 5 on `c4bbcd2`: all three suites, the frontend build, security probes, the load check (NFR-PER-01) and a timed rebuild. Every open incident re-tested; all nine closed. Change requests and the not-yet-tested list brought up to date. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Section 2.6 (Run 6): frontend suite on `34f4cea`, keyboard and screen-reader pass, 4-device laptop load check, Cole's Qwen accuracy figures, first usability session. Sections 6 and 7 updated. |
 | 2.2 | Dec 7, 2026 | Xander McKie | HTTPS on the demo laptop added to Run 6 (TC-SEC-05). Qwen named as the demo reader. Sections 6 and 7 updated. |
+| 2.3 | Dec 7, 2026 | Xander McKie | Run 7 (section 2.7): accessibility scan and 390 px check of every screen, User Guide screenshots, npm and pip audits, suites after the fixes. Incident TC-A11Y-01-A (BUG-10) found and closed. Sections 4 to 7 updated. |
 
 ## Contents
 
@@ -54,7 +55,7 @@ Viskovic, Lukas
 
 This document records the outcome of the system tests run so far. Incidents, defects and the changes that need to be made are presented here formally. They are separate things, but they are kept together in this one document.
 
-It covers six runs and checks:
+It covers seven runs and checks:
 
 - **Run 1, Friday Oct 30, 2026:** the Iteration 5 close-out. A full regression of everything built at the time.
 - **Check 2, Monday Nov 16, 2026:** a code check of `main` at `83aaf1f` (Nov 13). It ran no tests, so a fix it found is marked 🔁 (re-test pending), not ✅.
@@ -62,6 +63,7 @@ It covers six runs and checks:
 - **Run 4, Dec 2, 2026:** local regression after activity and the site-admin screens.
 - **Run 5, Sunday Dec 6, 2026:** the final verification run on the pushed commit `c4bbcd2`, including probes, the load check and a timed rebuild. It is the baseline the other documents cite.
 - **Run 6, Monday Dec 7, 2026:** the frontend suite on `34f4cea` and the manual checks: keyboard and screen reader, the load check on the demo laptop, Cole's reader accuracy figures and the first usability session.
+- **Run 7, Monday Dec 7, 2026:** an accessibility scan and a 390 px check of every screen, new User Guide screenshots, dependency audits, and the suites after the fixes they led to.
 
 The test cases named here are written out in the [Test Specification](testspec.md). The status marks are defined in the [Test Plan](testplan.md#6-item-passfail-criteria).
 
@@ -352,9 +354,6 @@ The final run for release 1.0. It used a clean clone of `main` at `c4bbcd2`, so 
 
 Final position: the Web API stretch goal is done (`/api/docs`, user guide API section) and AI receipt reading with review is done with the fallback reader. The formal ADA audit is partial. Password reset is deferred. Comments, reactions and advice were cut on Dec 2.
 
----
-
-
 ### 2.6 Run 6: December 7, 2026
 
 | Field | Entry |
@@ -373,6 +372,33 @@ Final position: the Web API stretch goal is done (`/api/docs`, user guide API se
 | First-time-user test | TC-USE-01 | 1 of 5 sessions: under 3 minutes, no help. Sessions 2 to 5 go in a separate usability document. |
 
 **Result.** NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 are met. NFR-SEC-01 is met on the laptop except the plain-HTTP check, so TC-SEC-05 is ⚠️. NFR-PER-02 is met on Cole's run but cannot be repeated from the repo until the adapter is committed, so TC-RCP-05 is ⚠️. NFR-USE-01 is not decided until four more sessions run. No new incidents.
+
+### 2.7 Run 7: December 7, 2026 (every screen, audits)
+
+| Field | Entry |
+|---|---|
+| Date | Dec 7, 2026 |
+| Code | `main` at `66bac76`, then the fixes this run led to: `b484d57` (two accessible names) and `39babec` (dependency bumps) |
+| Environment | Linux workspace; PostgreSQL 16; Chromium 158 driven by Playwright; axe-core 4.14.0 |
+| Data | Empty database migrated to `f86a0b3c25d7`, then `seed_monthly_report.py --refresh`. Two new accounts for the guide walkthrough |
+| Screens | 21: log in, register, admin log in; Home, Groups, Create group, a group page, Group settings, New event, Add expense, Balances, Activity, Monthly report, Budgets, Settings, receipt upload, receipt review, receipt edit, the bell menu; admin Dashboard and Access denied |
+
+| Check | Case | Result |
+|---|---|---|
+| axe-core, WCAG 2.0 and 2.1 A and AA, every screen at 1280 px | TC-A11Y-01 | First pass: one rule, `label-content-name-mismatch` (WCAG 2.5.3, Label in Name), on all 16 signed-in screens (TC-A11Y-01-A). After `b484d57`: 0 violations on 21 screens |
+| Every screen at 390 px | TC-CMP-01 | No horizontal scroll on any of the 21 screens; the account avatar ends at 384 px, inside the screen |
+| User Guide screenshots | none | 24 images: 01 to 14 retaken with the walkthrough's steps, 15 to 24 added for sections 3.12 to 3.19 (`userguide-images/checklist.md`) |
+| `npm audit --omit=dev` | security | 2 high advisories in react-router 7.18.4 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). After 7.18.5: none |
+| `pip-audit`, backend and reader requirements | security | Backend: 46 known vulnerabilities in Pillow 12.3.0, certifi 2026.7.22 and dnspython 2.8.0. After Pillow 13.0.0, certifi 2026.10.18 and dnspython 2.9.2: none. Reader: none |
+| Backend suite on the new packages | regression | 376 passed, 0 failed |
+| Frontend suite and build after both fixes | regression | 47 files, 687 passed (one new test for the 99+ name), build succeeds |
+| Selenium walkthrough (`e2e/test_user_guide.py`) | none | Not run here: in this workspace's headless Chrome 158 the window and the page viewport differ, so clicks land below the viewport. The same steps passed in Playwright. Re-run it on a team laptop |
+| Picture cleanup on the demo laptop | TC-RCP-11 | Run by hand by Mick (team-reported), closing Requirements Q-009 |
+
+**Result.** NFR-A11Y-02 and NFR-CMP-01 are met on every screen. The security check against the OWASP Top 10 is in Architecture 13.3. One new incident, found and closed the same day.
+
+---
+
 ## 3 Incidents
 
 This section defines the incidents found while testing the system. It grows as more are found. Each Incident ID is the test case it ties to plus a letter, so TC-SEC-02-A is the first incident from test case TC-SEC-02. The JIRA bug number is shown with it. BUG-09 came from a document review, not a test case, so it keeps only its bug number.
@@ -388,6 +414,7 @@ This section defines the incidents found while testing the system. It grows as m
 | [TC-EXP-02-A](#tc-exp-02-a-bug-07-no-category-on-expenses) | BUG-07 | No category on expenses | Major | Mick, Lukas, Cole | ✅ Closed Dec 6. Category saved and listed; TC-EXP-02 passes. |
 | [TC-SEC-03-A](#tc-sec-03-a-bug-08-no-rate-limit-on-login) | BUG-08 | No rate limit on login | Major | Lukas | ✅ Closed Dec 6. 16th login gets 429; TC-SEC-03 passes. |
 | [BUG-09](#bug-09-readme-out-of-date) | BUG-09 | README out of date | Minor | Xander | ✅ Closed Dec 6. README status section and sprint days corrected. |
+| [TC-A11Y-01-A](#tc-a11y-01-a-bug-10-two-control-names-miss-their-visible-text) | BUG-10 | Two control names miss their visible text | Major | Cole | ✅ Closed Dec 7. Fixed in `b484d57`; the rescan reports 0 violations. |
 
 ### TC-DAT-01-A (BUG-01): Two migration heads after PR #9
 
@@ -569,6 +596,26 @@ This section defines the incidents found while testing the system. It grows as m
 | Detection Phase | Review (Oct 30) |
 | Correction Time | TBD |
 
+### TC-A11Y-01-A (BUG-10): Two control names miss their visible text
+
+| Field | Entry |
+|---|---|
+| Incident ID | TC-A11Y-01-A |
+| Bug | BUG-10 |
+| Description | WCAG 2.5.3 (Label in Name) needs a control's accessible name to contain its visible text. Past 99 unread, the bell badge shows "99+" but the button was named "Notifications, 139 new". The disabled Make admin buttons were named "Make bob@example.com the admin". A speech-control user who says what they see would not reach either. |
+| Originator | Xander McKie, Tester (axe-core scan, run 7) |
+| Discover Date | December 7, 2026 |
+| Severity | Major (NFR-A11Y-02 requires 0 violations) |
+| Steps Required to Produce Incident | 1. Load the demo seed and log in as Alice (over 99 notifications).<br>2. Run axe-core with the WCAG 2.1 A tags on any signed-in screen, and on Group settings. |
+| Responder | Cole Hanson (owner); the fix was committed by Xander McKie |
+| Current Status | Closed Dec 7. The rescan of 21 screens reports 0 violations. |
+| Cause | The Oct 30 scan used the WCAG 2.0 tags only, and the bell badge cap was added later. |
+| Resolution | `b484d57`: the bell name uses the same "99+" text as the badge, and the button is named "Make admin: <email>". A test covers the 99+ case. |
+| Addressed Date | December 7, 2026 |
+| Creation Phase | Implementation (Sprint 8 to 10 frontend) |
+| Detection Phase | Testing (run 7) |
+| Correction Time | Same day |
+
 ---
 
 ## 4 Defects
@@ -582,16 +629,17 @@ Every incident so far turned out to be a real defect in the code or the document
 | Security gap | BUG-08 | No rate limit on login. `GET /users` (BUG-04) was removed on Dec 2. |
 | Requirement gap | BUG-07 | No category on expenses. |
 | Documentation | BUG-09 | The README fell behind the code. |
+| Accessibility gap | BUG-10 | Two accessible names missed their visible text; the WCAG 2.1 rules were not in the Oct 30 scan. |
 
-**By severity on Dec 6:**
+**By severity on Dec 7:**
 
 | Severity | Found | Closed after re-test | Open |
 |---|---|---|---|
 | Blocker | 2 | 2 | 0 |
-| Major | 6 | 6 | 0 |
+| Major | 7 | 7 | 0 |
 | Minor | 1 | 1 | 0 |
 
-Every incident from the Oct 30 list is closed after a re-test on Dec 6. No new incident was found in run 5. The lesson that stands: three of the nine (BUG-03, BUG-05, BUG-06) passed their own unit tests while the real path was broken, which is why each Major now has a probe or end-to-end check against real data.
+Every incident from the Oct 30 list is closed after a re-test on Dec 6. No new incident was found in run 5. The lesson that stands: three of the nine (BUG-03, BUG-05, BUG-06) passed their own unit tests while the real path was broken, which is why each Major now has a probe or end-to-end check against real data. Run 7 found one more (BUG-10), closed the same day.
 
 ---
 
@@ -635,6 +683,8 @@ These are the changes the system needed, sent to the developer who owns each one
 | Grant and revoke site admins | Dec 4 | TC-ADM-04 |
 | Creator may edit an expense; delete stays admin-only | Dec 6 | TC-EXP-18 |
 | Profile photo upload | Dec 6 | TC-ACC-17 |
+| Bell and Make admin names include their visible text (BUG-10) | Dec 7 | TC-A11Y-01, run 7 |
+| Dependency bumps: react-router-dom 7.18.5, Pillow 13.0.0, certifi 2026.10.18, dnspython 2.9.2 | Dec 7 | `npm audit`, `pip-audit`, backend 376 and frontend 687, run 7 |
 
 ### 5.3 Changes waiting for a re-test
 
@@ -651,10 +701,9 @@ Open on Dec 7, each with an owner:
 | Accuracy run from the repo once the Qwen adapter is committed | TC-RCP-05 | Cole, Xander | Cole's 95.7% run used his setup; the adapter is not in `34f4cea`, and per-condition figures were not reported |
 | Reader tests for the Qwen adapter | none yet | Cole | The adapter lands Dec 7; the 40 reader tests cover the Haiku path only |
 | Plain HTTP to the demo laptop redirects or gets no answer | TC-SEC-05 | Xander | Not reported Dec 7 |
-| axe scan of the screens added since Oct 30 | TC-A11Y-01 | Cole, Xander | Needs the running app in a browser |
-| Selenium walkthrough of receipts, budgets, report, activity and admin | TC-CMP-01 | Xander | The walkthrough covers the Nov 24 screens |
+| Selenium walkthrough on a team laptop | none | Xander | It could not run in the workspace (run 7); the same steps passed in Playwright |
 | First-time-user test, sessions 2 to 5 | TC-USE-01 | Xander | 1 of 5 done Dec 7; the rest go in a separate usability document |
-| Rehearsal and backup recording | none | Team | Planned for Dec 7 morning |
+| Record the demo video, then one timed Zoom run | none | Team | Video by Dec 9 with the Qwen reader, timed run by Dec 10, presentation Dec 11 (Requirements CHG-018) |
 
 Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
 
@@ -709,7 +758,7 @@ Testing used automated unit, API and component tests, a reader suite with a fake
 - Budgets, the mid-month rule, and the monthly analysis with its empty state. Test cases: TC-BUD-01 to TC-BUD-03, TC-ANL-01, TC-ANL-02
 - Activity, notifications, the site-admin login, counts, blocked paths, and granting and revoking admins. Test cases: TC-SOC-01, TC-SOC-02, TC-ADM-01 to TC-ADM-04
 - Login on every protected route, data exposure, rate limits, secrets, HTTPS on the demo laptop, the route-authorization regression and safe error bodies. Test cases: TC-SEC-01 to TC-SEC-07
-- Phone width, accessibility scan, keyboard and screen-reader pass, demo database rebuild, seeded balances, and several users at once (a 10-user script and 4 devices on the demo laptop). Test cases: TC-CMP-01, TC-A11Y-01, TC-A11Y-02, TC-DAT-01, TC-DAT-02, TC-PER-01
+- Phone width and accessibility scan on every screen, keyboard and screen-reader pass, demo database rebuild, seeded balances, and several users at once (a 10-user script and 4 devices on the demo laptop). Test cases: TC-CMP-01, TC-A11Y-01, TC-A11Y-02, TC-DAT-01, TC-DAT-02, TC-PER-01
 - Receipt reading accuracy, measured by Cole on the tuned Qwen reader the demo uses. Test case: TC-RCP-05
 
 History: on Oct 30, all 422 automated tests passed on the pre-merge code and the run found nine incidents (two Blockers, six Majors, one Minor). The Nov 19, Nov 24 and Dec 2 local runs passed with the Sprint 8 cases skipped.
@@ -717,3 +766,5 @@ History: on Oct 30, all 422 automated tests passed on the pre-merge code and the
 **Final result (Dec 6, `c4bbcd2`):** backend 376 passed, frontend 686 passed, reader 40 passed, with no skips and no failures; the frontend build succeeds; every probe matched; ten simultaneous users ran for 60 seconds with 0 errors and a p95 of 344 ms; an empty database is ready in under 6 seconds. All nine incidents are closed. Of the 86 test cases, 79 pass, 2 pass with a recorded gap (TC-CMP-01, TC-A11Y-01: newer screens not yet scanned), 4 are not run (the manual checks TC-RCP-05, TC-A11Y-02 and TC-USE-01, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready except for the manual checks listed in section 6.
 
 **Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed, with the laptop serving HTTPS from a local certificate. Cole reported 95.7% accuracy on his tuned Qwen reader, which the demo uses; its adapter is committed Dec 7. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 4 pass with a recorded gap (TC-RCP-05: adapter not in the repo yet; TC-SEC-05: plain-HTTP check not reported; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), and 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.
+
+**Update (Dec 7, run 7):** an axe-core scan of all 21 screens (WCAG 2.0 and 2.1 A and AA) found one rule, fixed the same day; the rescan reports 0 violations. All 21 screens pass at 390 px. npm and pip audits are clean after the dependency bumps, with backend 376 and frontend 687 passing. Of the 86 test cases, 82 pass, 2 pass with a recorded gap (TC-RCP-05: adapter not in the repo yet; TC-SEC-05: plain-HTTP check not reported), and 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16).

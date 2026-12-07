@@ -98,7 +98,7 @@ A note on `db_starter_old/`: that folder is Mick's schema notes and early migrat
 
 **Built and working in the API:** everything above, plus granting and revoking site admins (`/admin/users`). Groups and events come from the server, so a cleared browser still shows them after you log in. The full list is at `/api/docs` and in the user guide.
 
-**Not built, on purpose or not yet:** password reset, account deletion, comments and reactions, and spending advice. The Dec 7 demo reads receipts with a local Qwen model on the demo laptop; Cole adds its code to the repo on Dec 7. Until then the reader in the repo is the Haiku stand-in process, which stays as the fallback. The 7-day picture cleanup and the recurring-bill job are scripts you run by hand (`python -m scripts.cleanup_receipt_pictures`, `python -m scripts.process_recurring_expenses`).
+**Not built, on purpose or not yet:** password reset, account deletion, comments and reactions, and spending advice. The demo video for the Dec 11 presentation reads receipts with a local Qwen model on the demo laptop; Cole adds its code to the repo on Dec 7. Until then the reader in the repo is the Haiku stand-in process, which stays as the fallback. The 7-day picture cleanup and the recurring-bill job are scripts you run by hand (`python -m scripts.cleanup_receipt_pictures`, `python -m scripts.process_recurring_expenses`).
 
 ---
 

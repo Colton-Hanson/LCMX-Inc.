@@ -24,7 +24,7 @@ Viskovic, Lukas
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
+| Version and date | 2.3, December 7, 2026 |
 | Status | Final for delivery. Baseline `main` at `34f4cea` (the Dec 6 run was on `c4bbcd2`). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
@@ -38,6 +38,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Synchronized with Requirements v2.0 (use case, FR and NFR IDs) and commit `c4bbcd2`. Items tested and the schedule show the Dec 6 run. Pass/fail criteria use the measured NFR targets. Load check script and new test cases (TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06, TC-SEC-07) added. OI-26 closed. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Dec 7 checks recorded in the items tested and the schedule. NFR-PER-01 threshold names 4 devices on the demo laptop (Requirements CHG-015). |
 | 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 is in scope: the demo laptop serves HTTPS on the room network (Requirements CHG-016). Qwen is the demo reader (CHG-017). |
+| 2.3 | Dec 7, 2026 | Xander McKie | Schedule: documents and code Dec 7, demo video by Dec 9, presentation on Zoom Dec 11 (Requirements CHG-018). Accessibility and phone-width checks run on every screen. Security level includes the OWASP Top 10 check and dependency audits. |
 
 ## Contents
 
@@ -121,7 +122,7 @@ Items to be tested, as laid out in the Requirements and the Project Plan, includ
 | Ability to see activity and notifications, shown only to the people involved | UC-SOC-01, UC-SOC-02 | TC-SOC-01, TC-SOC-02 | Dec 6 |
 | Ability for a site admin to log in on a separate page, see only counts, and grant or revoke other admins, with every crossing blocked and logged | UC-ADM-01, UC-ADM-02 | TC-ADM-01 to TC-ADM-04 | Dec 6 |
 | Security: login on every protected route, no exposed user data, rate limits, secrets out of git, safe validation errors, HTTPS where applicable | NFR-SEC-01 to NFR-SEC-08 | TC-SEC-01 to TC-SEC-07 | Dec 6; TC-SEC-05 Dec 7 on the demo laptop |
-| Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 and Nov 24; TC-A11Y-02 Dec 7 |
+| Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Dec 7 (all three, every screen) |
 | Demo database built from empty, and seeded data shown in Balances | NFR-MNT-01, FR-SPL-11 | TC-DAT-01, TC-DAT-02 | Dec 6 |
 | Several users at once (a 10-user script and 4 devices on the demo laptop); a first-time user adds an expense unaided | NFR-PER-01, NFR-USE-01 | TC-PER-01, TC-USE-01 | TC-PER-01 Dec 6 and Dec 7; TC-USE-01 1 of 5 sessions |
 
@@ -166,7 +167,7 @@ Every Friday close-out runs everything, old and new, on the newest `main`. New c
 | End-to-end | A real browser against the running app following the user guide | Selenium | Xander |
 | Accessibility | WCAG 2 A and AA rules on every screen, then a manual keyboard and screen reader pass | axe-core, NVDA or VoiceOver | Cole and Xander |
 | Responsive | No sideways scrolling at 390 px on every screen | Selenium | Xander |
-| Security | Login required, data exposure, password rule, rate limits, safe errors, upload limits, secrets | pytest, probes, checklist | Lukas and Xander |
+| Security | Login required, data exposure, password rule, rate limits, safe errors, upload limits, secrets, dependency audits; checked against the OWASP Top 10 (Architecture 13.3) | pytest, probes, checklist, `npm audit`, `pip-audit` | Lukas and Xander |
 | Load | NFR-PER-01: 4 devices on the demo laptop, plus 10 scripted users for 60 s | Devices on the laptop; `e2e/loadcheck.py` | Mick and Xander |
 | Receipt accuracy | Items, prices, store and date from 15 synthetic receipts (clean, crumpled, dim, angled, PDF) | Manual run, logged | Xander and Cole |
 | Usability | 5 first-time users add an expense unaided | Observed session, timed | Xander |
@@ -181,7 +182,7 @@ Every Friday close-out runs everything, old and new, on the newest `main`. New c
 | React Testing Library, user-event, jest-dom | 16, 14, 6 | Rendering screens and simulating input |
 | jsdom | 24 | Simulated browser for frontend tests |
 | Selenium (Chrome or Edge) | 4.36.0 | End-to-end walkthrough, phone-width checks, screenshots |
-| axe-core | 4.10.2 | Automated accessibility scan |
+| axe-core | 4.10.2 (Oct 30), 4.14.0 (Dec 7) | Automated accessibility scan, run in Chromium through Playwright on Dec 7 |
 | httpx (asyncio) | 0.28.1 | `e2e/loadcheck.py` |
 | PostgreSQL | 16 | `shared_expense_dev` (demo) and `shared_expense_sprint4_test` (tests) |
 | GitHub Actions | Not used | Suites run by hand before each merge and at every close-out |
@@ -292,7 +293,9 @@ Feature freeze was Wednesday Dec 2; hardening ran to Dec 6; delivery is Monday D
 | Iteration 9 (Nov 23 to 27) | Admin boundary and activity | Done Dec 2 |
 | Iteration 10 (Nov 30 to Dec 4) | Security audit (rate limits, route-authorization regression, upload limits), load check, full test pass and final report | Done Dec 6 (Test Reports 2.5) |
 | Before the demo (Dec 6 to 7) | Load check on the demo laptop; receipt accuracy run; usability test; keyboard and screen reader pass | Done Dec 7, except usability sessions 2 to 5 and an accuracy run through the app |
-| Monday Dec 7 | Final presentation and delivery | Planned |
+| Monday Dec 7 | Documents and source delivered. Accessibility scan and 390 px check of every screen, dependency audits, User Guide screenshots | Done (Test Reports 2.7) |
+| By Wednesday Dec 9 | Record the demo video with the Qwen reader; re-run all suites after the Qwen commit | Planned |
+| Friday Dec 11 | Final presentation on Zoom, slot 4 | Planned |
 
 ## 11 How to run the tests
 

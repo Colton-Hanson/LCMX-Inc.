@@ -10,7 +10,7 @@
 | Student document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor or client | Commerce Bank mentors |
-| Version and date | 2.2, December 7, 2026 |
+| Version and date | 2.3, December 7, 2026 |
 | Approval status | Approved. Accepted by the team Dec 6, 2026 (section 18). |
 | Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). The views were reviewed at `c4bbcd2`; `34f4cea` adds only web-client accessibility fixes and documentation, so every view still holds. |
 
@@ -29,6 +29,7 @@
 | 2.0 | Dec 6, 2026 | Xander McKie | Every view, diagram and table synchronized with one baseline, commit `c4bbcd2`. Receipt reader drawn as its own deployed process with its job claim, authentication, status updates and retries. Reader decision recorded (local Qwen target, Haiku fallback). Actual demo deployment, TLS position, database location, secrets source and fallback plan documented. Security blockers closed with test and probe evidence. Requirement IDs moved to Requirements v2.0. Reviews recorded. | Approved Dec 6: Cole Hanson, Mick Leinbach, Lukas Viskovic |
 | 2.1 | Dec 7, 2026 | Xander McKie | Baseline moved to `34f4cea`: the web client makes the page inert under a dialog and shows focus rings on script-focused messages. No component, interface, table or deployment change. Dec 7 results recorded in sections 13 and 16 (keyboard and screen-reader pass, 4-device laptop load check, Cole's 95.7% Qwen run outside the app). | Xander McKie, document owner |
 | 2.2 | Dec 7, 2026 | Xander McKie | Deployment view redrawn: HTTPS on the demo laptop with a local certificate on Vite and Uvicorn, devices on the room network, Qwen as the demo reader and Haiku as the fallback. ADR-12 and ADR-16 amended (Requirements CHG-016, CHG-017). AR-11 and AR-12 added. | Xander McKie, document owner |
+| 2.3 | Dec 7, 2026 | Xander McKie | Section 13.3 OWASP Top 10 (2021) check added. Demo is a recorded video for the Dec 11 Zoom presentation (Requirements CHG-018). Accessibility and responsive evidence from the Dec 7 scan of every screen. Cleanup run recorded (Q-009). | Xander McKie, document owner |
 
 ## Contents
 
@@ -68,7 +69,7 @@ This document describes the web client, REST API, PostgreSQL database, receipt r
 | Architecture version | 2.0, Dec 6, 2026 |
 | Current status | Implemented. Every element below is in the baseline except the Qwen reader adapter (🔵), which runs on the demo laptop and is committed Dec 7. The laptop's HTTPS certificate is deliberately kept out of the repo. |
 | Implementation baseline | `main` at `34f4cea` (Dec 6, 2026), which adds the three accessibility fixes to `c4bbcd2`. Frontend re-run on `34f4cea` Dec 7: 686 passed in 47 files, build succeeded. `c4bbcd2` was verified Dec 6: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
-| Known gaps | (1) The live demo uses the Qwen reader on the laptop, but its adapter is not in `34f4cea`; Cole commits it Dec 7 (ADR-12, Requirements CHG-017). The Haiku 5.5 fallback is the only reader in the repo. Cole's tuned Qwen run reached 95.7%. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS on the demo laptop uses a local certificate that each device must trust; the certificate and its settings are not in the repo, and plain-HTTP behavior has not been checked (ADR-16). |
+| Known gaps | (1) The live demo uses the Qwen reader on the laptop, but its adapter is not in `34f4cea`; Cole commits it Dec 7 (ADR-12, Requirements CHG-017). The Haiku 5.5 fallback is the only reader in the repo. Cole's tuned Qwen run reached 95.7%. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand, and Mick ran the cleanup Dec 7 (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS on the demo laptop uses a local certificate that each device must trust; the certificate and its settings are not in the repo, and plain-HTTP behavior has not been checked (ADR-16). |
 | Next update | When the Qwen adapter is committed (Dec 7), or if the demo moves to a shared host. |
 
 ## 1.3 Short architecture narrative
@@ -407,7 +408,7 @@ Integration rules in use:
 
 ## 9.1 Deployment diagram
 
-*Title: Deployment for release 1.0 (final demo Dec 7, 2026). Version 2.2, Dec 7, 2026. Legend: solid = how the demo runs; dashed = fallback reader.*
+*Title: Deployment for release 1.0 (the demo video for the Dec 11 Zoom presentation is recorded on this laptop). Version 2.2, Dec 7, 2026. Legend: solid = how the demo runs; dashed = fallback reader.*
 
 ```mermaid
 flowchart LR
@@ -442,7 +443,7 @@ flowchart LR
 | Database location | Docker container `db` (`postgres:16`) on the laptop, data in the named volume `pgdata`, port 5432 bound locally. |
 | Secrets source | `backend/.env` (`DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `MAX_RECEIPT_MB`) and `temporary-reader/.env` (`RECEIPT_READER_API_KEY`, optional `RECEIPT_READER_MAX_CALLS`). Both git-ignored; only placeholders in `.env.example`. |
 | Reader | The demo reader is Qwen3.5-2B Q4_K_M on the laptop's GPU with RapidOCR on the CPU, behind the adapter Cole commits Dec 7 (Requirements CHG-017). It needs no internet or key. The Haiku fallback window (`Start_Receipt_Reader.bat`) needs internet and the key in `temporary-reader/.env`. Both read the database address from `backend/.env` and find pictures under `backend/uploads/receipts` (override `RECEIPT_UPLOAD_DIR`). |
-| Scheduled jobs | No scheduler. The operator runs the cleanup and recurring scripts by hand before the demo (Q-009). |
+| Scheduled jobs | No scheduler. The operator runs the cleanup and recurring scripts by hand before recording; Mick ran the cleanup Dec 7 (Q-009). |
 
 ## 9.2 Environment inventory
 
@@ -450,13 +451,13 @@ flowchart LR
 |---|---|---|---|---|---|
 | Local development | Build and unit test | Web, API, Docker database, optional reader | `seed.py` or `seed_monthly_report.py` synthetic data | Each developer's `.env`, git-ignored | Each developer |
 | Automated test | Backend and reader suites | pytest against database `shared_expense_sprint4_test`; reader with a fake client (no network) | Created by fixtures | Test `DATABASE_URL` only | Xander |
-| Demo (presenter laptop) | Final presentation Dec 7 | Web (Vite), API, Docker database, reader | `seed_monthly_report.py --refresh` (7 synthetic customers, 3 groups, 262 expenses, 1 admin) | `backend/.env`, `temporary-reader/.env` on that laptop only | Xander (presenter setup), Mick (seed) |
+| Demo (presenter laptop) | Recording the demo video for the Dec 11 Zoom presentation | Web (Vite), API, Docker database, reader | `seed_monthly_report.py --refresh` (7 synthetic customers, 3 groups, 262 expenses, 1 admin) | `backend/.env`, `temporary-reader/.env` on that laptop only | Xander (presenter setup), Mick (seed) |
 | Backup demo (second team laptop) | Fallback if the presenter laptop fails | Same as demo | Same seed | Its own `.env` files | Cole |
 | Shared host | Not built | n/a | n/a | n/a | n/a |
 
 ## 9.3 Backup and fallback plan
 
-| Failure during the demo | Response |
+| Failure while recording the demo video | Response |
 |---|---|
 | Qwen reader fails | Start the Haiku fallback (`Start_Receipt_Reader.bat`, needs internet and the key). If that fails too, show the `failed` screen as a feature (distinct error), then enter the receipt by hand. Seeded expenses already show confirmed receipts and mini receipts. |
 | A device does not trust the laptop's certificate | Use the laptop's own browser, or a device that already trusts the local certificate. |
@@ -702,6 +703,23 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | Logging | Never log passwords, tokens or receipt contents. The admin access log stores actor, method, path, reason and time only. The reader logs token usage per run, not receipt text. |
 | Financial data | Synthetic only. No bank credentials, card or account numbers anywhere in the schema. |
 
+## 13.3 OWASP Top 10 (2021) check
+
+The team checked the design against the OWASP Top 10 (open issue answer, Week 10). Evidence runs are in Test Reports sections 2.5 to 2.7.
+
+| OWASP 2021 | Where it applies here | Control | Evidence | Status |
+|---|---|---|---|---|
+| A01 Broken Access Control | Another group's data; staff reaching customer data | Membership check on every group query; admin boundary; every protected route declares authentication | TC-GRP-07, TC-RCP-09, TC-ADM-03, TC-SEC-06 | ✅ |
+| A02 Cryptographic Failures | Passwords, session tokens, traffic | Argon2 hashes; only a hash of the session token is stored; HTTPS with a local certificate on the demo laptop and `COOKIE_SECURE=true` | TC-ACC-12, TC-SEC-05 | ✅ Plain-HTTP check open |
+| A03 Injection | SQL, page content | SQLAlchemy parameterized queries, with no raw SQL strings in `backend/app` (searched Dec 7); Pydantic on every request; React escapes output | TC-EXP-03, TC-SEC-07 | ✅ |
+| A04 Insecure Design | Money math, AI output | Threat table 13.1; splits computed and checked on the server; a person reviews every AI read before it changes a balance | TC-EXP-05 to TC-EXP-09, TC-RCP-06 | ✅ |
+| A05 Security Misconfiguration | Secrets, error bodies, cookies | Git-ignored `.env` files; the 422 handler strips submitted values; HttpOnly and SameSite=Lax cookie | TC-SEC-04, TC-SEC-07 | ✅ |
+| A06 Vulnerable and Outdated Components | npm and pip packages | Pinned versions; audits on Dec 7 | `npm audit` found 2 high advisories in react-router 7.18.4, fixed by 7.18.5. `pip-audit` found 46 known vulnerabilities in Pillow 12.3.0, certifi and dnspython, fixed by the bumps in `39babec`. Both audits now report none | ✅ |
+| A07 Identification and Authentication Failures | Login and sessions | Server-side password rule; one error for an unknown email or a wrong password; rate limits; session expiry and revocation | TC-ACC-04, TC-ACC-07, TC-ACC-09, TC-ACC-10, TC-SEC-03 | ✅ |
+| A08 Software and Data Integrity Failures | Uploads, AI replies, merges | File type and content checks; strict reader schema with extra fields forbidden. No CI pipeline: suites run by hand before each merge | TC-RCP-02, reader tests | ✅ Partial: no CI |
+| A09 Security Logging and Monitoring Failures | Refused admin crossings | Admin access log (actor, path, reason, time); error count on the dashboard. No alerting | TC-ADM-03 | ✅ Partial: no alerting |
+| A10 Server-Side Request Forgery | The server fetching addresses | The API makes no outbound request from user input; the reader calls only a fixed model API or the local model | Code review | ✅ Not exposed |
+
 ---
 
 # 14 Quality attributes
@@ -710,8 +728,8 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 |---|---|---|---|
 | Performance | NFR-PER-01: 4 devices on the demo laptop with 0 errors; 10-user script with p95 ≤ 1 s reads, ≤ 2 s writes | Indexed foreign keys; one transaction per write; group lock only on writes; compact JSON | `e2e/loadcheck.py` Dec 6: 3,054 requests, 0 errors, p95 344 ms, `POST /expenses` p95 451 ms. Laptop repeat before demo. Xander, Mick |
 | Reliability | Reader or model failure never corrupts balances | Separate reader process; status machine; transactions; file cleanup on failed commit | Reader 40 tests; receipt rollback tests. Cole, Lukas |
-| Accessibility | NFR-A11Y-01 to 04 | Semantic HTML, labelled controls, `role="alert"` errors, keyboard support | axe scan (Oct 30, 0 violations on 11 screens); keyboard and screen-reader pass Dec 7; dialog-inert and focus-ring fixes in `34f4cea`. Scan of the newer screens open. Cole |
-| Responsive design | NFR-CMP-01, 04 | Bootstrap grid, collapsing menu, touch-sized controls | Selenium walkthrough at 390 px. Cole |
+| Accessibility | NFR-A11Y-01 to 04 | Semantic HTML, labelled controls, `role="alert"` errors, keyboard support | axe scan Dec 7: 0 violations on 21 screens (axe-core 4.14.0, WCAG 2.0 and 2.1 A and AA) after two label fixes in `b484d57`; keyboard and screen-reader pass Dec 7; dialog-inert and focus-ring fixes in `34f4cea`. Cole |
+| Responsive design | NFR-CMP-01, 04 | Bootstrap grid, collapsing menu, touch-sized controls | Dec 7: no horizontal scroll on 21 screens at 390 px; the account avatar is fully visible. Cole |
 | Maintainability | A new route or table can be added by one owner | Layered backend; one API client folder; migrations with a single-head test | Code review per pull request. Lukas, Mick |
 | Testability | Rules testable without the network or a browser | Pure rule modules in `services`; reader fake client; synthetic seeds | 376 + 686 + 40 tests. Xander |
 | Observability | "Why did this receipt fail?" and "Is the site up?" | `/health`; receipt status; reader log with repeated-error warnings; admin counts and access log | Demo run-through. Xander |
@@ -800,9 +818,9 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Field | Content |
 |---|---|
-| Decision | The final demo runs the whole stack on the presenter's laptop, served over HTTPS with a local certificate so other devices on the room network can join, with a second laptop as backup. No public host. |
+| Decision | The demo video for the Dec 11 Zoom presentation is recorded on the presenter's laptop, which runs the whole stack, served over HTTPS with a local certificate so other devices on the room network can join, with a second laptop as backup. No public host. |
 | Status and date | Accepted Dec 6, 2026. Amended Dec 7: HTTPS on the room network (Requirements CHG-016). |
-| Context | No hosting was provisioned; the sponsor brief does not require a public URL; the course demo is in person. |
+| Context | No hosting was provisioned; the sponsor brief does not require a public URL; the final presentation is on Zoom on Dec 11 with a recorded demo video (Requirements CHG-018). |
 | Options considered | Cloud VM with TLS; platform host; local laptop. |
 | Choice and reason | Local: no cost, no new failure points, and the same setup the team has tested all semester. |
 | Consequences | HTTPS is exercised on the laptop (NFR-SEC-01); each device must trust the local certificate. With the Qwen reader, reading works offline; only the Haiku fallback needs internet. |
@@ -846,9 +864,9 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 | AR-06 | Password rule enforced only in the browser | Weak passwords via API | Server rule and tests | Lukas | Nov 6 | Closed |
 | AR-07 | Group list kept in browser storage | Wrong list on a second device | `GET /groups` | Lukas, Cole | Nov 24 | Closed |
 | AR-08 | Receipt stuck in `reading` after a reader crash | Customer waits forever | Explicit timeout and recovery (Q-010); manual reset meanwhile | Cole | After Dec 7 | Open |
-| AR-09 | Cleanup and recurring jobs not scheduled | Old pictures linger; bills not added | Run by hand before the demo (Q-009) | Mick | Dec 7 | Open |
+| AR-09 | Cleanup and recurring jobs not scheduled | Old pictures linger; bills not added | Run by hand before recording; Mick ran the cleanup Dec 7 (Q-009) | Mick | Dec 7 | Mitigated |
 | AR-10 | The Haiku fallback needs internet and an API key | Fallback reading fails live | Qwen runs offline on the laptop; manual-entry fallback; seeded confirmed receipts | Cole | Dec 7 | Mitigated |
-| AR-11 | The Qwen adapter is committed on demo day | Untested code in the demo | Reader tests and one live receipt on the laptop before the demo; Haiku fallback ready | Cole | Dec 7 | Open |
+| AR-11 | The Qwen adapter is committed Dec 7, just before the demo video | Untested code in the video | Reader tests and one live receipt on the laptop before recording; Haiku fallback ready | Cole | Dec 7 | Open |
 | AR-12 | A demo device does not trust the laptop's certificate | That device cannot open the app | Install the local certificate authority on the demo devices beforehand; use the laptop's own browser | Xander | Dec 7 | Open |
 
 ---
@@ -880,7 +898,8 @@ Xander maintains this document and reviews it at every sprint close-out and when
 | Xander McKie | Architecture document owner | Team acceptance | Baseline `c4bbcd2` recorded; status changed from Draft to Approved | Dec 6, 2026 |
 | Xander McKie | Architecture document owner | Update 2.1 | `34f4cea` merged (web-client accessibility fixes only, no view changes); Dec 7 results recorded | Dec 7, 2026 |
 | Xander McKie | Architecture document owner | Update 2.2 | HTTPS on the laptop and Qwen as the demo reader recorded (ADR-12, ADR-16, section 9) | Dec 7, 2026 |
-| Commerce Bank mentors | Sponsor | Pending | Final presentation | Dec 7, 2026 |
+| Xander McKie | Architecture document owner | Update 2.3 | OWASP Top 10 check (13.3), Dec 7 scan evidence, Dec 11 Zoom presentation recorded | Dec 7, 2026 |
+| Commerce Bank mentors | Sponsor | Pending | Final presentation | Dec 11, 2026 |
 | Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
 
 ## 18.2 Final submission checklist

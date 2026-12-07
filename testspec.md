@@ -22,7 +22,7 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
+| Version and date | 2.3, December 7, 2026 |
 | Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5) and the Dec 7 checks (section 2.6). The code baseline is `main` at `34f4cea`, which adds the three Dec 6 accessibility fixes to `c4bbcd2`; the frontend suite passed again on it Dec 7. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
@@ -38,6 +38,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Every status re-run on `c4bbcd2`. Use case references moved to Requirements v2.0 IDs. Old incidents BUG-03, 05, 06, 07 and 08 re-tested and closed. New cases TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06 and TC-SEC-07. TC-DAT-01, TC-DAT-02, TC-PER-01 and TC-USE-01 rewritten with measurable expected results. Mark ➖ added for not applicable. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: TC-A11Y-02 passed. TC-RCP-05 met the 90% target on Cole's tuned Qwen run (95.7%), which ran outside the app. TC-USE-01 has 1 of 5 sessions. TC-PER-01 adds a run with 4 devices on the demo laptop (Requirements CHG-015), which passed. |
 | 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 now applies: the demo laptop serves HTTPS to other devices (Requirements CHG-016). The receipt section names Qwen as the demo reader (CHG-017). |
+| 2.3 | Dec 7, 2026 | Xander McKie | TC-A11Y-01 and TC-CMP-01 run on every screen (21) and pass; incident TC-A11Y-01-A found and fixed. TC-RCP-11 notes the Dec 7 cleanup run. |
 
 ## Contents
 
@@ -113,8 +114,8 @@ Status on Dec 7, 2026. Automated cases ran Dec 6 on `c4bbcd2`; the manual checks
 | Budgets and analysis | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Activity and notifications | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Site admin | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| Security, layout, accessibility, data, performance, usability | 14 | 10 | 0 | 3 | 0 | 1 | 0 |
-| **Total** | **86** | **80** | **0** | **4** | **0** | **2** | **0** |
+| Security, layout, accessibility, data, performance, usability | 14 | 12 | 0 | 1 | 0 | 1 | 0 |
+| **Total** | **86** | **82** | **0** | **2** | **0** | **2** | **0** |
 
 ---
 
@@ -1117,7 +1118,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K
 | Test Actions | 1. Run `python -m scripts.cleanup_receipt_pictures`. |
 | Expected Results | Unconfirmed pictures older than 7 days are deleted and their receipts become `abandoned`; items stay. `reading` and `confirmed` receipts and 6-day-old files are untouched. The missing file is reported and the job continues. |
 | Covered by | `test_it10_final_hardening::test_expiry_preserves_records`, `test_cleanup_continues_after_failure` |
-| Status | ✅ Pass (Dec 6, `c4bbcd2`). The job is not scheduled on the demo laptop; it is run by hand (Requirements Q-009). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The job is not scheduled on the demo laptop; it is run by hand (Requirements Q-009). Mick ran it Dec 7. |
 
 ---
 
@@ -1445,8 +1446,8 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Data | Every screen |
 | Test Actions | 1. Open each screen at 390 px. |
 | Expected Results | No sideways scrolling. The menu changes to its phone layout. Buttons are large enough to tap. |
-| Covered by | Playwright |
-| Status | ⚠️ Pass (Nov 24 Selenium walkthrough, including the phone-width steps). The receipt, budget and report screens are not in the walkthrough; Cole checked them at phone width during the Dec 6 polish, which is not a recorded run. |
+| Covered by | Playwright at 390 px on every screen (Dec 7); Selenium walkthrough (Nov 24) |
+| Status | ✅ Pass (Dec 7, `66bac76` with the Dec 7 fixes). 21 screens at 390 px, including receipts, budgets, report, activity, the bell menu and admin: no sideways scrolling, the phone menu shows, and the account avatar is fully visible. Tap size was checked by eye in the screenshots. |
 
 ### TC-A11Y-01: Automated accessibility scan
 
@@ -1461,8 +1462,8 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Data | Every screen |
 | Test Actions | 1. Run axe-core on each screen. |
 | Expected Results | No violations. |
-| Covered by | axe-core 4.10.2 |
-| Status | ⚠️ Pass (Oct 30, 0 violations on 11 of 11 screens). Screens added since (receipts, budgets, report, activity, admin) have not been scanned. |
+| Covered by | axe-core 4.14.0 with the WCAG 2.0 and 2.1 A and AA tags, run in Chromium through Playwright |
+| Status | ✅ Pass (Dec 7). 21 screens, including receipt upload, review and edit, budgets, report, activity, the bell menu and admin. The first pass found one rule on 16 screens (incident TC-A11Y-01-A); after the fix in `b484d57`, 0 violations. |
 
 ### TC-A11Y-02: Screen reader and keyboard only
 
