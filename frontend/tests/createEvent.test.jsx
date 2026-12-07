@@ -31,6 +31,7 @@ beforeEach(() => {
   groupsApi.getMembers.mockResolvedValue(ok(members));
   groupsApi.getGroupEvents.mockResolvedValue(ok([]));
   expensesApi.getGroupExpenses.mockResolvedValue(ok([]));
+  expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [], overall_balances: [], total_net: '0.00' }));
 });
 
 const createButton = () => screen.getByRole('button', { name: 'Create event' });
@@ -47,7 +48,7 @@ describe('Create event screen', () => {
     expect(screen.getByRole('button', { name: 'All members' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Pick members' })).toHaveAttribute('aria-pressed', 'false');
     expect(createButton()).toBeEnabled();
-    expect(screen.getByRole('link', { name: '← Lake House' })).toHaveAttribute('href', '/groups/5');
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Lake House' })).toHaveAttribute('href', '/groups/5');
   });
 
   it('sends everyone in the group when All members is chosen', async () => {

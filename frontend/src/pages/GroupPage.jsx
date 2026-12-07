@@ -6,6 +6,7 @@ import Avatar from '../components/Avatar.jsx';
 import Logo from '../components/Logo.jsx';
 import Message from '../components/Message.jsx';
 import PersonName from '../components/PersonName.jsx';
+import GroupOwes from '../components/GroupOwes.jsx';
 import RecentExpenses from '../components/RecentExpenses.jsx';
 import { useAuth } from '../components/RequireAuth.jsx';
 import { getGroupEvents } from '../api/groups.js';
@@ -112,6 +113,7 @@ function GroupDetails({ groupId }) {
       <div className="d-flex flex-wrap gap-4 align-items-start">
         {/* Left column: the group's expenses, then its events. */}
         <div className="d-flex flex-column gap-4" style={{ flex: '1 1 480px', minWidth: 0 }}>
+          <GroupOwes groupId={groupId} members={members} membersReady={status === 'ready'} />
           <RecentExpenses groupId={groupId} group={group} members={members} membersReady={status === 'ready'} onExpenses={setGroupExpenses} />
 
           <section className="panel" aria-labelledby="events-title">

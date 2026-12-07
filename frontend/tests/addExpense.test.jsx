@@ -31,6 +31,7 @@ beforeEach(() => {
   groupsApi.getPendingInvitations.mockResolvedValue(ok([]));
   groupsApi.getMembers.mockResolvedValue(ok(members));
   expensesApi.getGroupExpenses.mockResolvedValue(ok([])); // the group page the user returns to lists the expenses
+  expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [], overall_balances: [], total_net: '0.00' }));
   groupsApi.getGroupEvents.mockResolvedValue(ok([])); // and its Events card
 });
 
@@ -58,7 +59,7 @@ describe('Add expense screen', () => {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
     });
     expect(screen.getByRole('button', { name: 'Even' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('link', { name: '← Lake House' })).toHaveAttribute('href', '/groups/5');
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Lake House' })).toHaveAttribute('href', '/groups/5');
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/groups/5');
   });
 

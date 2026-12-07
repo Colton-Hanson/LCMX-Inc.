@@ -52,6 +52,7 @@ beforeEach(() => {
   groupsApi.getMembers.mockResolvedValue(ok(membersAs(true))); // the server lets only a group admin change an expense
   groupsApi.getGroupEvents.mockResolvedValue(ok([]));
   expensesApi.getGroupExpenses.mockResolvedValue(ok(list));
+  expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [], overall_balances: [], total_net: '0.00' }));
   proposedApi.getGroupSettlements.mockResolvedValue(ok([]));
   proposedApi.deleteExpense.mockResolvedValue(ok(null, 204));
   proposedApi.updateExpense.mockResolvedValue(ok({ description: 'Pizza night' }));

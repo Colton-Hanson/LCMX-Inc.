@@ -56,7 +56,7 @@ export default function LoginPage() {
         <section className="card auth-card w-100" aria-labelledby="login-title">
           <div className="card-body p-4">
             <h1 id="login-title" className="h3 mb-1">Log in</h1>
-            <p className="subtitle text-body-secondary mb-4">Welcome back.</p>
+            <p className="subtitle text-body-secondary mb-4">Split shared costs with your group and see who owes whom.</p>
 
             {/* Announced politely by screen readers; takes no space while empty. */}
             <p className="notice text-success fw-semibold mb-3" role="status">

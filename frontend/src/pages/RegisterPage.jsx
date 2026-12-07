@@ -76,7 +76,7 @@ export default function RegisterPage() {
         <section className="card auth-card w-100" aria-labelledby="register-title">
           <div className="card-body p-4">
             <h1 id="register-title" className="h3 mb-1">Create your account</h1>
-            <p className="subtitle text-body-secondary mb-4">Collaborative finance for people who actually share their lives.</p>
+            <p className="subtitle text-body-secondary mb-4">Split shared costs with your group and see who owes whom.</p>
 
             {/* noValidate: validation messages are rendered by the app instead of the browser. */}
             <form onSubmit={handleSubmit} noValidate>
