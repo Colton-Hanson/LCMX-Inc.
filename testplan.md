@@ -21,11 +21,11 @@ Viskovic, Lukas
 |---|---|
 | Document | Required document 5, part 1 of 3: Test Plan |
 | Other parts | [Test Specification](testspec.md) (part 2) · [Test Reports](testreports.md) (part 3) |
-| Instructor | Prof. Jawad |
-| Sponsor | Commerce Bank |
+| Instructor | Shah, Syed Jawad Hussain |
+| Sponsor | Commerce Bank mentors |
 | Document owner | Xander McKie |
-| Version and date | 1.3 Draft, December 2, 2026 |
-| Status | Draft. Updated at every iteration close-out. Final version after the full test pass on Dec 2. |
+| Version and date | 2.0, December 6, 2026 |
+| Status | Final for delivery. Baseline `main` at `c4bbcd2`. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
 
@@ -35,6 +35,7 @@ Viskovic, Lukas
 | 1.1 | Nov 16, 2026 | Xander McKie | Split into Test Plan, Test Specification and Test Reports to match the course templates. Schedule moved to the Iteration 8 to 10 plan (Thanksgiving week off, feature freeze Nov 20). Recurring bills and notifications added to the items tested. |
 | 1.2 | Nov 24, 2026 | Xander McKie | Reader description is the temporary Haiku stand-in. Iteration 7 screens are on local main. Link to the specification file name fixed. |
 | 1.3 | Dec 2, 2026 | Xander McKie | Activity and admin are in the schedule as a local regression. Stretch stays no-go. There is no hosted server, so the close-out is not described as a server run. |
+| 2.0 | Dec 6, 2026 | Xander McKie | Synchronized with Requirements v2.0 (use case, FR and NFR IDs) and commit `c4bbcd2`. Items tested and the schedule show the Dec 6 run. Pass/fail criteria use the measured NFR targets. Load check script and new test cases (TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06, TC-SEC-07) added. OI-26 closed. |
 
 ## Contents
 
@@ -56,146 +57,163 @@ Viskovic, Lukas
 
 This document is the test plan for the Shared Expense Management Tool. The tool is a web app for roommates, partners, families and friends on an outing. They record shared expenses, split them, and see who owes whom. An expense can be entered by hand or read from a receipt by an AI. The app also tracks budgets and shows spending analysis. It never uses real bank data and never moves real money.
 
-The testing in this plan checks that the software meets the requirements in the Requirements Specification. It covers accounts and login, groups and invitations, expenses and splits, balances, receipts, settling up, budgets, analysis, activity history and the admin dashboard. It also covers security, accessibility, phone layout and load. The results tell the team whether each milestone in the Project Plan (M5 to M8) is met.
+The testing in this plan checks that the software meets the [Requirements Specification](projectrequirements.md). It covers accounts and login, groups and invitations, expenses and splits, balances, receipts, settling up, budgets, analysis, activity, notifications and the site-admin boundary. It also covers security, accessibility, phone layout, load and usability. The results tell the team whether each milestone in the [Project Plan](planningdoc.md) (M5 to M8) is met.
 
 The objectives are:
 
-1. Prove every requirement that is built works as the Requirements Specification says, with an automated test where possible (NFR-QUA-01).
+1. Prove every built requirement works as the Requirements say, with an automated test where possible (NFR-QUA-01).
 2. Catch a break in the week it happens. The full suite runs at every Friday close-out, not only in the final week.
 3. Prove money is right to the cent: every split adds up to its total and leftover cents are shown, never lost (NFR-DAT-04).
-4. Prove one user can never read or change another user's data, including administrators (NFR-SEC-07).
-5. Prove the app works on a phone and a PC, and with a screen reader (NFR-CMP, NFR-A11Y).
-6. For the receipt feature, measure how often the AI reads a receipt correctly across lighting and formats (NFR-PER-02).
+4. Prove one user can never read or change another user's data, including site admins (NFR-SEC-07).
+5. Prove the app works on a phone and a PC, and with a keyboard and screen reader (NFR-CMP, NFR-A11Y).
+6. Measure the performance target (NFR-PER-01), the receipt reading accuracy target (NFR-PER-02) and the usability target (NFR-USE-01).
 
 ## 2 Terminology
 
-These terms are used throughout the three test documents.
+These terms are used throughout the three test documents. The full glossary is Requirements section 1.4.
 
 | Term | Meaning |
 |---|---|
-| User | A person with an account who signs in to the main website. |
+| User (customer) | A person with an account who signs in to the main website. |
 | Group | A set of users who share expenses. Every group has one of four types: roommate, partner, family or outing. |
-| Group admin | A group member who can invite and remove members. The person who creates a group is its first admin. |
+| Group admin | A group member who can remove members, set group goals, save the default split and delete expenses. The person who creates a group is its first admin. |
 | Member | A user who has accepted an invitation to a group. |
 | Invitation | A request for a registered user to join a group. It stays pending until the invitee accepts or declines. |
-| Event | A named part of a group, such as "Lake Cabin", made up of some or all of its members. An expense can be tagged to an event. |
-| Expense | An amount one member paid for the group, with a title and a payer. |
-| Split | How an expense is divided: evenly, by custom amounts, or by percentages. Each person's part is their share. |
-| Balance | What one member owes another inside a group, after debts that run in opposite directions are netted. |
-| Settlement (settle up) | A record that one member paid another outside the app. The app records it and moves no money. |
-| Receipt | A JPEG photo or PDF a user uploads. The AI reader turns it into a store, a date and line items. |
-| AI reader (LLM/OCR) | The temporary reader in `temporary-reader/`. It calls `claude-haiku-5-5` at medium effort with thinking off (SCRUM-133). It is not inside the backend. Automated tests use a fake client and make no network calls. |
-| Site admin | A separate role that sees only site-level counts and can never open a user's data. |
+| Event | A named subset of a group's members. An expense can be tagged to one event. |
+| Expense | An amount one member paid for the group, with a title, a payer and participants. |
+| Split | How an expense is divided: evenly, by custom amounts or by percentages. Each person's part is their share. |
+| Balance | What one member owes another inside a group, after opposite debts are netted. |
+| Settlement (settle up) | A record that one member paid another outside the app. The app moves no money. |
+| Receipt | A JPEG photo or PDF a user uploads. The reader turns it into a store, a date, items and amounts. |
+| Reader | The separate process in `temporary-reader/`. It calls `claude-haiku-5-5` at medium effort with thinking off and is the fallback reader; the decided target is a local Qwen model, not yet connected (Architecture ADR-12). Automated reader tests use a fake client and make no network calls. |
+| Site admin | A Commerce Bank staff account in `admin_users`. Sees counts and the refused-access log only. |
 | Session | The login cookie that keeps a user signed in. It can expire or be revoked. |
 | Close-out | The Friday that ends each one-week iteration, when the full regression runs. |
-| Regression run | Both automated suites, the end-to-end walkthrough and the probes, run on the newest `main`. |
-| Probe | A request sent by hand to the API to check one behavior against real data. |
+| Regression run | The backend, reader and frontend suites on the newest `main`, plus the probes and, when the stack is up, the Selenium walkthrough. |
+| Probe | A request sent by hand to the running API to check one behavior against real data. |
+| Load check | `e2e/loadcheck.py`: N simultaneous signed-in users looping over the core API calls for a fixed time. |
 | E2E | End-to-end. A real browser (Selenium) driving the running app. |
-| Seed | The script that fills an empty database with the four demo accounts and their groups and expenses. |
-| MUST, SHOULD, COULD | Requirement priority, as set in the Requirements Specification. |
+| Seed | `seed.py` (four accounts, used by tests) or `seed_monthly_report.py` (seven accounts, three groups, 262 expenses, one site admin; the demo data). |
+| Must, Should, Could | Requirement priority, as set in the Requirements. |
 | Incident | Something a test found that did not match the expected result. Recorded in the Test Reports. |
 
 ## 3 Items tested
 
-Items to be tested, as laid out in the Requirements Specification and the Project Plan, include but are not limited to the list below. The steps and expected results for each case are in the [Test Specification](testspec.md).
+Items to be tested, as laid out in the Requirements and the Project Plan, include but are not limited to the list below. Steps and expected results are in the [Test Specification](testspec.md). "Dec 6" means the run on `c4bbcd2` in Test Reports section 2.5.
 
-| Item | Test cases | Run in |
-|---|---|---|
-| Ability for a person to register, log in, stay logged in, change their password and log out, with the password rule checked in the browser and on the server | TC-ACC-01 to TC-ACC-12 | Oct 30 run |
-| Ability for a user to view and edit their profile, change their email with verification, and set a safe profile photo | TC-ACC-13 to TC-ACC-15 | Oct 30 run |
-| Ability to reset a forgotten password by email | TC-ACC-16 | Only if built (stretch goal) |
-| Ability for a user to create a group, invite members by email, and accept or decline an invitation | TC-GRP-01 to TC-GRP-07 | Oct 30 run |
-| Ability for a group admin to list and remove members, with a warning when the member still owes money | TC-GRP-08 to TC-GRP-11 | Oct 30 run |
-| Ability to create an event for all or some members, and tag an expense to it | TC-GRP-12 to TC-GRP-14 | Oct 30 run; TC-GRP-14 when built |
-| Ability to see your groups from any device | TC-GRP-15 | Oct 30 run |
-| Ability to add an expense and split it evenly, by custom amounts or by percentages, with leftover cents shown | TC-EXP-01 to TC-EXP-08 | Oct 30 run |
-| Ability to save an expense all or nothing, net opposite debts, list a group's expenses and see balances per group | TC-EXP-09 to TC-EXP-13 | Oct 30 run |
-| Ability to save a default split for a group | TC-EXP-14 | Oct 30 run |
-| Ability to edit or delete an expense, and to settle up in full or in part | TC-EXP-15, TC-EXP-16 | When built (was Iteration 7) |
-| Ability to set a bill to repeat monthly | TC-EXP-17 | Iteration 8 |
-| Ability to upload a receipt, have the AI read it, review and assign the items, and delete the picture while keeping the items | TC-RCP-01 to TC-RCP-10 | Upload from Iteration 8 kickoff; reading and review when built |
-| Ability to set monthly budget goals by category and see spending against them | TC-BUD-01 to TC-BUD-03 | Iteration 8 |
-| Ability to see spending analysis for a month or a date range | TC-ANL-01, TC-ANL-02 | Iteration 8 |
-| Ability to see activity history and notifications, shown only to the people involved | TC-SOC-01, TC-SOC-02 | Activity is in the Dec 2 local run. Notifications stay skipped. |
-| Ability for a site admin to log in on a separate page and see only site-level counts, with every attempt to open user data blocked and logged | TC-ADM-01 to TC-ADM-03 | Dec 2 local run |
-| Security: login on every protected route, no exposed user data, rate limits, secrets out of git, HTTPS | TC-SEC-01 to TC-SEC-05 | Oct 30 run; Iteration 10 audit |
-| Phone layout, automated accessibility scan, screen reader and keyboard use | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 run; Iteration 10 |
-| Demo database built from empty, and seeded data shown in Balances | TC-DAT-01, TC-DAT-02 | Oct 30 run |
-| Several users at once, and a first-time user understanding the site | TC-PER-01, TC-USE-01 | Iteration 10 |
+| Item | Use cases | Test cases | Run in |
+|---|---|---|---|
+| Ability for a person to register, log in, stay logged in, change their password and log out, with the password rule checked in the browser and on the server | UC-ACC-01, UC-ACC-02 | TC-ACC-01 to TC-ACC-12 | Dec 6 |
+| Ability for a user to view and edit their profile, change their email with verification, and upload a profile photo only they can see | UC-ACC-03 | TC-ACC-13 to TC-ACC-15, TC-ACC-17 | Dec 6 |
+| Ability for a guest to reach only login and register | UC-GST-01 | TC-ACC-11, TC-SEC-01, TC-SEC-06 | Dec 6 |
+| Ability for a user to create a group, invite members by email, and accept or decline an invitation | UC-GRP-01 | TC-GRP-01 to TC-GRP-07, TC-GRP-15 | Dec 6 |
+| Ability for a group admin to list and remove members, with a warning when the member still owes money | UC-GRP-02 | TC-GRP-08 to TC-GRP-11 | Dec 6 |
+| Ability to create an event for all or some members, and tag an expense to it | UC-GRP-03 | TC-GRP-12 to TC-GRP-14 | Dec 6 |
+| Ability to add an expense and split it evenly, by custom amounts or by percentages, with leftover cents shown and a saved group default | UC-EXP-01, UC-EXP-07 | TC-EXP-01 to TC-EXP-10, TC-EXP-13, TC-EXP-14 | Dec 6 |
+| Ability to edit an expense (creator or group admin) or delete it (group admin) with balances put back | UC-EXP-05 | TC-EXP-15, TC-EXP-18 | Dec 6 |
+| Ability to see balances and settle up in full or in part | UC-SET-01 | TC-EXP-11, TC-EXP-12, TC-EXP-16 | Dec 6 |
+| Ability to set a bill to repeat monthly | UC-EXP-06 | TC-EXP-17 | Dec 6 |
+| Ability to upload a receipt, have it read, review and assign the items, and delete the picture while keeping the items; unconfirmed pictures expire after 7 days | UC-EXP-04, UC-EXP-02, UC-EXP-03 | TC-RCP-01 to TC-RCP-11 | Dec 6 (TC-RCP-05 accuracy run pending) |
+| Ability to set monthly budget goals by category and see spending against them | UC-BUD-01 | TC-BUD-01 to TC-BUD-03 | Dec 6 |
+| Ability to see spending analysis for a month or a date range | UC-ANL-01 | TC-ANL-01, TC-ANL-02 | Dec 6 |
+| Ability to see activity and notifications, shown only to the people involved | UC-SOC-01, UC-SOC-02 | TC-SOC-01, TC-SOC-02 | Dec 6 |
+| Ability for a site admin to log in on a separate page, see only counts, and grant or revoke other admins, with every crossing blocked and logged | UC-ADM-01, UC-ADM-02 | TC-ADM-01 to TC-ADM-04 | Dec 6 |
+| Security: login on every protected route, no exposed user data, rate limits, secrets out of git, safe validation errors, HTTPS where applicable | NFR-SEC-01 to NFR-SEC-08 | TC-SEC-01 to TC-SEC-07 | Dec 6 (TC-SEC-05 not applicable to the local demo) |
+| Phone layout, automated accessibility scan, screen reader and keyboard use | NFR-CMP, NFR-A11Y | TC-CMP-01, TC-A11Y-01, TC-A11Y-02 | Oct 30 and Nov 24; TC-A11Y-02 pending |
+| Demo database built from empty, and seeded data shown in Balances | NFR-MNT-01, FR-SPL-11 | TC-DAT-01, TC-DAT-02 | Dec 6 |
+| Ten users at once; a first-time user adds an expense unaided | NFR-PER-01, NFR-USE-01 | TC-PER-01, TC-USE-01 | TC-PER-01 Dec 6; TC-USE-01 pending |
 
-If Iteration 8 runs short, the plan cuts in this order: COULD items, then per-person group goals (FR-BUD-04), then recurring bills (FR-EXP-06), then notifications (FR-SOC-02). A cut feature's test case is marked cut, not deleted.
+Every Must use case in Requirements section 4.2 appears above.
 
 ## 4 Items not tested
 
-Some features are not part of this testing. Some are outside the product's scope. Others are not built and may be cut. If one of them is built after all, it gets a test case before it can be called done.
+Some features are not part of this testing. Some are outside the product's scope; others were cut or deferred. If one of them is built later, it gets a test case before it can be called done.
 
 **Out of scope for the product:**
 
-- Internal behavior of third-party libraries (FastAPI, React, SQLAlchemy).
-- The AI vendor's own model quality, beyond our 15-receipt accuracy set.
+- Internal behavior of third-party libraries (FastAPI, React, SQLAlchemy, the Anthropic SDK).
+- The model vendor's own quality, beyond our 15-receipt accuracy set.
 - Real bank data or real money movement. The product never does either.
 - Native mobile apps. The product is a web app.
 - Browsers older than the current versions of Chrome, Safari, Firefox and Edge.
+- HTTPS on a shared host. The demo runs on one laptop at `127.0.0.1` (Requirements CHG-014); TC-SEC-05 applies only if the app is deployed to a shared host.
 
-**Not built, and only tested if built:**
+**Cut or deferred, and not tested:**
 
-- Password reset by email (FR-ACC-11, a stretch goal). Built only if both kept stretch goals (the Web API reference and the formal ADA audit) are done first. TC-ACC-16 holds its place.
-- Comments and emoji reactions (FR-SOC-03, COULD).
-- Spending advice (FR-ANL-06, COULD).
-- Account deletion (OI-22). Not planned this semester.
+- Password reset by email (FR-ACC-11, deferred stretch goal, Q-011). TC-ACC-16 holds its place.
+- Comments and emoji reactions (FR-SOC-03) and spending advice (FR-ANL-06), cut at the Dec 2 freeze (CHG-012).
+- Account deletion (Q-003, deferred).
+- The local Qwen reader adapter (not connected; ADR-12). The accuracy target must be measured again when it lands.
+- Email delivery (not connected; invitations and notifications are in-app).
 
 ## 5 Approach
 
-Most testing is automated. Manual system testing covers what a person has to judge: the screen reader pass, the receipt accuracy run and the first-time-user check. Each test case links to at least one requirement in the Requirements Specification, so a failed case shows which requirement is broken.
+Most testing is automated. Manual testing covers what a person has to judge: the screen reader and keyboard pass, the receipt accuracy run and the first-time-user check. Each test case links to at least one requirement, so a failed case shows which requirement is broken.
 
-Every Friday close-out runs everything, old and new, on the newest `main`. New code can break old features. The Oct 30 run showed this: one merge broke two working features the same day (BUG-01 and BUG-02 in the Test Reports). Unit tests that stub data are backed by a probe or an E2E step against real data, because a stubbed test can pass while the real path fails (BUG-05).
+Every Friday close-out runs everything, old and new, on the newest `main`. New code can break old features: the Oct 30 run showed one merge breaking two working features the same day (BUG-01 and BUG-02). Unit tests that stub data are backed by a probe or an E2E step against real data, because a stubbed test can pass while the real path fails (BUG-05).
 
 ### 5.1 Test levels
 
 | Level | What it checks | Tool | Who writes it |
 |---|---|---|---|
-| Unit | Pure logic with no database: split calculator, expense validation, frontend validators and money formatting | pytest, Vitest | Feature owner; Xander reviews |
+| Unit | Pure logic with no database: split calculator, validation, budget, analysis, recurrence, activity and admin rules; frontend validators and money math | pytest, Vitest | Feature owner; Xander reviews |
 | API integration | Each route against a real PostgreSQL database: status codes, saved rows, authorization, rollback | pytest + FastAPI `TestClient` | Lukas and Xander |
+| Route-authorization regression | Every protected route declares `get_current_user` or `require_site_admin` | pytest (`test_protected_routes_declare_authentication`) | Lukas |
 | Frontend component | Each screen renders, validates, calls the right endpoint and handles errors; the backend is mocked | Vitest + React Testing Library + jsdom | Cole and Xander |
-| End-to-end | A real browser against the running app: two users, a full flow from group to balance | Selenium | Xander |
-| Accessibility | Automated WCAG 2 A and AA rules on every screen, then a manual keyboard and screen reader pass | axe-core, NVDA or VoiceOver | Cole and Xander |
-| Responsive | No sideways scrolling at a 390 px phone width on every screen | Selenium | Xander |
-| Security | Login required on every protected route, open data exposure, password rule, rate limits, HTTPS, cookies | pytest probes, security checklist | Lukas and Xander |
-| Receipt accuracy | Items, prices, store and date read correctly from 15 synthetic receipts (clean, crumpled, dim, angled, PDF) | Manual run, logged | Xander and Cole |
-| Load | The app stays responsive with several simultaneous users | Load script against the live server | Mick |
+| Reader | Request building, strict schema, retry, failure states, preprocessing, call cap | pytest with a fake client (no network) | Cole |
+| End-to-end | A real browser against the running app following the user guide | Selenium | Xander |
+| Accessibility | WCAG 2 A and AA rules on every screen, then a manual keyboard and screen reader pass | axe-core, NVDA or VoiceOver | Cole and Xander |
+| Responsive | No sideways scrolling at 390 px on every screen | Selenium | Xander |
+| Security | Login required, data exposure, password rule, rate limits, safe errors, upload limits, secrets | pytest, probes, checklist | Lukas and Xander |
+| Load | NFR-PER-01 target with 10 users for 60 s | `e2e/loadcheck.py` | Mick and Xander |
+| Receipt accuracy | Items, prices, store and date from 15 synthetic receipts (clean, crumpled, dim, angled, PDF) | Manual run, logged | Xander and Cole |
+| Usability | 5 first-time users add an expense unaided | Observed session, timed | Xander |
 
 ### 5.2 Tools and versions
 
 | Tool | Version | Used for |
 |---|---|---|
-| pytest | 9.1.1 | Backend unit and API tests (`backend/tests`) |
-| FastAPI `TestClient` (httpx) | FastAPI 0.141.1, httpx 0.28.1 | Calling routes in tests without a running server |
+| pytest | 9.1.1 | Backend and reader tests |
+| FastAPI `TestClient` (httpx) | FastAPI 0.141.1, httpx 0.28.1 | Calling routes without a running server |
 | Vitest | 5.0.3 | Frontend tests (`frontend/tests`) |
-| React Testing Library, user-event, jest-dom | 16, 14, 6 | Rendering screens and simulating clicks and typing |
-| jsdom | 24 | A simulated browser for frontend tests |
-| Selenium (Chrome or Edge) | 4.36.0. Selenium Manager downloads the driver | End-to-end walkthrough, phone-width checks, screenshots |
+| React Testing Library, user-event, jest-dom | 16, 14, 6 | Rendering screens and simulating input |
+| jsdom | 24 | Simulated browser for frontend tests |
+| Selenium (Chrome or Edge) | 4.36.0 | End-to-end walkthrough, phone-width checks, screenshots |
 | axe-core | 4.10.2 | Automated accessibility scan |
-| PostgreSQL | 16 | Test databases `shared_expense_dev` and `shared_expense_sprint4_test` |
-| GitHub Actions | Not set up yet | Run both suites on every pull request. Planned for Iteration 6; no workflow on `main` as of Nov 13. |
-| JIRA | n/a | Bug tickets (severity, owner, steps) |
+| httpx (asyncio) | 0.28.1 | `e2e/loadcheck.py` |
+| PostgreSQL | 16 | `shared_expense_dev` (demo) and `shared_expense_sprint4_test` (tests) |
+| GitHub Actions | Not used | Suites run by hand before each merge and at every close-out |
+| Jira | n/a | Bug tickets (severity, owner, steps) |
 
-**Test framework note (OI-26):** the Charter and NFR-QUA-01 name `unittest` (PyUnit). The backend suite is written in pytest and the frontend in Vitest. pytest also runs `unittest`-style tests, so nothing written for PyUnit is lost. The README records this exception. It still needs to be written into the Requirements Specification.
+**Test framework note:** the Charter originally named `unittest` (PyUnit). The team uses pytest and Vitest; pytest also runs `unittest`-style tests. The exception is recorded as Requirements CHG-010, Architecture ADR-04 and Charter amendment 1.1 (OI-26 closed).
 
 ### 5.3 Test environment and data
 
-- **Local:** each developer runs Postgres in Docker (`docker compose up -d`) or with `backend/scripts/dev-postgres.sh start`, the backend on port 8000 and the frontend on port 5173.
-- **Test databases:** integration tests run inside a transaction on `shared_expense_sprint4_test` and roll back, so they leave no rows behind. Other API tests use the development database.
-- **Live server:** from Iteration 8, the kickoff and close-out regressions run on the hosted server (It8-16, It8-19). HTTPS and the secure cookie are checked in the Iteration 10 security audit (It10-1).
-- **Data:** synthetic only. The seed creates four accounts (`alice`, `bob`, `carol` and `dave` at `example.com`), two groups (Apartment 4B and Lake Weekend), one event (Lake Cabin) and nine expenses. Receipt tests use 15 synthetic receipts. No real names, cards, receipts or bank details are ever used.
-- **AI reader:** automated tests use recorded reader replies, so no real AI calls happen during a test run.
+- **Local:** Postgres in Docker (`docker compose up -d`) or `backend/scripts/dev-postgres.sh start`; backend on port 8000; frontend on port 5173.
+- **Test database:** integration tests run on `shared_expense_sprint4_test`, migrated to head `f86a0b3c25d7`, inside transactions that roll back.
+- **Demo:** the presenter laptop with `seed_monthly_report.py --refresh` data (Architecture section 9). There is no hosted server; regression runs are local.
+- **Data:** synthetic only. No real names, cards, receipts or bank details are ever used.
+- **Reader:** automated tests use a fake client, so no model calls happen during a test run. A live read is part of the accuracy run only.
 
 ## 6 Item pass/fail criteria
 
-The Requirements Specification sets the minimum each feature must do. The Project Plan says what counts as success for each milestone.
+The Requirements set the minimum each feature must do and the measurable targets; the Project Plan says what counts as success for each milestone.
 
-A test case **passes** when the actual result matches the expected result in the Test Specification. For money, matching means to the cent. A feature passes when all its test cases pass and a user can use it with little or no help. Two people outside the team check that in Iteration 10 (NFR-USE-01).
+A test case **passes** when the actual result matches the expected result in the Test Specification. For money, matching means to the cent. A feature passes when all its test cases pass.
 
-A test case **fails** when any part of the result differs. Each failure is recorded as an incident in the Test Reports, filed in JIRA with steps to reproduce, given a severity, and sent to the developer who owns it.
+A test case **fails** when any part of the result differs. Each failure is recorded as an incident in the Test Reports, filed in Jira with steps to reproduce, given a severity, and sent to the developer who owns it.
+
+**Measured targets (Requirements section 6):**
+
+| Requirement | Pass threshold |
+|---|---|
+| NFR-PER-01 | 10 users for 60 s: p95 at most 1 s for reads and at most 2 s for writes, 0 errors |
+| NFR-PER-02 | At least 90% of line items fully right on the 15-receipt set |
+| NFR-USE-01 | At least 4 of 5 first-time users add an expense within 3 minutes without help |
+| NFR-SEC-05 | The 16th login (11th registration, 21st upload) from one address in 60 s gets 429 with `Retry-After` |
+| FR-EXP-16 | Files over 10 MB get 413; wrong type, corrupt or over 25 megapixels get 422; nothing stored |
+| NFR-A11Y-02 | 0 axe violations per screen |
+| NFR-CMP-01 | No horizontal scroll at 390 px |
 
 **Status marks used in all three documents:**
 
@@ -203,75 +221,75 @@ A test case **fails** when any part of the result differs. Each failure is recor
 |---|---|
 | ✅ | Pass |
 | ❌ | Fail |
-| ⚠️ | Pass with a known gap (an incident is open) |
+| ⚠️ | Pass with a known gap (an incident or open item is recorded) |
 | 🔁 | A fix or the feature was merged after the last test run. Re-test pending. |
-| ⏳ | Not run yet, because the feature is not built |
+| ⏳ | Not run yet |
 
 **Bug severity:**
 
 | Severity | Meaning | Rule |
 |---|---|---|
-| Blocker | The app or a core flow cannot run | Fixed before any new work |
+| Blocker | The app or a core flow cannot run, or data is lost | Fixed before any new work |
 | Major | A requirement is broken or data is wrong or exposed | Fixed before the iteration's review |
-| Minor | Cosmetic, wording, or documentation | Goes to the backlog |
+| Minor | Cosmetic, wording or documentation | Goes to the backlog |
 
 Every fix adds a test that fails without it. Xander re-tests and closes the ticket.
 
-**A story can be called done when** its automated test passes, the full suite still passes, someone other than the author reviewed it, and it runs from the README (Definition of Done).
+**A story is done when** its automated test passes, the full suites still pass, someone other than the author reviewed it, and it runs from the README.
 
 **The product is ready for final delivery when:**
 
-- 100% of backend and frontend tests pass on `main`.
-- No open Blocker or Major bugs.
-- Every MUST requirement has at least one passing test case.
-- The security and ADA checklists are complete.
-- The load check and the receipt accuracy run are logged in the Test Reports.
+- 100% of backend, reader and frontend tests pass on `main`. Met Dec 6 (376, 40, 686).
+- No open Blocker or Major bugs. Met Dec 6.
+- Every Must requirement has at least one passing test case. Met Dec 6, except the measured-only NFRs listed below.
+- The security checklist is complete. Met Dec 6 (Architecture 13.1).
+- The load check, receipt accuracy run, usability test and manual accessibility pass are logged in the Test Reports. Load check met Dec 6; the other three are open on Dec 6 and are reported as open if not run before the demo.
 
 ## 7 Test deliverables
 
 Besides this Test Plan, the test deliverables are:
 
-- **[Test Specification](testspecification.md):** every test case, with its purpose, starting conditions, test data, steps and expected results.
+- **[Test Specification](testspec.md):** every test case, with its purpose, starting conditions, test data, steps and expected results.
 - **[Test Reports](testreports.md):** the results of each run, made up of incidents, defects and changes.
-- **Automated tests:** the code in `backend/tests` and `frontend/tests`, run with the commands in Section 11.
-- **JIRA bug tickets:** one per incident, with severity, owner and steps.
-- **Iteration 10 records:** the receipt accuracy log, the load check results and the accessibility findings report. Each is summarized in the Test Reports.
+- **Automated tests:** `backend/tests` (41 files), `frontend/tests` (47 files), `temporary-reader/tests` (3 files), run with the commands in section 11.
+- **`e2e/`:** the Selenium walkthrough and `loadcheck.py`.
+- **Jira bug tickets:** one per incident, with severity, owner and steps.
+- **Hardening records:** the load check output, the receipt accuracy log, the usability notes and the accessibility findings, each summarized in the Test Reports.
 
 ## 8 Testing tasks
 
-The table lists each test deliverable and the work needed to produce it.
-
 | Deliverable | Activities | Owner | When |
 |---|---|---|---|
-| Test Plan | Analyze the requirements for each feature. Decide what can and cannot be tested. Choose the approach and tools. Estimate the effort (in the Team Effort Estimation). Set the testing schedule. | Xander | Iteration 5; updated each close-out |
-| Test Specification | Analyze the requirements. Write a test case for every testable feature in this plan, with data, steps and expected results. Link each case to its automated test. | Xander, with each feature owner | Before or with each feature |
-| Test Reports | Run the test cases at each close-out. Record incidents and defects. Set each one's severity. Decide what must change in the system. File change requests in JIRA for the developer. Re-test fixes and close tickets. | Xander | Every Friday close-out; final report Dec 2 |
+| Test Plan | Analyze the requirements for each feature. Decide what can and cannot be tested. Choose the approach and tools. Estimate the effort (Team Effort Estimation). Set the testing schedule. | Xander | Iteration 5; updated each close-out; final Dec 6 |
+| Test Specification | Analyze the requirements. Write a test case for every testable feature in this plan, with data, steps and expected results. Link each case to its automated test and its requirement IDs. | Xander, with each feature owner | Before or with each feature |
+| Test Reports | Run the test cases at each close-out. Record incidents and defects. Set each one's severity. Decide what must change in the system. File change requests in Jira for the developer. Re-test fixes and close tickets. | Xander | Every Friday close-out; final run Dec 6 |
 
 ## 9 Roles and responsibilities
 
 | Person | Testing responsibility |
 |---|---|
-| Xander McKie | Owns the three test documents, the regression run at every close-out, end-to-end and accessibility runs, the receipt accuracy set, and the final test report |
-| Lukas Viskovic | API tests for every backend route he writes; security checklist and fixes |
-| Cole Hanson | Component tests for every screen he writes; screen reader pass; AI reader tests with recorded replies |
-| Mick Leinbach | Migrations run cleanly on an empty database; seed works; load check |
+| Xander McKie | Owns the three test documents, the regression run at every close-out, end-to-end, accessibility and usability runs, the receipt accuracy set, the load check run and the final test report |
+| Lukas Viskovic | API tests for every backend route; route-authorization regression; security checklist and fixes |
+| Cole Hanson | Component tests for every screen; reader tests with a fake client; screen reader and keyboard pass |
+| Mick Leinbach | Migrations run cleanly on an empty database; single-head test; seeds work; load check on the demo laptop |
 
-Testing time is part of each person's hours in the Team Effort Estimation (document 6).
+Testing time is part of each person's hours in the Team Effort Estimation.
 
 ## 10 Schedule
 
-This follows the Iteration 8 to 10 plan. Thanksgiving week (Iteration 9) has reduced capacity. Feature freeze was planned for Friday Nov 20, and code freeze for Wednesday Dec 2. Iteration 8 features were not built, so that freeze did not happen.
+Feature freeze was Wednesday Dec 2; hardening ran to Dec 6; delivery is Monday Dec 7 (Requirements CHG-007).
 
-| When | Test activity | Status on Nov 24 |
+| When | Test activity | Status on Dec 6 |
 |---|---|---|
-| Every pull request | Both suites run by hand before merging | GitHub Actions not set up |
-| Every Friday close-out | Full regression; failures filed as JIRA bugs | Ongoing |
+| Every pull request | All three suites run by hand before merging | Ongoing |
+| Every Friday close-out | Full regression; failures filed as Jira bugs | Ongoing |
 | Iteration 5 (Oct 26 to 30) | First full regression, E2E walkthrough, phone width, accessibility scan, security probes | Done Oct 30 |
-| Iteration 6 (Nov 2 to 6) | Upload tests; reading tests with recorded AI replies; first 15-receipt accuracy run | Upload tests are in the repo. The temporary reader has unit tests with a fake client (32 passed on Nov 24). The 15-receipt accuracy run is not done. |
-| Iteration 7 (Nov 9 to 13) | Review math, settlement, receipt picture deletion | API tests and the frontend screens are on local main. Frontend suite: 587 passed on Nov 24. See the Test Reports for that run. |
-| Iteration 8 (Nov 16 to 20) | Monday kickoff regression on the live server, including re-tests of every repeat case (It8-16). Tests for budgets, analysis, recurring bills, activity, notifications and every blocked admin path (It8-18). Friday freeze close-out regression (It8-19). | There is no hosted server. Budgets, analysis, recurring bills, and notifications stay skipped. |
-| Iteration 9 (Nov 23 to 27) | Admin, activity, and a local regression. Stretch is no-go. | Dec 2: activity and admin tests are in the suite. Stretch is no-go. The regression is local pytest, Vitest, and the reader suite. |
-| Iteration 10 (Nov 30 to Dec 4) | Security audit with rate limits and HTTPS (It10-1). ADA checklist and screen reader pass (It10-2). Load check (It10-3). Full test pass and final Test Report on Wednesday Dec 2 (It10-5). First-time-user check (It10-7). | Planned |
+| Iteration 6 (Nov 2 to 6) | Upload tests; reader tests with a fake client; 15-receipt test set built | Done (reader landed Nov 21) |
+| Iteration 7 (Nov 9 to 13) | Review math, settlement, receipt picture deletion | Done Nov 19 to 24 |
+| Iteration 8 (Nov 16 to 20) | Budgets, analysis, recurring bills, notifications | Done; passed Dec 6 |
+| Iteration 9 (Nov 23 to 27) | Admin boundary and activity | Done Dec 2 |
+| Iteration 10 (Nov 30 to Dec 4) | Security audit (rate limits, route-authorization regression, upload limits), load check, full test pass and final report | Done Dec 6 (Test Reports 2.5) |
+| Before the demo (Dec 6 to 7) | Load check on the demo laptop; receipt accuracy run; usability test; keyboard and screen reader pass | Open |
 | Monday Dec 7 | Final presentation and delivery | Planned |
 
 ## 11 How to run the tests
@@ -309,4 +327,12 @@ py -3.12 -m venv .venv
 
 The browser check uses Selenium. It does not replace the unit tests. It saves the user-guide screenshots and writes `userguide-images/checklist.md`. Receipt review is not part of this run.
 
-A unit-test run is green only when the backend, temporary reader, and frontend commands finish with zero failures. The browser walkthrough is a separate check.
+**Load check** (database seeded with `python seed_monthly_report.py --refresh`, backend on port 8000 with one worker; from the repository root with the backend virtual environment active):
+
+```bash
+python e2e/loadcheck.py 10 60
+```
+
+It prints requests, errors and p50, p95 and max per endpoint. Pass: 0 errors, p95 at most 1000 ms for reads and 2000 ms for `POST /expenses` (NFR-PER-01). Restart the backend first: the login rate limit allows 15 logins a minute per address, and the script logs in 10 users.
+
+A unit-test run is green only when the backend, temporary reader, and frontend commands finish with zero failures. The browser walkthrough and the load check are separate checks.

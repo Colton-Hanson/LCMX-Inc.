@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 1.4 Draft, December 2, 2026 |
-| Status | Draft. A new run is added at every close-out. The final report comes from the full test pass on Dec 2. |
+| Version and date | 2.0, December 6, 2026 |
+| Status | Final for delivery. The final run is section 2.5, on `main` at `c4bbcd2`. |
 
 ## Revision history
 
@@ -34,6 +34,7 @@ Viskovic, Lukas
 | 1.2 | Nov 19, 2026 | Xander McKie | Local regression after bringing Iteration 7 onto `main`. Leftovers, stretch no-go, and the ticket comments for this week. |
 | 1.3 | Nov 24, 2026 | Xander McKie | Added the Nov 24 local run: frontend 587 passed, temporary reader 32 passed, backend 264 passed and 6 skipped. Specification link fixed to `testspec.md`. |
 | 1.4 | Dec 2, 2026 | Xander McKie | Local regression after activity and the admin screens. Stretch stays no-go. `GET /users` (BUG-04) is closed. No server run. |
+| 2.0 | Dec 6, 2026 | Xander McKie | Run 5 on `c4bbcd2`: all three suites, the frontend build, security probes, the load check (NFR-PER-01) and a timed rebuild. Every open incident re-tested; all nine closed. Change requests and the not-yet-tested list brought up to date. |
 
 ## Contents
 
@@ -51,12 +52,15 @@ Viskovic, Lukas
 
 This document records the outcome of the system tests run so far. Incidents, defects and the changes that need to be made are presented here formally. They are separate things, but they are kept together in this one document.
 
-It covers two checks so far:
+It covers five runs and checks:
 
 - **Run 1, Friday Oct 30, 2026:** the Iteration 5 close-out. A full regression of everything built at the time.
-- **Check 2, Monday Nov 16, 2026:** a code check of `main` at `83aaf1f` (Nov 13). It read the code behind each open incident and listed what merged since Oct 30. It ran no tests, so a fix it found is marked 🔁 (re-test pending), not ✅.
+- **Check 2, Monday Nov 16, 2026:** a code check of `main` at `83aaf1f` (Nov 13). It ran no tests, so a fix it found is marked 🔁 (re-test pending), not ✅.
+- **Run 3, Nov 19, 2026:** local regression after Iteration 7 reached `main`.
+- **Run 4, Dec 2, 2026:** local regression after activity and the site-admin screens.
+- **Run 5, Sunday Dec 6, 2026:** the final verification run on the pushed commit `c4bbcd2`, including probes, the load check and a timed rebuild. It is the baseline the other documents cite.
 
-The test cases named here are written out in the [Test Specification](testspecification.md). The status marks are defined in the [Test Plan](testplan.md#6-item-passfail-criteria).
+The test cases named here are written out in the [Test Specification](testspec.md). The status marks are defined in the [Test Plan](testplan.md#6-item-passfail-criteria).
 
 ---
 
@@ -287,23 +291,81 @@ The 5 skips are still `test_sprint8_pending.py`: going over a goal, the mid-mont
 
 No-go. Budgets and analysis are still not in this build, and the plan holds stretch until those musts are done. Password reset, the formal ADA audit, and group budget goals stay stretch. Cole has not signed the activity or admin review.
 
+### 2.5 Run 5: Dec 6, 2026 (final verification on `c4bbcd2`)
+
+The final run for release 1.0. It used a clean clone of `main` at `c4bbcd2`, so every result below can be reproduced from the repository.
+
+| Item | Detail |
+|---|---|
+| Date | Sunday Dec 6, 2026 |
+| Run by | Xander McKie (with Claude running the commands in a cloud workspace) |
+| Code | `main` at `c4bbcd2`, clean clone |
+| Environment | 2-vCPU Linux workspace; Python 3.13; Node 22; PostgreSQL 16 (local server, not Docker). The README targets Python 3.12; the pinned packages installed and ran on 3.13 without change. |
+| Databases | `shared_expense_sprint4_test` for pytest, `shared_expense_dev` for probes and the load check; both migrated from empty to head `f86a0b3c25d7` |
+| Data | `seed_monthly_report.py --refresh`: 7 synthetic customers, 3 groups, 2 events, 262 expenses with confirmed receipts, 20 budgets, 79 settlements, 1 site admin |
+
+**Suites**
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend | `python -m pytest -q` in `backend/` | 376 passed, 0 skipped, 0 failed (46 s) |
+| Frontend | `npx vitest run` in `frontend/` | 47 files, 686 passed, 0 failed (63 s) |
+| Frontend build | `npm run build` | Succeeded |
+| Temporary reader | `python -m pytest -q` in `temporary-reader/` | 40 passed, 0 failed. Fake client, no network. |
+
+**Probes against the running API** (Uvicorn, one worker, demo seed)
+
+| Probe | Expected | Result | Test case |
+|---|---|---|---|
+| `GET /users` | 404 | 404 | TC-SEC-02 |
+| `GET /groups` with no cookie | 401 | 401 | TC-SEC-01 |
+| `GET /admin/summary` with no cookie | 401 | 401 | TC-SEC-01 |
+| Register with password `alllowercase1` | 422 | 422 | TC-ACC-04 |
+| 16 bad logins from one address in a minute | 15 × 401 then 429 with `Retry-After` | 15 × 401, then 429, `Retry-After: 60` | TC-SEC-03 |
+| Alice's `GET /balances` after seeding | Not empty | 15 balance rows, net $919.76 | TC-DAT-02 |
+| Create an expense with category `Groceries` | Saved and listed as `groceries` | Saved and listed as `groceries` | TC-EXP-02 |
+| Group admin removes a member who owes $363.06, no confirmation | 409 with `confirmation_required` | 409, `confirmation_required: true`, balance 363.06 | TC-GRP-10 |
+| Secrets: `git grep` for keys and passwords outside tests and seeds; `git ls-files` for `.env` | Nothing found | Nothing found | TC-SEC-04 |
+
+**Load check (TC-PER-01, NFR-PER-01).** `python e2e/loadcheck.py 10 60`: 10 virtual users for 60 seconds, each logging in once and then looping over groups, balances, group expenses, activity, the monthly analysis and one new even-split expense.
+
+| Endpoint | Requests | p50 ms | p95 ms | Max ms |
+|---|---|---|---|---|
+| `GET /groups` | 509 | 151 | 264 | 385 |
+| `GET /balances` | 509 | 197 | 305 | 451 |
+| `GET /groups/{id}/expenses` | 509 | 165 | 286 | 423 |
+| `GET /activity` | 509 | 159 | 267 | 435 |
+| `GET /groups/{id}/analysis` | 509 | 167 | 286 | 397 |
+| `POST /expenses` | 509 | 281 | 451 | 717 |
+| **All** | **3,054** | **178** | **344** | **717** |
+
+0 errors, 50.9 requests a second. Target met: reads p95 at most 1,000 ms and writes at most 2,000 ms. An earlier run the same day with an inline version of the script gave 2,892 requests, 0 errors, p95 366 ms. The demo laptop will be slower or faster than this workspace, so the check is repeated there before the demo.
+
+**Timed rebuild (TC-DAT-01).** Empty `shared_expense_dev` to head in 0.7 s; `seed_monthly_report.py --refresh` in 4.9 s.
+
+**Result.** Every automated case passes. All nine incidents are closed (section 3). Four manual checks are still open: the receipt accuracy run (TC-RCP-05), the keyboard and screen-reader pass (TC-A11Y-02), the first-time-user test (TC-USE-01) and the load check on the demo laptop. HTTPS (TC-SEC-05) does not apply to the local demo.
+
+#### Stretch goal
+
+Final position: the Web API stretch goal is done (`/api/docs`, user guide API section) and AI receipt reading with review is done with the fallback reader. The formal ADA audit is partial. Password reset is deferred. Comments, reactions and advice were cut on Dec 2.
+
 ---
 
 ## 3 Incidents
 
 This section defines the incidents found while testing the system. It grows as more are found. Each Incident ID is the test case it ties to plus a letter, so TC-SEC-02-A is the first incident from test case TC-SEC-02. The JIRA bug number is shown with it. BUG-09 came from a document review, not a test case, so it keeps only its bug number.
 
-| Incident ID | Bug | Title | Severity | Owner | Status (Dec 2) |
+| Incident ID | Bug | Title | Severity | Owner | Status (Dec 6) |
 |---|---|---|---|---|---|
-| [TC-DAT-01-A](#tc-dat-01-a-bug-01-two-migration-heads-after-pr-9) | BUG-01 | Two migration heads after PR #9 | Blocker | Mick | 🔁 Fixed in code |
-| [TC-EXP-13-A](#tc-exp-13-a-bug-02-expense-routes-read-a-removed-column) | BUG-02 | Expense routes read a removed column | Blocker | Mick, Lukas | 🔁 Fixed in code |
-| [TC-DAT-02-A](#tc-dat-02-a-bug-03-seed-leaves-balances-empty) | BUG-03 | Seed leaves Balances empty | Major | Mick | ❌ Open |
+| [TC-DAT-01-A](#tc-dat-01-a-bug-01-two-migration-heads-after-pr-9) | BUG-01 | Two migration heads after PR #9 | Blocker | Mick | ✅ Closed Dec 6. One head; TC-DAT-01 passes. |
+| [TC-EXP-13-A](#tc-exp-13-a-bug-02-expense-routes-read-a-removed-column) | BUG-02 | Expense routes read a removed column | Blocker | Mick, Lukas | ✅ Closed Dec 6. TC-EXP-01 and TC-EXP-13 pass. |
+| [TC-DAT-02-A](#tc-dat-02-a-bug-03-seed-leaves-balances-empty) | BUG-03 | Seed leaves Balances empty | Major | Mick | ✅ Closed Dec 6. Seeded Balances are filled; TC-DAT-02 passes. |
 | [TC-SEC-02-A](#tc-sec-02-a-bug-04-get-users-open-to-anyone) | BUG-04 | `GET /users` open to anyone | Major (security) | Lukas | ✅ Closed Dec 2. The route is gone. `test_user_list_route_is_gone` expects 404. |
-| [TC-GRP-10-A](#tc-grp-10-a-bug-05-member-who-owes-money-removed-without-warning) | BUG-05 | Member who owes money removed without warning | Major | Lukas | 🔁 Fixed in code |
-| [TC-GRP-15-A](#tc-grp-15-a-bug-06-group-lists-live-only-in-the-browser) | BUG-06 | Group lists live only in the browser | Major | Lukas, Cole | ❌ Partly fixed |
-| [TC-EXP-02-A](#tc-exp-02-a-bug-07-no-category-on-expenses) | BUG-07 | No category on expenses | Major | Mick, Lukas, Cole | ❌ Open |
-| [TC-SEC-03-A](#tc-sec-03-a-bug-08-no-rate-limit-on-login) | BUG-08 | No rate limit on login | Major | Lukas | ❌ Open. Rate limiting is not built. |
-| [BUG-09](#bug-09-readme-out-of-date) | BUG-09 | README out of date | Minor | Xander | ❌ Open |
+| [TC-GRP-10-A](#tc-grp-10-a-bug-05-member-who-owes-money-removed-without-warning) | BUG-05 | Member who owes money removed without warning | Major | Lukas | ✅ Closed Dec 6. Probe against real data returns 409; TC-GRP-10 passes. |
+| [TC-GRP-15-A](#tc-grp-15-a-bug-06-group-lists-live-only-in-the-browser) | BUG-06 | Group lists live only in the browser | Major | Lukas, Cole | ✅ Closed Dec 6. The frontend reads `GET /groups`; TC-GRP-15 and TC-EXP-14 pass. |
+| [TC-EXP-02-A](#tc-exp-02-a-bug-07-no-category-on-expenses) | BUG-07 | No category on expenses | Major | Mick, Lukas, Cole | ✅ Closed Dec 6. Category saved and listed; TC-EXP-02 passes. |
+| [TC-SEC-03-A](#tc-sec-03-a-bug-08-no-rate-limit-on-login) | BUG-08 | No rate limit on login | Major | Lukas | ✅ Closed Dec 6. 16th login gets 429; TC-SEC-03 passes. |
+| [BUG-09](#bug-09-readme-out-of-date) | BUG-09 | README out of date | Minor | Xander | ✅ Closed Dec 6. README status section and sprint days corrected. |
 
 ### TC-DAT-01-A (BUG-01): Two migration heads after PR #9
 
@@ -317,7 +379,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Blocker |
 | Steps Required to Produce Incident | 1. Check out `e72a276`.<br>2. Create an empty database.<br>3. Run `alembic upgrade head`.<br>4. Run `alembic upgrade heads`. |
 | Responder | Mick Leinbach, Developer (owner). The fix was committed by Xander McKie. |
-| Current Status | Fixed in code. Re-test pending. |
+| Current Status | Closed Dec 6. Alembic has one head (`f86a0b3c25d7`); an empty database migrates in 0.7 s (TC-DAT-01, run 5). |
 | Cause | The new migration named an older revision as its parent instead of the newest one. |
 | Resolution | `a1f1e00` joined `04994c4898a2` to the main chain and added `test_alembic_heads::test_alembic_has_a_single_head`, so a second head now fails the suite. On Nov 16 the chain at `83aaf1f` has one head. |
 | Addressed Date | November 1, 2026 |
@@ -337,7 +399,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Blocker |
 | Steps Required to Produce Incident | 1. Check out `e72a276` and log in as a member of a group.<br>2. Send `POST /expenses` with a valid expense.<br>3. Send `GET /groups/{id}/expenses`. |
 | Responder | Mick Leinbach and Lukas Viskovic, Developers (owners). The fix was committed by Xander McKie. |
-| Current Status | Fixed in code. Re-test pending. |
+| Current Status | Closed Dec 6. Expense create and list pass in all 376 backend tests and the load check (TC-EXP-01, TC-EXP-13, run 5). |
 | Cause | A model change was merged without updating the code that reads the field, and without a full test run. |
 | Resolution | `a1f1e00` restored `Expense.created_at` and updated `test_expense_integration.py`. |
 | Addressed Date | November 1, 2026 |
@@ -357,7 +419,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major |
 | Steps Required to Produce Incident | 1. Build an empty database and run the seed (TC-DAT-01).<br>2. Log in as Alice.<br>3. Open Balances. |
 | Responder | Mick Leinbach, Developer |
-| Current Status | Open. `seed.py` is unchanged on this point at `83aaf1f`. |
+| Current Status | Closed Dec 6. Both seeds now write balances (`test_seed_updates_balances`); Alice's Balances show 15 rows after `seed_monthly_report.py` (run 5). |
 | Cause | `seed.py` writes expense and split rows directly instead of going through the expense save service, so the balance rows the API would write are never made. |
 | Resolution | Planned: create the seed expenses through `create_expense_transaction` in `expense_persistence`, the same path `POST /expenses` uses. |
 | Addressed Date | TBD (was planned for Iteration 6) |
@@ -397,7 +459,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major |
 | Steps Required to Produce Incident | 1. Do TC-EXP-01, so Bob owes Alice $31.62 in Road Trip.<br>2. As Alice, send `DELETE /groups/{id}/members/{bob_id}` without confirming. |
 | Responder | Lukas Viskovic, Developer |
-| Current Status | Fixed in code. Re-test pending. |
+| Current Status | Closed Dec 6. The probe against seeded data returned 409 with `confirmation_required` for a member owing $363.06 (run 5). |
 | Cause | The balance check was a placeholder written before expenses existed. Its tests stubbed the balance, so the placeholder was never exercised. |
 | Resolution | `80d43c6` adds up the member's real balance rows in the group. The API answers 409 with the balance and asks for confirmation until the admin sends the request again with `?confirm=true`. The tests now use a real balance row. |
 | Addressed Date | October 31, 2026 |
@@ -417,7 +479,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major |
 | Steps Required to Produce Incident | 1. Log in as Bob, who belongs to two groups, in a fresh browser.<br>2. Open Home.<br>3. Open one of his groups by its link. |
 | Responder | Lukas Viskovic (backend) and Cole Hanson (frontend), Developers |
-| Current Status | Partly fixed. The backend is done; the frontend is open. |
+| Current Status | Closed Dec 6. Group lists, events and the split default come from the server; no browser storage is used for them (run 5). |
 | Cause | The frontend was built before list routes existed and kept the lists in browser storage as a stopgap (`groupCache.js`, `eventCache.js`, `splitDefault.js`). |
 | Resolution | Backend: `80d43c6` added `GET /groups`, `GET /groups/{id}`, `GET /groups/{id}/events`, and `GET` and `PUT /groups/{id}/split-default`, with tests. Frontend: planned. Replace the three browser stores with these routes, as Lukas's Sprint 5 handoff describes. Not done at `83aaf1f`. |
 | Addressed Date | October 31, 2026 (backend). Frontend TBD. |
@@ -437,7 +499,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major |
 | Steps Required to Produce Incident | 1. Open Add Expense and look for a category field.<br>2. Read the request body that `POST /expenses` accepts. |
 | Responder | Mick Leinbach, Lukas Viskovic and Cole Hanson, Developers |
-| Current Status | Open. Planned for Iteration 8. |
+| Current Status | Closed Dec 6. Category is on create, edit, receipt confirm and Add Expense; the probe saved and listed `groceries` (run 5). |
 | Cause | Category was scheduled with the budget work in Iteration 8, but FR-EXP-01 asks for it on every expense. |
 | Resolution | Planned in Iteration 8: the column (It8-1), the API (It8-7) and the picker (It8-12). The `expenses.category` column already exists with a check that allows only food, rent, entertainment and other. The Iteration 8 proposal is free text up to 30 characters with four suggestions, so It8-1 changes that check if the proposal is accepted. |
 | Addressed Date | TBD (Iteration 8) |
@@ -457,7 +519,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Major |
 | Steps Required to Produce Incident | 1. Send `POST /auth/login` for `alice@example.com` with a wrong password 25 times in a row. |
 | Responder | Lukas Viskovic, Developer |
-| Current Status | Open. Planned for Iteration 10. |
+| Current Status | Closed Dec 6. Login, admin login, registration and upload are rate-limited; the 16th login got 429 with `Retry-After: 60` (run 5). |
 | Cause | Not built yet. It is scheduled with the security work. |
 | Resolution | Planned: rate limiting on login, register and receipt upload (It10-1). |
 | Addressed Date | TBD (Iteration 10) |
@@ -477,7 +539,7 @@ This section defines the incidents found while testing the system. It grows as m
 | Severity | Minor |
 | Steps Required to Produce Incident | 1. Read the README next to `backend/.env.example` and the code on `main`. |
 | Responder | Xander McKie |
-| Current Status | Open. The README was updated on Nov 11, but it still lists `JWT_SECRET`, says sprints run Monday to Sunday, and lists expenses, splits and balances as "Planned, not built yet". It also still says `get_member_balance()` returns 0.0, which stopped being true on Oct 31 (BUG-05). |
+| Current Status | Closed Dec 6. The README lists `EMAIL_VERIFICATION_SECRET`, says sprints run Monday to Friday, and its built-versus-planned section matches `c4bbcd2`. |
 | Cause | The README was not updated as features landed. |
 | Resolution | Planned: see the change request in Section 5.1. |
 | Addressed Date | TBD |
@@ -499,15 +561,15 @@ Every incident so far turned out to be a real defect in the code or the document
 | Requirement gap | BUG-07 | No category on expenses. |
 | Documentation | BUG-09 | The README fell behind the code. |
 
-**By severity on Nov 16:**
+**By severity on Dec 6:**
 
-| Severity | Found | Fixed in code | Partly fixed | Open |
-|---|---|---|---|---|
-| Blocker | 2 | 2 | 0 | 0 |
-| Major | 6 | 1 | 1 | 4 |
-| Minor | 1 | 0 | 0 | 1 |
+| Severity | Found | Closed after re-test | Open |
+|---|---|---|---|
+| Blocker | 2 | 2 | 0 |
+| Major | 6 | 6 | 0 |
+| Minor | 1 | 1 | 0 |
 
-Three Majors from the Oct 30 list (BUG-03 and BUG-06) are still open. BUG-04 was closed on Dec 2 by removing `GET /users`. Rate limiting (BUG-08) is still not built.
+Every incident from the Oct 30 list is closed after a re-test on Dec 6. No new incident was found in run 5. The lesson that stands: three of the nine (BUG-03, BUG-05, BUG-06) passed their own unit tests while the real path was broken, which is why each Major now has a probe or end-to-end check against real data.
 
 ---
 
@@ -515,18 +577,18 @@ Three Majors from the Oct 30 list (BUG-03 and BUG-06) are still open. BUG-04 was
 
 ### 5.1 Change requests
 
-These are the changes the system needs, sent to the developer who owns each one.
+These are the changes the system needed, sent to the developer who owns each one, with the result.
 
-| For | Change needed | Owner | Target |
+| For | Change needed | Owner | Result |
 |---|---|---|---|
-| BUG-03 | Create the seed expenses through `create_expense_transaction`, so balances are filled in | Mick | Iteration 8 review (Nov 20) |
-| BUG-04 | Remove `GET /users` | Lukas | Done Dec 2. `test_user_list_route_is_gone` expects 404. |
-| BUG-06 | Replace `groupCache.js`, `eventCache.js` and `splitDefault.js` with the new group, event and split-default routes | Cole | Iteration 8 review (Nov 20) |
-| BUG-07 | Category on the expense routes and on Add Expense | Mick, Lukas, Cole | Iteration 8 (It8-1, It8-7, It8-12) |
-| BUG-08 | Rate limiting on login, register and receipt upload | Lukas | Iteration 10 (It10-1) |
-| BUG-09 | README: `EMAIL_VERIFICATION_SECRET` in place of `JWT_SECRET`, sprints Monday to Friday, what is built now, the real member balance check, and the project tree | Xander | Iteration 8 |
-| OI-26 | Write the pytest and Vitest exception (in place of `unittest`) into the Requirements Specification. The README has had it since Nov 11. | Xander | Iteration 8 |
-| Process | GitHub Actions running both suites on every pull request. It was planned for Iteration 6 and is not on `main`. It would have caught BUG-01 and BUG-02 before the merge. | Xander | TBD |
+| BUG-03 | Seed expenses through the save service so balances are filled | Mick | Done; verified Dec 6 |
+| BUG-04 | Remove `GET /users` | Lukas | Done Dec 2; verified Dec 6 |
+| BUG-06 | Replace the browser group, event and split-default caches with the server routes | Cole | Done; verified Dec 6 |
+| BUG-07 | Category on the expense routes and on Add Expense | Mick, Lukas, Cole | Done; verified Dec 6 |
+| BUG-08 | Rate limiting on login, register and receipt upload | Lukas | Done Dec 4; verified Dec 6 |
+| BUG-09 | README status, variables and sprint days | Xander | Done Dec 6 |
+| OI-26 | Record the pytest and Vitest exception | Xander | Done: Requirements CHG-010, Architecture ADR-04, Charter amendment 1.1 |
+| Process | GitHub Actions running all suites on every pull request; it would have caught BUG-01 and BUG-02 before the merge | Xander | Not done. Recommended for any work after delivery. |
 
 ### 5.2 Changes verified by a test run
 
@@ -540,24 +602,39 @@ These are the changes the system needs, sent to the developer who owns each one.
 | `GET /users` removed (BUG-04) | Dec 2 | `test_user_list_route_is_gone` |
 | Activity lists only the caller's expenses and payments | Dec 2 | `test_activity_is_private_to_the_people_involved` |
 | Admin login, four counts, and the blocked paths | Dec 2 | `test_every_blocked_admin_path` |
+| Migration chain single head; receipt branches merged (BUG-01) | Dec 4 | TC-DAT-01, run 5 |
+| Seeds write balances (BUG-03) | Dec 4 | `test_seed_updates_balances`, probe in run 5 |
+| Real balance check on removal (BUG-05) | Oct 31 | Probe in run 5 |
+| Server group lists and split default used by the frontend (BUG-06) | Nov 24 | TC-GRP-15, TC-EXP-14, run 5 |
+| Category on expenses (BUG-07) | Dec 4 | `test_it8_category_analysis`, probe in run 5 |
+| Rate limiting (BUG-08) | Dec 4 | `test_it10_rate_limit`, probe in run 5 |
+| Route-authorization regression test | Dec 4 | TC-SEC-06 |
+| 7-day picture cleanup job | Dec 4 | TC-RCP-11 |
+| Grant and revoke site admins | Dec 4 | TC-ADM-04 |
+| Creator may edit an expense; delete stays admin-only | Dec 6 | TC-EXP-18 |
+| Profile photo upload | Dec 6 | TC-ACC-17 |
 
 ### 5.3 Changes waiting for a re-test
 
-| Change | Commit | Re-test with |
-|---|---|---|
-| Migration chain joined, single-head test added (BUG-01) | `a1f1e00` | TC-DAT-01 |
-| `Expense.created_at` restored (BUG-02) | `a1f1e00` | TC-EXP-01, TC-EXP-13 |
-| Real balance check on member removal (BUG-05) | `80d43c6` | TC-GRP-10, with the probe against real data |
-| Group, event and split-default routes (BUG-06, backend half) | `80d43c6` | TC-GRP-15, TC-EXP-14 once the frontend uses them |
-| Receipt upload and status | `2d505a4`, `bf02e10` | TC-RCP-01, 02, 04, 09, 10; TC-CMP-01 and TC-A11Y-01 on the new screens |
+None. Every change listed on Nov 16 was re-tested in run 5 (section 2.5).
 
 ---
 
 ## 6 Not yet tested
 
-Still open: the 15-receipt accuracy run, a live model call, HTTPS on a hosted server, the load check, the manual screen reader pass, the first-time-user check with two people outside the team, the Thursday rehearsal, and the backup video. The 7 day receipt cleanup job is not built. There is no deployed server, so this is not a server regression. Actual hours were not logged.
+Open on Dec 6, each with an owner, to be run before the Dec 7 demo or reported as open at delivery:
 
-Activity and the site-admin counts were covered by the Dec 2 API tests (section 2.4). The same day, in a local browser: an empty Activity page, a customer sent to Access denied from the dashboard, a staff login showing the four counts, and that staff session sent to Access denied from Home. Settle up was walked in a browser on Nov 24 (section 6.1). Budgets, the monthly report, recurring bills, notifications, and rate limiting are covered by the Dec 6 local suites (section 6.2).
+| Check | Test case | Owner | Why it is open |
+|---|---|---|---|
+| 15-receipt accuracy run with a live model call | TC-RCP-05 | Xander, Cole | Each live read spends the reader key; the set is ready |
+| Keyboard-only and screen-reader pass | TC-A11Y-02 | Cole | Manual; the Dec 6 review's recommendations are in the user guide section 3.20 and not in the code yet |
+| axe scan of the screens added since Oct 30 | TC-A11Y-01 | Cole, Xander | Needs the running app in a browser |
+| Selenium walkthrough of receipts, budgets, report, activity and admin | TC-CMP-01 | Xander | The walkthrough covers the Nov 24 screens |
+| First-time-user test with five people | TC-USE-01 | Xander | Needs outside participants |
+| Load check on the demo laptop | TC-PER-01 | Mick, Xander | Run 5 was in a cloud workspace |
+| Rehearsal and backup recording | none | Team | Planned for Dec 7 morning |
+
+HTTPS on a shared host (TC-SEC-05) does not apply: the demo runs on one laptop (Requirements CHG-014). Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
 
 ### 6.1 Run on November 24, 2026
 
@@ -593,26 +670,25 @@ Local suites after merging `frontend-sprint8-10` into local `main` and scoring a
 
 Stretch is not a go from this run. Comments, reactions, password reset, the live load check, and the two outside-user sessions were not run. Live server regression: not run. Load check result for Xander: blank. First-time users: blank. Rehearsal: blank. Backup video: blank.
 
+Section 2.5 repeats these suites on the pushed commit `c4bbcd2` and adds the probes, the load check and a timed rebuild.
+
 The Dec 6 review did not find a security defect in the merged code. The login limit is one process, which is already how the local server runs. The WCAG recommendations (focus ring on script-focused messages, inert page under a dialog, report subtitle kept, title allowed to wrap) are written in the user guide, section 3.20. They are not in the code yet. The manual screen reader pass was not run. The receipt reader is still Claude Haiku 5.5. The local Qwen model is not connected.
 
 ---
 
 ## 7 Summary
 
-Testing to date used automated unit, API and component tests, an end-to-end walkthrough with two users, phone-width and accessibility scans, and probes against real data. Features tested include:
+Testing used automated unit, API and component tests, a reader suite with a fake client, a Selenium walkthrough with two users, phone-width and accessibility scans, probes against real data, a load check and a timed rebuild. Features tested include:
 
-- Registering, logging in and out, sessions, the password rule and password change. Test cases: TC-ACC-01 to TC-ACC-12
-- Viewing and editing the profile, changing email with verification, and safe photo paths. Test cases: TC-ACC-13 to TC-ACC-15
-- Creating groups, inviting members, and accepting or declining. Test cases: TC-GRP-01 to TC-GRP-07
-- Listing and removing members, and creating events. Test cases: TC-GRP-08 to TC-GRP-13
-- Adding expenses, the three split methods, saving all or nothing, netting, balances and the expense list. Test cases: TC-EXP-01, TC-EXP-03 to TC-EXP-14
-- Login on every protected route, data exposure, rate limits and secrets. Test cases: TC-SEC-01 to TC-SEC-04
-- Phone width, accessibility, and building the demo database. Test cases: TC-CMP-01, TC-A11Y-01, TC-DAT-01, TC-DAT-02
+- Registering, logging in and out, sessions, the password rule, password change, profile, email change and profile photo. Test cases: TC-ACC-01 to TC-ACC-15, TC-ACC-17
+- Creating groups, inviting, accepting or declining, removing members with the balance check, events and event tags. Test cases: TC-GRP-01 to TC-GRP-15
+- Adding expenses, the three split methods, autosplit and the group default, all-or-nothing saves, netting, balances, edit and delete rights, settlements and recurring bills. Test cases: TC-EXP-01 to TC-EXP-18
+- Receipt upload, reading with the fallback reader, review and assignment, picture deletion and the 7-day cleanup. Test cases: TC-RCP-01 to TC-RCP-04, TC-RCP-06 to TC-RCP-11
+- Budgets, the mid-month rule, and the monthly analysis with its empty state. Test cases: TC-BUD-01 to TC-BUD-03, TC-ANL-01, TC-ANL-02
+- Activity, notifications, the site-admin login, counts, blocked paths, and granting and revoking admins. Test cases: TC-SOC-01, TC-SOC-02, TC-ADM-01 to TC-ADM-04
+- Login on every protected route, data exposure, rate limits, secrets, the route-authorization regression and safe error bodies. Test cases: TC-SEC-01 to TC-SEC-04, TC-SEC-06, TC-SEC-07
+- Phone width, accessibility scan, demo database rebuild, seeded balances and ten users at once. Test cases: TC-CMP-01, TC-A11Y-01, TC-DAT-01, TC-DAT-02, TC-PER-01
 
-On Oct 30, all 422 automated tests passed on the pre-merge code. The run found nine incidents: two Blockers, six Majors and one Minor. By the Nov 16 code check, three are fixed in code (BUG-01, BUG-02, BUG-05), one is partly fixed (BUG-06) and five are open (BUG-03, BUG-04, BUG-07, BUG-08, BUG-09).
+History: on Oct 30, all 422 automated tests passed on the pre-merge code and the run found nine incidents (two Blockers, six Majors, one Minor). The Nov 19, Nov 24 and Dec 2 local runs passed with the Sprint 8 cases skipped.
 
-On Nov 19 the local suites passed: 264 backend tests, 6 skipped, and 358 frontend tests. The skips are the Sprint 8 cases. Stretch is no-go this week. On Nov 24 the same local suites passed again (587 frontend, 32 reader, 264 backend with 6 skipped) and a Selenium walkthrough of the user guide passed 10 steps.
-
-On Dec 2 the local suites passed: 267 backend tests, 5 skipped, 587 frontend tests, and 32 reader tests. The skips are budgets, the mid-month edit rule, analysis, recurring bills, and notifications. Activity, the admin boundary, and the removal of `GET /users` passed. Stretch is no-go. There is no deployed server, so this is not a server regression. Capacity hours and the Dec 2 versus Dec 7 delivery date were not changed.
-
-On Dec 6 the local suites passed with no skips: 376 backend tests, 686 frontend tests, and 40 reader tests. The old skips now pass, including whole-month budget rescoring. Stretch is still not a go. Hours, the live server, the load check, the two outside users, the rehearsal, and the backup video are blank.
+**Final result (Dec 6, `c4bbcd2`):** backend 376 passed, frontend 686 passed, reader 40 passed, with no skips and no failures; the frontend build succeeds; every probe matched; ten simultaneous users ran for 60 seconds with 0 errors and a p95 of 344 ms; an empty database is ready in under 6 seconds. All nine incidents are closed. Of the 86 test cases, 79 pass, 2 pass with a recorded gap (TC-CMP-01, TC-A11Y-01: newer screens not yet scanned), 4 are not run (the manual checks TC-RCP-05, TC-A11Y-02 and TC-USE-01, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready except for the manual checks listed in section 6.

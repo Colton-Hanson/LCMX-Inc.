@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 1.5 Draft, December 6, 2026 |
-| Status | Draft. Budget, analysis, recurring, and notification cases now point at the tests that passed on Dec 6. Cole has not signed the admin use case. |
+| Version and date | 2.0, December 6, 2026 |
+| Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
 
 ## Revision history
 
@@ -35,6 +35,7 @@ Viskovic, Lukas
 | 1.3 | Nov 24, 2026 | Xander McKie | It7 cases now also name the frontend tests for review, settle, edit and delete, picture deletion, and the event picker. The reader cases name the temporary-reader unit tests. |
 | 1.4 | Dec 2, 2026 | Xander McKie | TC-SOC-01 and TC-ADM-01 to 03 point at the new tests. TC-SOC-02 stays skipped. TC-SEC-02 records that `GET /users` is gone. |
 | 1.5 | Dec 6, 2026 | Xander McKie | TC-BUD-01 to 03, TC-ANL-01 and 02, TC-EXP-17, and TC-SOC-02 point at the tests that passed locally. The mid-month rule is whole-month rescoring. |
+| 2.0 | Dec 6, 2026 | Xander McKie | Every status re-run on `c4bbcd2`. Use case references moved to Requirements v2.0 IDs. Old incidents BUG-03, 05, 06, 07 and 08 re-tested and closed. New cases TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06 and TC-SEC-07. TC-DAT-01, TC-DAT-02, TC-PER-01 and TC-USE-01 rewritten with measurable expected results. Mark ➖ added for not applicable. |
 
 ## Contents
 
@@ -58,9 +59,9 @@ Each case uses the fields from the course template: Test Case ID, Title, Feature
 
 - **Requirements:** the IDs in the Requirements Specification that the case checks.
 - **Covered by:** the automated test that runs the case (`file::test`), or **E2E** (the Playwright walkthrough), **Probe** (a request sent by hand against real data) or **Manual**.
-- **Status:** the result from the last test run (Oct 30, on `8c8498e`). Anything merged since then was checked in the code of `main` at `83aaf1f` (Nov 13). That check ran no tests, so a fix found there is marked 🔁 until it is re-tested.
+- **Status:** the result from the Dec 6 run on `main` at `c4bbcd2`: backend pytest 376 passed, frontend Vitest 686 passed, reader pytest 40 passed, plus the probes, load check and timed rebuild recorded in Test Reports section 2.5. Earlier results are in the Test Reports history.
 
-Cases for features that are not built yet use the same fields, so they are ready to run when the feature lands. Their steps may change as the screens are built.
+Cases for features that are deferred use the same fields, so they are ready to run if the feature is built.
 
 ### 1.1 Test case IDs
 
@@ -84,7 +85,8 @@ Each ID is `TC-` plus an area code and a number. Incidents in the Test Reports t
 | ❌ | Fail |
 | ⚠️ | Pass with a known gap (an incident is open) |
 | 🔁 | A fix or the feature was merged after the last test run. Re-test pending. |
-| ⏳ | Not run yet, because the feature is not built |
+| ⏳ | Not run yet (deferred feature, or a manual check still to do) |
+| ➖ | Not applicable to release 1.0 (the reason is in the case) |
 
 ### 1.3 Shared starting conditions
 
@@ -98,23 +100,25 @@ Unless a case says otherwise:
 
 ### 1.4 Summary
 
-| Area | Cases | ✅ | ❌ | ⚠️ | 🔁 | ⏳ |
-|---|---|---|---|---|---|---|
-| Accounts and sessions | 16 | 15 | 0 | 0 | 0 | 1 |
-| Groups, invitations, members, events | 15 | 12 | 1 | 0 | 1 | 1 |
-| Expenses, splits, balances | 17 | 10 | 1 | 3 | 2 | 1 |
-| Receipts and AI reading | 10 | 0 | 0 | 3 | 5 | 2 |
-| Budgets and analysis | 5 | 0 | 0 | 0 | 0 | 5 |
-| Activity and notifications | 2 | 0 | 0 | 0 | 0 | 2 |
-| Site admin | 3 | 0 | 0 | 0 | 0 | 3 |
-| Security, layout, accessibility, data, performance | 12 | 4 | 3 | 0 | 1 | 4 |
-| **Total** | **80** | **41** | **5** | **6** | **9** | **19** |
+Status on Dec 6, 2026, commit `c4bbcd2`.
+
+| Area | Cases | ✅ | ❌ | ⚠️ | 🔁 | ⏳ | ➖ |
+|---|---|---|---|---|---|---|---|
+| Accounts and sessions | 17 | 16 | 0 | 0 | 0 | 1 | 0 |
+| Groups, invitations, members, events | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
+| Expenses, splits, balances | 18 | 18 | 0 | 0 | 0 | 0 | 0 |
+| Receipts and AI reading | 11 | 10 | 0 | 0 | 0 | 1 | 0 |
+| Budgets and analysis | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| Activity and notifications | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Site admin | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
+| Security, layout, accessibility, data, performance, usability | 14 | 9 | 0 | 2 | 0 | 2 | 1 |
+| **Total** | **86** | **79** | **0** | **2** | **0** | **4** | **1** |
 
 ---
 
 ## 2 Accounts and sessions
 
-Use cases UC-01, UC-13 and UC-16.
+Use cases UC-ACC-01, UC-ACC-02, UC-ACC-03 and UC-GST-01.
 
 ### TC-ACC-01: Register a new account
 
@@ -130,7 +134,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/register` with the test data (or fill in the Register page and press Register).<br>2. Look up the account. |
 | Expected Results | After step 1, the server answers 201. After step 2, the account exists with the test email. |
 | Covered by | `test_auth::test_registration_succeeds` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-02: Register an email that already exists
 
@@ -146,7 +150,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/register` with the test data.<br>2. Send the same request again. |
 | Expected Results | After step 1, the server answers 201. After step 2, it answers 409 and no second account is created. |
 | Covered by | `test_auth::test_duplicate_registration_returns_409` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-03: Invalid registration
 
@@ -162,7 +166,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/register` with the bad email.<br>2. Send `POST /auth/register` with the short password. |
 | Expected Results | Both are answered 422 with the reason. No account is created. |
 | Covered by | `test_auth::test_invalid_registration_returns_422` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-04: Password rule on the server
 
@@ -178,7 +182,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/register` straight to the API once for each password, each with a new email.<br>2. As Alice, send `POST /auth/change-password` once for each password. |
 | Expected Results | The first three are refused (no capital, then no symbol, then no symbol). The last is accepted. Both routes behave the same. |
 | Covered by | Probe; `test_auth::test_change_password_rejects_short_password`, `test_change_password_rejects_password_without_capital`, `test_change_password_rejects_password_without_symbol` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe: registering with `alllowercase1` returned 422. |
 
 ### TC-ACC-05: Password rule in the browser
 
@@ -194,7 +198,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Enter the email and the weak password.<br>2. Press Register.<br>3. Replace the password with the good one. |
 | Expected Results | After step 1, each unmet rule is shown. After step 2, nothing is sent to the server. After step 3, no rule is shown as unmet and the form can be sent. |
 | Covered by | `validators.test.js`, `forms.test.jsx` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-06: Email case ignored
 
@@ -210,7 +214,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Register with the mixed-case email.<br>2. Log in with the lowercase email. |
 | Expected Results | After step 2, the login succeeds into the same account made in step 1. |
 | Covered by | `test_auth::test_registration_and_login_ignore_email_case` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-07: Same error for a wrong password and an unknown email
 
@@ -226,7 +230,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/login` with the wrong password.<br>2. Send `POST /auth/login` with the unknown email. |
 | Expected Results | Both are answered 401 with the same wording. |
 | Covered by | `test_auth::test_bad_login_returns_401`, `test_unknown_email_login_returns_same_401` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-08: Log in, see who I am, log out
 
@@ -242,7 +246,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /auth/login` with the test data.<br>2. Send `GET /auth/me`.<br>3. Send `POST /auth/logout`.<br>4. Send `GET /auth/me` again. |
 | Expected Results | After step 2, the server answers 200 with Ann's account. After step 4, it answers 401. |
 | Covered by | `test_auth::test_login_me_logout_flow` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-09: Expired or revoked session
 
@@ -258,7 +262,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `GET /auth/me` with the expired cookie.<br>2. Send `GET /auth/me` with the revoked cookie. |
 | Expected Results | Both are answered 401. No server error. |
 | Covered by | `test_auth::test_expired_session_returns_401`, `test_revoked_session_returns_401` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-10: Change password
 
@@ -274,7 +278,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. In browser one, send `POST /auth/change-password` with both passwords.<br>2. In browser two, send `GET /auth/me`.<br>3. Log in with the new password.<br>4. Repeat step 1 with a wrong current password, a short new password, a new password with no capital, and one with no symbol. |
 | Expected Results | After step 1, the change is saved. After step 2, the old session gets 401. Step 3 succeeds. Each attempt in step 4 is refused and changes nothing. |
 | Covered by | `test_auth::test_change_password_succeeds_and_revokes_session`, `test_change_password_rejects_wrong_current_password`, `test_change_password_rejects_short_password`, `test_change_password_rejects_password_without_capital`, `test_change_password_rejects_password_without_symbol` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-11: Guest opens an internal page
 
@@ -290,7 +294,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Open each address in turn. |
 | Expected Results | Each one sends the browser to `/login`. |
 | Covered by | `routeGuard.test.jsx` (12 tests); E2E step 8 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-12: Passwords never stored in plain text
 
@@ -306,7 +310,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Register the account.<br>2. Read `users.password_hash` for that email. |
 | Expected Results | The value is an Argon2 hash starting with `$argon2id$`. It never contains the password. |
 | Covered by | Database check (Oct 30) |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-13: View and edit the profile name
 
@@ -322,7 +326,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `GET /profile` (or open Settings).<br>2. Send `PATCH /profile` with only the new name.<br>3. Send `GET /profile`.<br>4. Send `PATCH /profile` with the blank name. |
 | Expected Results | After step 3, the name is `Alice Park` and every other field is unchanged. Step 4 is refused and the name stays `Alice Park`. |
 | Covered by | `test_profile::test_patch_*` (5 tests), `settings.test.jsx` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-14: Email change needs verification
 
@@ -338,7 +342,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `POST /profile/email-change` with the new email.<br>2. Send `GET /profile`.<br>3. Send `POST /profile/email-change/confirm` with a wrong token, then with the right token.<br>4. Request a change to the taken email, then to the same email. |
 | Expected Results | After step 2, the email is still `alice@example.com`. In step 3, the wrong token is refused and the right token changes the email. Both requests in step 4 are refused. |
 | Covered by | `test_profile::test_email_change_*`, `test_confirm_*` (8 tests) |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-15: Profile photo path is safe
 
@@ -354,7 +358,7 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Send `PATCH /profile` with each path as the photo. |
 | Expected Results | All three are refused. The photo is not changed. |
 | Covered by | `test_profile::test_patch_rejects_*photo*` (3 tests) |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ACC-16: Password reset
 
@@ -370,13 +374,30 @@ Use cases UC-01, UC-13 and UC-16.
 | Test Actions | 1. Ask for a reset link from the login page.<br>2. Open the link from the email.<br>3. Set the new password.<br>4. Log in with the old password, then the new one. |
 | Expected Results | A reset email arrives. After step 3, the old password is refused and the new one works. |
 | Covered by | Planned |
-| Status | ⏳ Not built. Built only if both kept stretch goals (Web API reference and ADA audit) are done first. |
+| Status | ⏳ Deferred stretch goal (Requirements Q-011). Not built. |
+
+
+### TC-ACC-17: Upload a profile photo only the owner can see
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-ACC-17 |
+| Title | Upload a profile photo only the owner can see |
+| Feature/Subfeature | Accounts / Profile photo |
+| Purpose | To ensure a customer can add a photo, that it is resized safely, and that nobody else can read it. |
+| Requirements | FR-ACC-18 |
+| Initial Conditions | Alice and Bob are logged in. |
+| Test Data | A small JPEG; a 3 MB JPEG; a text file renamed `.jpg` |
+| Test Actions | 1. As Alice, `POST /profile/photo` with the small JPEG.<br>2. As Alice, `GET /profile/photo`.<br>3. Upload the 3 MB file and the renamed text file.<br>4. As Alice, `DELETE /profile/photo`, then `GET` it again. |
+| Expected Results | Step 1 sets `photo_url`; step 2 returns a 256 px JPEG. Step 3 gives 413 and 422 and nothing changes. Step 4 then gives 404. |
+| Covered by | `test_dec6_profile_photo` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ---
 
 ## 3 Groups, invitations, members and events
 
-Use cases UC-04, UC-05 and UC-06.
+Use cases UC-GRP-01, UC-GRP-02 and UC-GRP-03.
 
 ### TC-GRP-01: Create a group
 
@@ -392,7 +413,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. On `/groups/new`, enter the name, pick the type and press Create (or send `POST /groups`).<br>2. Repeat for the other three types. |
 | Expected Results | Each group is created (201). Alice is listed as its accepted admin. All four types are accepted. |
 | Covered by | `test_groups::test_create_group_success`, `test_all_valid_group_types` (4); E2E step 1 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-02: Bad group type or logged out
 
@@ -408,7 +429,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Send `POST /groups` with the test data.<br>2. Send `POST /groups` with a valid type and no session. |
 | Expected Results | Step 1 is answered 422. Step 2 is answered 401. No group is created. |
 | Covered by | `test_groups::test_create_group_invalid_type`, `test_create_group_unauthenticated` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-03: Cancel group creation
 
@@ -424,7 +445,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Fill in the form.<br>2. Press Cancel. |
 | Expected Results | No group is created and no request is sent. |
 | Covered by | `createGroup.test.jsx` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-04: Invite by email
 
@@ -440,7 +461,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. As Alice, invite Bob from the group (or send `POST /groups/{id}/invitations`).<br>2. Log in as Bob and open Home (or send `GET /groups/invitations/pending`). |
 | Expected Results | After step 2, Bob sees a pending invitation to Road Trip. |
 | Covered by | `test_invitations::test_invitation_created`, `test_pending_invitations`; E2E steps 1 and 2 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-05: Invite twice, or invite an unregistered email
 
@@ -456,7 +477,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Invite Bob again.<br>2. Invite the unregistered email. |
 | Expected Results | Step 1 is answered 409. Step 2 is reported as registration required, and no membership is created. |
 | Covered by | `test_invitations::test_duplicate_invitation_returns_409`, `test_unregistered_email` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-06: Accept or decline
 
@@ -472,7 +493,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. As Bob, press Accept on Home.<br>2. As Carol, press Decline on Home. |
 | Expected Results | After step 1, Road Trip appears under Bob's groups without a reload. After step 2, Carol has no Road Trip membership. |
 | Covered by | `test_invitations::test_accept_invitation`, `test_decline_invitation`; `invites.test.jsx`; E2E step 3 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-07: Only the invitee can answer; outsiders cannot invite
 
@@ -488,7 +509,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. As Dave, try to accept Bob's invitation.<br>2. As Dave, try to invite Carol to Road Trip. |
 | Expected Results | Both are refused. Nothing changes. |
 | Covered by | `test_invitations::test_only_invitee_can_accept`, `test_outsider_cannot_invite` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-08: List members
 
@@ -504,7 +525,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. As Alice, send `GET /groups/{id}/members`.<br>2. As Bob, send the same request.<br>3. As Dave, send the same request. |
 | Expected Results | Alice and Bob see the member list. Dave is refused. |
 | Covered by | `test_memberships::test_admin_can_list_members`, `test_regular_member_can_list_members`, `test_outsider_cannot_list_members` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-09: Remove a member with zero balance
 
@@ -520,7 +541,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Press Remove next to Carol in Group settings (or send `DELETE /groups/{id}/members/{carol_id}`). |
 | Expected Results | Carol is removed at once. |
 | Covered by | `test_memberships::test_admin_can_remove_member` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-10: Remove a member who still owes money
 
@@ -536,7 +557,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Press Remove next to Bob (or send `DELETE /groups/{id}/members/{bob_id}`).<br>2. Confirm in the warning (or send the request again with `?confirm=true`). |
 | Expected Results | After step 1, a warning shows the balance and Bob stays in the group (the API answers 409 and asks for confirmation). After step 2, Bob is removed. |
 | Covered by | Probe against real data; `test_memberships::test_balance_requires_confirmation`, `test_balance_removal_with_confirmation` |
-| Status | 🔁 Failed Oct 30 (BUG-05): the probe removed Bob with no warning, while the unit tests passed on a stubbed $25 balance. Fixed in code at `80d43c6` (Oct 31): the check now adds up real balance rows, and the tests use a real balance row. Re-test pending. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe against the demo seed: removing a member of Apartment 4B who owes $363.06 without confirmation returned 409 with `confirmation_required`. BUG-05 closed. |
 
 ### TC-GRP-11: Sole admin removes themself; non-admin removes someone
 
@@ -552,7 +573,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. As Alice, try to remove Alice.<br>2. As Bob, try to remove Carol. |
 | Expected Results | Both are refused. Nobody is removed. |
 | Covered by | `test_memberships::test_sole_admin_cannot_remove_self`, `test_regular_member_cannot_remove` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-12: Create an event for all or some members
 
@@ -568,7 +589,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. On `/groups/{id}/events/new`, create `Gas stops` for all members (or send `POST /events`).<br>2. Create `Dinner` for Alice and Bob. |
 | Expected Results | Both are created (201) with exactly the chosen members and are listed on the group page. |
 | Covered by | `test_events::test_create_event_success`, `test_event_with_subset_of_members`; E2E step 4 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-13: Event with no members, outsiders, pending or duplicate members
 
@@ -584,7 +605,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Send `POST /events` once with each member list. |
 | Expected Results | Each is answered 422. No event is created. |
 | Covered by | `test_events::test_empty_participants_rejected` and 4 more |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-GRP-14: Tag an expense to an event
 
@@ -600,7 +621,7 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Add the expense and pick `Dinner` as its event.<br>2. Open Balances as Alice, then as Carol. |
 | Expected Results | Bob owes Alice $15.00 more. Carol's balance does not change. |
 | Covered by | `addExpense.test.jsx` (event picker), `test_expense_mutations` (event on create and edit) |
-| Status | ⚠️ The event picker and `event_id` are in the app as of Nov 24. The rule that an event expense includes only that event's members is not enforced by the backend, so this case is not a full pass. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). An expense's event must belong to its group; picking an event fills the participants with that event's members, and the user can still change them (FR-GRP-14). |
 
 ### TC-GRP-15: My groups on a second device
 
@@ -616,13 +637,13 @@ Use cases UC-04, UC-05 and UC-06.
 | Test Actions | 1. Log in as Bob in the fresh browser.<br>2. Open Home and `/groups`.<br>3. Open one group by its link. |
 | Expected Results | Both groups are listed by name. The group page shows the group's real name. |
 | Covered by | E2E; `test_groups::test_list_groups_requires_auth`, `test_groups_list_only_accepted_memberships`, `test_group_detail_access_and_members` (added Oct 31) |
-| Status | ⚠️ API passed earlier. As of Nov 24 the frontend reads `GET /groups` and does not keep the group list in browser storage (`groupCache.js` and `eventCache.js` are gone). A second-device walkthrough was not repeated on Nov 24. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The frontend reads `GET /groups`; nothing is kept in browser storage. BUG-06 closed. |
 
 ---
 
 ## 4 Expenses, splits and balances
 
-Use cases UC-07, UC-09 and UC-10.
+Use cases UC-EXP-01, UC-EXP-05, UC-EXP-06, UC-EXP-07 and UC-SET-01.
 
 ### TC-EXP-01: Add an expense with an even split
 
@@ -638,7 +659,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Open Add Expense from the Road Trip page.<br>2. Enter the test data.<br>3. Look at the preview.<br>4. Press Save. |
 | Expected Results | After step 3, the preview shows Alice $31.63 (+1¢) and Bob $31.62, with the extra cent flagged. After step 4, the page says "Expense 'Gas' saved: $63.25 shared by 2 people". |
 | Covered by | `test_expenses::test_create_expense_success`; `addExpense.test.jsx`; E2E steps 5 and 6 |
-| Status | 🔁 Passed on `8c8498e` (Oct 30). On `e72a276` creating an expense returned 500 (BUG-02). Fixed in code at `a1f1e00` (Nov 1). Re-test pending. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-02: Category on an expense
 
@@ -654,7 +675,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. On Add Expense, enter the test data and choose Food.<br>2. Save.<br>3. Open the expense. |
 | Expected Results | The expense is saved with category Food. |
 | Covered by | None yet |
-| Status | ❌ Fail (Oct 30, BUG-07). Still open on Nov 16: the `expenses.category` column exists in the database, but `POST /expenses` and Add Expense have no category field. Planned in Iteration 8 (It8-1, It8-7, It8-12). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe: an expense saved with category `Groceries` is stored and listed as `groceries`. BUG-07 closed. |
 
 ### TC-EXP-03: Invalid expense input
 
@@ -670,7 +691,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Send `POST /expenses` once with each bad value.<br>2. Type the 101-character title on Add Expense. |
 | Expected Results | Each is refused with a reason. Nothing is saved. |
 | Covered by | `test_expense_validation::test_invalid_expense_schema` (11 cases); `expenseValidators.test.js` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-04: Payer or participant outside the group
 
@@ -686,7 +707,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. As Alice, send `POST /expenses` with Dave as payer.<br>2. As Alice, send it with Dave in the split.<br>3. As Dave, send an expense for Road Trip. |
 | Expected Results | All three are refused. Nothing is saved. |
 | Covered by | `test_expense_validation::test_rejects_*` (4 tests) |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-05: Even split with a remainder
 
@@ -702,7 +723,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Run the split calculator on each amount. |
 | Expected Results | $10.00 gives $3.34, $3.33 and $3.33, and the person with the extra cent is named. The shares always add up to the total. |
 | Covered by | `test_split_calculator::test_even_split_with_remainder`, `test_one_cent_split_between_three_members` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-06: Custom amounts
 
@@ -718,7 +739,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Run the split calculator on each set. |
 | Expected Results | The first is accepted. The second is refused because it does not add up to the total. |
 | Covered by | `test_split_calculator::test_custom_split`, `test_custom_amounts_must_match_the_total` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-07: Percentages
 
@@ -734,7 +755,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Run the split calculator on each set. |
 | Expected Results | The first gives $50.00, $30.00 and $20.00. The second is refused because it does not total 100%. |
 | Covered by | `test_split_calculator::test_percentage_split`, `test_percentage_rounding`, `test_percentages_must_total_100` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-08: Switch from an automatic split to a manual one
 
@@ -750,7 +771,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Pick Even.<br>2. Switch to Custom.<br>3. Change Bob's amount to $25.00 and leave Alice's at $25.00, then change Bob's to $30.00. |
 | Expected Results | The preview updates after every step. Save is blocked while the amounts do not match the total and allowed when they do. |
 | Covered by | `addExpense.test.jsx`, `splits.test.js` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-09: Saving is all or nothing
 
@@ -766,7 +787,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Save the expense through the expense save service. |
 | Expected Results | The save fails, and the expense and its splits are rolled back. No rows are left. |
 | Covered by | `test_expense_integration::test_failed_balance_update_rolls_back_expense` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-10: Opposite debts net out
 
@@ -782,7 +803,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Save both expenses.<br>2. Read the balance between Alice and Bob. |
 | Expected Results | One balance: Bob owes Alice $10.00. |
 | Covered by | `test_expense_integration::test_opposite_debts_are_netted` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-11: Balances page
 
@@ -798,7 +819,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Open `/balances`. |
 | Expected Results | "Bob owes you +$31.62" (Bob's name, or his email if he has not set one) and "You owe $0.00". |
 | Covered by | `balances.test.jsx` (17 tests); E2E step 7 |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-12: Balances stay inside each group, and private
 
@@ -814,7 +835,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. As Alice, send `GET /balances`.<br>2. As Dave, ask for those groups' balances. |
 | Expected Results | Alice sees a separate balance for each group. Dave sees none. |
 | Covered by | `test_expense_integration::test_balances_are_group_specific`, `test_balance_routes::test_user_cannot_see_another_groups_balances` |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-13: List a group's expenses
 
@@ -830,7 +851,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. As Alice, open the Road Trip page (or send `GET /groups/{id}/expenses`).<br>2. As Dave, send the same request. |
 | Expected Results | Alice sees the expenses newest first, each with her share. Dave is refused. |
 | Covered by | `test_expense_integration::test_api_lists_expenses_and_balances`, `test_expenses::test_list_expenses_*`, `groupExpenses.test.jsx` |
-| Status | 🔁 Passed on `8c8498e`; failed on `e72a276` with a 500 (BUG-02). Fixed in code at `a1f1e00` (Nov 1). Re-test pending. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-14: Default split for a group
 
@@ -846,7 +867,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. In browser one, save the default in Group settings.<br>2. In browser two, open Add Expense for Road Trip. |
 | Expected Results | Browser two starts at Alice 60% and Bob 40%. |
 | Covered by | `splitDefaultPanel.test.jsx`; `test_memberships::test_split_default_round_trip_and_reset` and 3 more (added Oct 31) |
-| Status | ⚠️ Pass with a known gap (Oct 30, BUG-06): the default is saved only in the browser. Still open on Nov 16: the backend added `GET` and `PUT /groups/{id}/split-default` at `80d43c6`, but the frontend still uses browser storage (`splitDefault.js`). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The default is saved on the server (`PUT /groups/{id}/split-default`). BUG-06 closed. |
 
 ### TC-EXP-15: Edit and delete an expense
 
@@ -862,7 +883,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Edit `Gas` to $70.00 and save.<br>2. Open Balances.<br>3. Delete `Gas`, reading the confirmation before confirming.<br>4. Open Balances. |
 | Expected Results | After step 2, Bob owes Alice $35.00. The confirmation in step 3 says what is lost and what is kept. After step 4, Bob owes Alice $0.00. |
 | Covered by | `test_it7_financial_consistency::test_delete_forty_dollar_split_puts_both_balances_back` and `test_delete_after_repayment_creates_refund_obligation`. Edit after a partial payment: `test_edit_after_partial_repayment_recalculates_remaining_debt`. |
-| Status | ⚠️ API passed Nov 19. The screen is in the app and covered by `expenseEditDelete.test.jsx` (passed Nov 24). Edit and delete are still admin-only. The agreed rule is payer, creator, and group admin. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Edit rights changed Dec 6 (creator or group admin); see TC-EXP-18. |
 
 ### TC-EXP-16: Settle up in full or in part
 
@@ -878,7 +899,7 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Open Settle Up for Alice and read the wording.<br>2. Record $20.00 and confirm.<br>3. Open Balances and history as Bob, then as Alice.<br>4. Try to record $50.00. |
 | Expected Results | Step 1 says the app records a payment made outside it and moves no money. After step 3, $11.62 is left and both users' history shows the payment. Step 4 is refused because it is more than what is owed. A settlement that is never submitted leaves the balance as it was. A member who is not on the debt is refused. |
 | Covered by | `test_settlements::test_partial_repayment_updates_balance_and_history` ($20.00 of $50.00 leaves $30.00), `test_cancelled_settlement_changes_nothing`, `test_unrelated_member_cannot_record`; `settleUp.test.jsx` |
-| Status | ⚠️ API passed Nov 19. The settle screen is in the app and covered by `settleUp.test.jsx` (passed Nov 24). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-EXP-17: Recurring bill repeats monthly
 
@@ -894,13 +915,30 @@ Use cases UC-07, UC-09 and UC-10.
 | Test Actions | 1. Add the bill with "repeats monthly" turned on.<br>2. Run the daily job for next month's due date.<br>3. Run it again the same day.<br>4. Open Balances. |
 | Expected Results | After step 2, one new copy of `Rent` exists for that month. Step 3 adds nothing. Balances include each copy once. |
 | Covered by | `test_it8_recurring_api::test_recurring_catchup_and_no_duplicates` |
-| Status | ✅ Pass (Dec 6 local run). A second run on the same day creates nothing. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
+
+
+### TC-EXP-18: Who may edit and delete an expense
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-EXP-18 |
+| Title | Who may edit and delete an expense |
+| Feature/Subfeature | Expenses / Edit and delete rights |
+| Purpose | To ensure the expense's creator or a group admin can edit, only a group admin can delete, and anyone else is refused before anything changes. |
+| Requirements | FR-EXP-32, BR-EXP-01 |
+| Initial Conditions | "Road Trip" with Alice (admin), Bob and Carol accepted. Bob created a $30.00 expense; Bob also created one from a confirmed receipt. |
+| Test Data | New title "Gas, corrected" |
+| Test Actions | 1. As Bob, edit his manual expense.<br>2. As Bob, edit his receipt expense through `PUT /receipts/{id}/confirmed`.<br>3. As Carol, edit Bob's expense.<br>4. As Bob, delete his expense.<br>5. As Alice, delete it. |
+| Expected Results | Steps 1 and 2 succeed and `can_edit` is true for Bob. Step 3 gets 403 and nothing changes. Step 4 gets 403. Step 5 succeeds and balances return to their earlier values. |
+| Covered by | `test_dec6_creator_edit`; `test_it8_receipt_linkage`; `expenseEditDelete.test.jsx` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ---
 
 ## 5 Receipts and AI reading
 
-Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11). The team chose a small Qwen vision model as the AI reader, and it is being connected. Until it lands, every receipt on `main` stays at status `uploaded`.
+Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The connected reader is the Haiku 5.5 fallback in `temporary-reader/`; the decided target is a local Qwen model, not yet connected (Architecture ADR-12). Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
 
 ### TC-RCP-01: Upload a JPEG photo or a PDF
 
@@ -916,7 +954,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Pick Apartment 4B and the JPEG, then press Upload.<br>2. Repeat with the PDF.<br>3. At phone width, take a photo with the camera and upload it. |
 | Expected Results | Each upload is accepted (201) with status `uploaded` and a clear success indicator, and the reading screen opens. The file is stored privately, and its path is never sent back to the browser. |
 | Covered by | `test_receipts::test_valid_upload_creates_private_file_and_uploaded_row`, `test_get_receipt_uploaded_returns_empty_items_without_file_path`; `receiptScreens.test.jsx`, `receiptsApi.test.js`; planned Playwright check at phone width |
-| Status | 🔁 Merged Nov 8 to 11 (`2d505a4`, `bf02e10`). Not yet in a recorded run. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-02: Upload the wrong type, an oversized file or a corrupt file
 
@@ -932,7 +970,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Upload each file in turn. |
 | Expected Results | Each is refused and nothing is saved. Wrong type: 415 `wrong_format`. Too large: 413 `file_too_large`. Not a real image, empty or protected: 422 `corrupt_file`. Each error carries a message and an action, and the screen shows both. |
 | Covered by | `test_receipts::test_invalid_upload_reports_cause_and_action`, `test_oversize_file_is_rejected_before_persisting`; `receiptErrors.test.js`, `receiptScreens.test.jsx` |
-| Status | 🔁 Merged Nov 8 to 11. Not yet in a recorded run. The 10 MB limit is a default until the team agrees on one (`MAX_RECEIPT_MB`). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The limit is 10 MB (`MAX_RECEIPT_MB`) and 25 megapixels (Requirements Q-004). |
 
 ### TC-RCP-03: AI reads a receipt
 
@@ -948,7 +986,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Run the reading step with a recorded reply.<br>2. Send `GET /receipts/{id}`.<br>3. Open the reading screen. |
 | Expected Results | The status moves from `uploaded` to `reading` to `read`. The reply is checked as valid JSON before saving. Decided Nov 19: the reader returns store, location, date, each item (name, quantity, price, line total), subtotal, tax, tip, and total. Those fields are saved and shown in receipt order. |
 | Covered by | `temporary-reader/tests/test_reader.py` (fake client, no network), `test_receipts::test_get_receipt_read_returns_ordered_items`, `test_get_receipt_processing_states` |
-| Status | ⚠️ Unit tests for the temporary reader passed Nov 24 (32 tests, fake client). A live read was not part of that run. The reader is not inside the backend. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Reader tests use a fake client; a live read is part of TC-RCP-05. |
 
 ### TC-RCP-04: AI cannot read it
 
@@ -964,7 +1002,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Run the reading step with the bad reply.<br>2. Open the receipt's screen. |
 | Expected Results | The status is `failed`, a state of its own, not an upload error. Decided Nov 19: that happens for bad JSON after one retry, a timeout, or no items found. If the items do not add up, the app shows a warning and still lets you review. The screen says it was uploaded but could not be read, and offers manual entry. |
 | Covered by | `test_receipts::test_reading_failure_is_its_own_state`; `receiptScreens.test.jsx`; `temporary-reader/tests/test_reader.py::test_two_bad_replies_raise` |
-| Status | ⚠️ The `failed` screen is in the app. The temporary reader marks a bad reply as failed after one retry. That path is unit tested with a fake client, not with a live call. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-05: Reading accuracy across lighting and formats
 
@@ -980,7 +1018,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Upload each receipt.<br>2. Compare the store, date, items and prices to the answer key.<br>3. Record the accuracy for each condition. |
 | Expected Results | Accuracy for each condition is logged in the Test Reports and meets the NFR-PER-02 target. |
 | Covered by | Manual |
-| Status | ⏳ The temporary reader is connected for local use. The 15-receipt accuracy run has not been done. |
+| Status | ⏳ Not run. The 15-receipt set exists (SCRUM-113). Owner Xander, before the demo. Target: at least 90% of line items fully right (NFR-PER-02). |
 
 ### TC-RCP-06: Review and assign items
 
@@ -996,7 +1034,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Open the review screen.<br>2. Edit, assign and leave items as in the test data.<br>3. Look at each person's total before saving. |
 | Expected Results | Every item can be edited. An item can be shared by some people, and the people left off it do not take a share. The unassigned item is left out. $10.00 across three people is accepted as 3.34, 3.33, and 3.33. 3.33 three times is refused and writes nothing. |
 | Covered by | `test_receipt_confirmation::test_ten_dollar_line_shared_by_two_of_three_leaves_the_third_unchanged`, `test_unassigned_item_is_excluded`, `test_ten_dollars_across_three_people_accepts_the_extra_cent`, `test_shares_short_one_cent_are_rejected_and_save_nothing`; `receiptReview.test.jsx` |
-| Status | ⚠️ API passed Nov 19. The review screen tests in `receiptReview.test.jsx` passed in the Nov 24 frontend run (587 tests, no failures). A browser walkthrough with a live receipt was not repeated that day. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-07: Cancel the review, then save
 
@@ -1012,7 +1050,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Press Cancel.<br>2. Open the review again, fill it in and press Save.<br>3. Open Balances. |
 | Expected Results | After step 1, nothing is saved. The receipt stays at `read`, with no expense and no balance change. After step 2, one expense with its splits and balances is saved and the receipt is marked confirmed. The picture stays until someone deletes it. Step 3 shows the new balances. |
 | Covered by | `test_receipt_confirmation::test_cancel_confirm_saves_nothing`, `test_confirmation_persists_everything_atomically`; `receiptReview.test.jsx` |
-| Status | ⚠️ API passed Nov 19. The review screen is in the app and covered by `receiptReview.test.jsx` (passed Nov 24). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-08: Delete the receipt picture, keep the items
 
@@ -1028,7 +1066,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Press Delete picture and read the confirmation.<br>2. Confirm.<br>3. Repeat on another receipt with the delete forced to fail. |
 | Expected Results | The confirmation says the items are kept. After step 2, the picture is gone and the items remain. After step 3, the picture is still there. A picture nobody confirms is kept 7 days, then deleted, and the receipt is marked abandoned. |
 | Covered by | `test_receipt_management::test_delete_picture_preserves_items_expense_and_receipt`, `test_failed_commit_restores_original_picture`; `deletePicture.test.jsx` |
-| Status | ⚠️ API passed Nov 19. The dialog is in the app and covered by `deletePicture.test.jsx` (passed Nov 24). The 7 day cleanup job is not built. The `abandoned` status exists. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The 7-day cleanup is TC-RCP-11. |
 
 ### TC-RCP-09: Receipts stay private to the group
 
@@ -1044,7 +1082,7 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. As Dave, upload the JPEG to Apartment 4B.<br>2. As Dave, send `GET /receipts/{id}`.<br>3. With no session, repeat steps 1 and 2.<br>4. As Alice, ask for the ID that does not exist. |
 | Expected Results | Step 1 is answered 403 and nothing is saved. Step 2 is refused. Step 3 is answered 401. Step 4 is answered 404. |
 | Covered by | `test_receipts::test_not_group_member_cannot_upload`, `test_get_receipt_requires_accepted_group_membership`, `test_unauthenticated_upload_is_rejected`, `test_get_receipt_requires_authentication`, `test_get_missing_receipt_returns_404` |
-| Status | 🔁 Merged Nov 8 to 11. Not yet in a recorded run. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-10: Upload is all or nothing
 
@@ -1060,13 +1098,30 @@ Use cases UC-02, UC-08 and UC-14. Uploading works on `main` (merged Nov 8 to 11)
 | Test Actions | 1. Upload the JPEG. |
 | Expected Results | The upload fails with error `upload_failed`. No receipt row is saved, and the stored file is removed. |
 | Covered by | `test_receipts::test_failed_database_commit_removes_saved_file` |
-| Status | 🔁 Merged Nov 8 to 11. Not yet in a recorded run. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
+
+
+### TC-RCP-11: Unconfirmed pictures expire after 7 days
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-RCP-11 |
+| Title | Unconfirmed pictures expire after 7 days |
+| Feature/Subfeature | Receipts / Retention |
+| Purpose | To ensure a picture nobody confirms is deleted after 7 days, its receipt is marked abandoned, extracted data is kept, and one bad file does not stop the job. |
+| Requirements | FR-EXP-34, BR-RCP-01 |
+| Initial Conditions | Receipts in each state (`uploaded`, `read`, `failed`, `reading`, `confirmed`) with file ages of 6 and 8 days; one receipt whose file is missing. |
+| Test Data | File modification times set in the test |
+| Test Actions | 1. Run `python -m scripts.cleanup_receipt_pictures`. |
+| Expected Results | Unconfirmed pictures older than 7 days are deleted and their receipts become `abandoned`; items stay. `reading` and `confirmed` receipts and 6-day-old files are untouched. The missing file is reported and the job continues. |
+| Covered by | `test_it10_final_hardening::test_expiry_preserves_records`, `test_cleanup_continues_after_failure` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). The job is not scheduled on the demo laptop; it is run by hand (Requirements Q-009). |
 
 ---
 
 ## 6 Budgets and analysis
 
-These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `test_sprint8_pending.py` is gone. A mid-month goal edit rescores the whole month.
+Use cases UC-BUD-01 and UC-ANL-01. A mid-month goal edit rescores the whole month (BR-BUD-02).
 
 ### TC-BUD-01: Set a monthly goal per category
 
@@ -1082,7 +1137,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Set the goal.<br>2. Add the expense.<br>3. Open the budget screen.<br>4. Set the goal again as per person instead of total, if that option is built. |
 | Expected Results | After step 3, Food shows $120.00 spent of $300.00. Step 4 shows each person's part of the goal. |
 | Covered by | `test_it8_budget_api::test_group_budget_access`, `test_custom_personal_and_per_member_goals`; `budgets.test.jsx` |
-| Status | ✅ Pass (Dec 6 local run). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-BUD-02: Go over a goal
 
@@ -1098,7 +1153,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Add the expense.<br>2. Open the budget screen. |
 | Expected Results | The expense saves. Food shows $320.00 of $300.00 and is flagged as over. |
 | Covered by | `test_it8_budget_api::test_exceeded_budget_never_blocks_expense` |
-| Status | ✅ Pass (Dec 6 local run). The expense saves and the goal is flagged over. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-BUD-03: Edit a goal mid-month
 
@@ -1114,7 +1169,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Change the goal.<br>2. Open the budget screen. |
 | Expected Results | The new limit applies to spending from the first of the month through the day you are viewing, including expenses from before the edit. The expense is still saved. An edit cannot be stored with a past effective date. |
 | Covered by | `test_it8_budget_api::test_mid_month_edit_rescores_the_whole_month` and `test_edits_cannot_be_backdated` |
-| Status | ✅ Pass (Dec 6 local run). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ANL-01: Analysis for a month or a date range
 
@@ -1130,7 +1185,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Open analysis for November.<br>2. Switch to the date range. |
 | Expected Results | Each view shows each member's contribution against the configured split, spending by category and by store, and a category chart. A range can cover up to 12 months. |
 | Covered by | `test_it8_analysis_api::test_analysis_metrics_and_date_range`; `report.test.jsx` |
-| Status | ✅ Pass (Dec 6 local run) for the API totals, the date range, and the report screen. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ANL-02: New account with no history
 
@@ -1146,11 +1201,13 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Open the analysis page. |
 | Expected Results | The defined empty state is shown. No broken or empty chart. |
 | Covered by | `test_it8_analysis_api::test_analysis_empty_invalid_and_private`; `report.test.jsx` |
-| Status | ✅ Pass (Dec 6 local run). An empty month returns zero totals. The report page says "No expenses in this range". |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ---
 
 ## 7 Activity and notifications
+
+Use cases UC-SOC-01 and UC-SOC-02.
 
 ### TC-SOC-01: Activity history
 
@@ -1166,7 +1223,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Add the expense and the settlement.<br>2. Open activity as Alice, then as Bob, then as Dave. |
 | Expected Results | Alice and Bob each see the expense and the settlement. Dave sees neither. |
 | Covered by | `test_activity::test_activity_is_private_to_the_people_involved` |
-| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-SOC-02: Notifications
 
@@ -1182,11 +1239,13 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. As Alice, add the expense.<br>2. As Bob, open the bell menu.<br>3. Mark the notification read.<br>4. Turn notifications off in Bob's settings and repeat step 1.<br>5. As Dave, open the bell menu. |
 | Expected Results | After step 2, Bob sees the notification and an unread count. After step 3, the count clears. After step 4, Bob gets no new notification. Dave sees none of Bob's. |
 | Covered by | `test_it8_notifications::test_expense_activity_and_notifications`; `notificationsBell.test.jsx` |
-| Status | ✅ Pass (Dec 6 local run). The actor is not notified. The other person on the expense is. An outsider does not see that notice. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ---
 
 ## 8 Site admin
+
+Use cases UC-ADM-01 and UC-ADM-02.
 
 ### TC-ADM-01: Admin login
 
@@ -1202,7 +1261,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Log in as the admin on the admin login page.<br>2. Try Alice's login there.<br>3. Try the wrong password. |
 | Expected Results | Step 1 opens the dashboard. Steps 2 and 3 get the same generic error wording as a failed user login. |
 | Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
-| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ADM-02: Admin dashboard
 
@@ -1218,7 +1277,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Open the dashboard. |
 | Expected Results | It shows only uptime, error log count, total users and flagged issues, as decided in OI-13. No per-user or per-group data. |
 | Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
-| Status | ✅ Pass (Dec 2 local run). The dashboard JSON has the four counts and no email field. |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-ADM-03: Admin tries to open user data; non-admin opens an admin page
 
@@ -1234,11 +1293,30 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. As the admin, request Alice's group, expenses and balances.<br>2. As Alice, open the admin dashboard and its routes.<br>3. Read the admin access log. |
 | Expected Results | Every request in steps 1 and 2 is blocked. Each one is in the log from step 3. |
 | Covered by | `test_admin_boundary::test_every_blocked_admin_path` |
-| Status | ✅ Pass (Dec 2 local run, section 2.4 of the Test Reports). |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
+
+
+### TC-ADM-04: Grant and revoke site admins
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-ADM-04 |
+| Title | Grant and revoke site admins |
+| Feature/Subfeature | Admin / Admin accounts |
+| Purpose | To ensure an admin can add and remove other admins, that revoking ends their sessions, and that the last admin cannot be removed. |
+| Requirements | FR-ADM-08, BR-ADM-02 |
+| Initial Conditions | One active admin, logged in. |
+| Test Data | New admin `staff2@example.com` with a password that meets FR-ACC-03 |
+| Test Actions | 1. `POST /admin/users` with the new admin.<br>2. `POST` the same email again.<br>3. Log in as the new admin, then revoke them from the first account with `DELETE /admin/users/{id}`.<br>4. Use the new admin's session.<br>5. Try to revoke the first (now last) admin. |
+| Expected Results | Step 1 returns 201. Step 2 returns 409. Step 4 returns 401. Step 5 returns 409 "Cannot revoke the last active admin." |
+| Covered by | `test_admin_boundary::test_grant_and_revoke_admin` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). API only; the dashboard has no buttons for this yet. |
 
 ---
 
 ## 9 Security, layout, accessibility, data and performance
+
+Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-USE.
 
 ### TC-SEC-01: Every protected route needs a session
 
@@ -1254,7 +1332,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Call each route with no cookie. |
 | Expected Results | Each is answered 401. |
 | Covered by | `*_requires_authentication` and `*_unauthenticated_*` tests |
-| Status | ✅ Pass (Oct 30) |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe: `GET /groups` and `GET /admin/summary` with no cookie returned 401. |
 
 ### TC-SEC-02: No route exposes other users' data
 
@@ -1269,8 +1347,8 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Data | `GET /users` |
 | Test Actions | 1. Send the request with no cookie. |
 | Expected Results | 401, or the route no longer exists. |
-| Covered by | Probe |
-| Status | ✅ Pass (Dec 2): the route is removed. `test_admin_boundary::test_user_list_route_is_gone` expects 404. |
+| Covered by | `test_users_privacy::test_users_endpoint_is_removed`, `test_users_endpoint_is_not_in_openapi`, `test_admin_boundary::test_user_list_route_is_gone`; probe |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe: `GET /users` returned 404; `test_users_endpoint_is_not_in_openapi` passes. |
 
 ### TC-SEC-03: Login is rate limited
 
@@ -1285,8 +1363,8 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Data | `alice@example.com` with a wrong password, 25 times in a row |
 | Test Actions | 1. Send `POST /auth/login` 25 times. |
 | Expected Results | After a limit, the server answers 429. |
-| Covered by | Probe |
-| Status | ❌ Fail (Oct 30, BUG-08): 25 answers of 401, no limit. Still open on Nov 16. Planned in the Iteration 10 security audit (It10-1). |
+| Covered by | `test_it10_rate_limit::test_limited_routes`, `test_reset_and_independent_keys`; probe |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Probe: 15 bad logins returned 401, the 16th returned 429 with `Retry-After: 60`. BUG-08 closed. |
 
 ### TC-SEC-04: Secrets stay out of git
 
@@ -1301,8 +1379,8 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Data | Search terms for keys, secrets and passwords |
 | Test Actions | 1. Run `git grep` for each term. |
 | Expected Results | Only `.env.example` placeholders and test or seed values are found. |
-| Covered by | `git grep` (Oct 30) |
-| Status | ✅ Pass (Oct 30) |
+| Covered by | `git grep` and `git ls-files` before delivery |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). `git grep` for keys and passwords outside tests and seeds found nothing; no `.env` file is tracked. |
 
 ### TC-SEC-05: HTTPS and secure cookie
 
@@ -1311,14 +1389,47 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Case ID | TC-SEC-05 |
 | Title | HTTPS and secure cookie |
 | Feature/Subfeature | Security / Transport |
-| Purpose | To ensure the live site only works over HTTPS and its login cookie cannot be read by scripts. |
+| Purpose | To ensure any shared deployment only works over HTTPS and its login cookie cannot be read by scripts. |
 | Requirements | NFR-SEC-01 |
-| Initial Conditions | The app is deployed on the live server. |
-| Test Data | The live address over `http://` |
+| Initial Conditions | The app is deployed on a shared host reachable from another machine. |
+| Test Data | The host address over `http://` |
 | Test Actions | 1. Open the live address over HTTP.<br>2. Log in and inspect the session cookie. |
 | Expected Results | Step 1 redirects to HTTPS. The cookie has the Secure and HttpOnly flags. |
 | Covered by | Security checklist |
-| Status | ⏳ Iteration 10 security audit (It10-1). No deploy files on `main` as of Nov 13. |
+| Status | ➖ Not applicable to release 1.0. The demo runs on one laptop at `127.0.0.1` (Requirements CHG-014). Required if the app moves to a shared host. |
+
+
+### TC-SEC-06: Every protected route declares authentication
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-SEC-06 |
+| Title | Every protected route declares authentication |
+| Feature/Subfeature | Security / Route authorization regression |
+| Purpose | To ensure a new route cannot ship without a login check. |
+| Requirements | NFR-SEC-04, FR-API-01 |
+| Initial Conditions | The FastAPI app is imported. |
+| Test Data | The app's route table |
+| Test Actions | 1. List every route.<br>2. For each route not on the public list (health, docs, register, login, logout, email-token confirmation), check that it depends on `get_current_user` or `require_site_admin`.<br>3. Open `/api/docs`. |
+| Expected Results | Every non-public route has one of the two dependencies. The docs page loads. |
+| Covered by | `test_it10_final_hardening::test_protected_routes_declare_authentication`; `test_it10_rate_limit::test_api_docs` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
+
+### TC-SEC-07: Validation errors never echo what was sent
+
+| Field | Entry |
+|---|---|
+| Test Case ID | TC-SEC-07 |
+| Title | Validation errors never echo what was sent |
+| Feature/Subfeature | Security / Error handling |
+| Purpose | To ensure a password or token in a bad request never comes back in the error. |
+| Requirements | NFR-SEC-02, NFR-SEC-03 |
+| Initial Conditions | Not logged in. |
+| Test Data | A registration body with a valid secret-looking password and an invalid email |
+| Test Actions | 1. Send the bad registration.<br>2. Read the 422 body. |
+| Expected Results | 422 with `loc`, `msg` and `type` only; the password does not appear anywhere in the response. |
+| Covered by | `test_it10_final_hardening::test_validation_does_not_echo_secret` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-CMP-01: Phone width
 
@@ -1334,7 +1445,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Open each screen at 390 px. |
 | Expected Results | No sideways scrolling. The menu changes to its phone layout. Buttons are large enough to tap. |
 | Covered by | Playwright |
-| Status | ✅ Pass (Oct 30, 9 of 9 screens). The receipt screens added Nov 11 are not checked yet. |
+| Status | ⚠️ Pass (Nov 24 Selenium walkthrough, including the phone-width steps). The receipt, budget and report screens are not in the walkthrough; Cole checked them at phone width during the Dec 6 polish, which is not a recorded run. |
 
 ### TC-A11Y-01: Automated accessibility scan
 
@@ -1350,7 +1461,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Run axe-core on each screen. |
 | Expected Results | No violations. |
 | Covered by | axe-core 4.10.2 |
-| Status | ✅ Pass (Oct 30, 0 violations on 11 of 11 screens). The receipt screens added Nov 11 are not scanned yet. |
+| Status | ⚠️ Pass (Oct 30, 0 violations on 11 of 11 screens). Screens added since (receipts, budgets, report, activity, admin) have not been scanned. |
 
 ### TC-A11Y-02: Screen reader and keyboard only
 
@@ -1366,7 +1477,7 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Actions | 1. Create a group.<br>2. Add an expense.<br>3. Read the balance. |
 | Expected Results | Every control is named by the screen reader and can be reached with the keyboard. |
 | Covered by | Manual |
-| Status | ⏳ Iteration 10 (It10-2) |
+| Status | ⏳ Not run. The Dec 6 review's recommendations (focus ring, inert page under a dialog) are in the user guide section 3.20. Owner Cole. |
 
 ### TC-DAT-01: Demo database from empty
 
@@ -1375,14 +1486,14 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Test Case ID | TC-DAT-01 |
 | Title | Demo database from empty |
 | Feature/Subfeature | Data / Migrations and seed |
-| Purpose | To ensure a fresh demo database can be built quickly from nothing, with working logins. |
-| Requirements | It5-1 |
-| Initial Conditions | An empty database. |
-| Test Data | The seed (four demo accounts) |
-| Test Actions | 1. Run `alembic upgrade head`.<br>2. Run the seed.<br>3. Time steps 1 and 2.<br>4. Log in as each demo account. |
-| Expected Results | Ready in under a minute. All four logins work. |
-| Covered by | Timed manual run; `test_alembic_heads::test_alembic_has_a_single_head` (added Nov 1) |
-| Status | 🔁 Passed on `8c8498e` (1.9 s). Failed on `e72a276` with "Multiple head revisions" (BUG-01). Fixed in code at `a1f1e00` (Nov 1). On Nov 16 the migration chain at `83aaf1f` has one head (`d890a95a86b8`, 24 revisions). Full re-test pending. |
+| Purpose | To ensure a fresh demo database can be built from nothing, quickly, with working logins. |
+| Requirements | NFR-MNT-01 |
+| Initial Conditions | An empty database named `shared_expense_dev`. |
+| Test Data | `seed_monthly_report.py` (seven synthetic accounts, three groups, 262 expenses, one site admin) |
+| Test Actions | 1. Run `alembic upgrade head`.<br>2. Run `python seed_monthly_report.py --refresh`.<br>3. Time steps 1 and 2.<br>4. Log in as each seeded account. |
+| Expected Results | Head is `f86a0b3c25d7` with one head. Steps 1 and 2 take under one minute together. All seven logins work. |
+| Covered by | Timed manual run; `test_alembic_heads::test_alembic_has_a_single_head` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Migrate 0.7 s, seed 4.9 s. All seven accounts logged in during the load check. BUG-01 stays closed. |
 
 ### TC-DAT-02: Seeded expenses show in Balances
 
@@ -1394,40 +1505,40 @@ These cases point at the Sprint 8 tests that passed in the Dec 6 local run. `tes
 | Purpose | To ensure the demo accounts show real balances from the seeded expenses. |
 | Requirements | FR-SPL-11 |
 | Initial Conditions | TC-DAT-01 is done. |
-| Test Data | The nine seeded expenses |
-| Test Actions | 1. Log in as Alice.<br>2. Open Balances. |
-| Expected Results | Balances reflect the nine seeded expenses. |
-| Covered by | Manual |
-| Status | ❌ Fail (Oct 30, BUG-03): Balances is empty for every seeded user. Still open on Nov 16: `seed.py` still adds expenses and splits directly, without the save service that writes balances. |
+| Test Data | The seeded expenses and settlements |
+| Test Actions | 1. Log in as Alice.<br>2. Call `GET /balances` (or open Balances). |
+| Expected Results | Balances are not empty and match the seeded expenses less the seeded settlements. |
+| Covered by | Probe; `test_it10_seed_and_bootstrap::test_seed_updates_balances` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`). Alice's `GET /balances` returned 15 balance rows with a net of $919.76. BUG-03 closed. |
 
-### TC-PER-01: Several users at once
+### TC-PER-01: Ten users at once
 
 | Field | Entry |
 |---|---|
 | Test Case ID | TC-PER-01 |
-| Title | Several users at once |
+| Title | Ten users at once |
 | Feature/Subfeature | Performance / Load |
-| Purpose | To ensure the app stays responsive with several people using it at the same time. |
+| Purpose | To ensure the app stays responsive when ten people use it at the same time. |
 | Requirements | NFR-PER-01 |
-| Initial Conditions | The live server with the demo seed. |
-| Test Data | A load script with several simultaneous users |
-| Test Actions | 1. Run the load script.<br>2. Use the app by hand while it runs. |
-| Expected Results | Pages stay responsive. Results are logged in the Test Reports. |
-| Covered by | Load script |
-| Status | ⏳ Iteration 10 (It10-3) |
+| Initial Conditions | Backend on port 8000 with one worker, freshly started; demo seed loaded (TC-DAT-01). |
+| Test Data | Seven seeded accounts shared by 10 virtual users |
+| Test Actions | 1. Run `python e2e/loadcheck.py 10 60`.<br>2. Read the summary. |
+| Expected Results | 0 errors. p95 at most 1,000 ms for each read endpoint and at most 2,000 ms for `POST /expenses`. |
+| Covered by | `e2e/loadcheck.py` |
+| Status | ✅ Pass (Dec 6, `c4bbcd2`, 2-vCPU Linux workspace). 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. Repeat on the demo laptop before the demo. |
 
-### TC-USE-01: First-time user understands the site
+### TC-USE-01: First-time user adds an expense unaided
 
 | Field | Entry |
 |---|---|
 | Test Case ID | TC-USE-01 |
-| Title | First-time user understands the site |
+| Title | First-time user adds an expense unaided |
 | Feature/Subfeature | Usability |
-| Purpose | To ensure a new user can figure the site out without help. |
+| Purpose | To ensure a new user can use the site without help. |
 | Requirements | NFR-USE-01 |
-| Initial Conditions | Two people from outside the team who have not seen the app. |
-| Test Data | The live site |
-| Test Actions | 1. Give each person the address and no other help.<br>2. Time how long until they can explain what the site does and how to add an expense. |
-| Expected Results | Each understands the site in under 3 minutes. |
-| Covered by | Manual |
-| Status | ⏳ Iteration 10 (It10-7) |
+| Initial Conditions | Five people from outside the team who have not seen the app. Each has a seeded login that belongs to one group. |
+| Test Data | Task card: "Add a $24.00 pizza you paid for, split evenly with your group." |
+| Test Actions | 1. Give each person the address, the login and the task card, and no other help.<br>2. Start a timer when they see the login page.<br>3. Stop it when the expense appears in the group. |
+| Expected Results | At least 4 of 5 finish within 3 minutes without asking for help. |
+| Covered by | Manual, timed |
+| Status | ⏳ Not run. Owner Xander, before the demo. |

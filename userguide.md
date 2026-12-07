@@ -5,12 +5,12 @@
 | Field | Entry |
 |---|---|
 | Product | Shared Expense Management Tool |
-| Team | Colton "Cole" Hanson, Mick Leinbach, Lukas Viskovic, Xander McKie |
+| Team | LCMX Inc.: Colton "Cole" Hanson, Mick Leinbach, Lukas Viskovic, Xander McKie |
 | Document owner | Xander McKie |
-| Instructor | Prof. Jawad |
-| Sponsor | Commerce Bank |
-| Version and date | 1.4 Draft, December 6, 2026 (budgets, monthly report, notifications, and recurring bills added) |
-| Status | Draft. Live server address, the two outside-user checks, and the rehearsal are still open. |
+| Instructor | Shah, Syed Jawad Hussain |
+| Sponsor | Commerce Bank mentors |
+| Version and date | 2.0, December 6, 2026 |
+| Status | Final for delivery. Matches `main` at `c4bbcd2`. The app runs on a computer you start yourself; there is no hosted address. |
 
 ## Contents
 
@@ -32,12 +32,12 @@ It never connects to a bank and never moves money. When someone pays you back ou
 | Available now (Dec 6) | Not built |
 |---|---|
 | Create an account, log in, log out | A hosted HTTPS address you can open from any device |
-| Profile, email and password changes | Granting or revoking other site admins from the dashboard |
-| Groups, invitations, members | The 7 day job that deletes an unconfirmed receipt picture |
+| Profile, photo, email and password changes | Granting or revoking other site admins from the dashboard (the API can do it, section 5) |
+| Groups, invitations, members | Making another member a group admin (the **Make admin** button is disabled) |
 | Events for part of a group | |
 | Add an expense with an even, custom or percentage split | |
 | A monthly bill that repeats, added once per due month | |
-| Edit or delete a manual expense (group admin) | |
+| Edit an expense you added, or any expense as a group admin; delete an expense (group admin) | |
 | Balances, and settle up (Pay or Mark received) | |
 | Budgets that warn when you pass a goal and never block the expense | |
 | Monthly report, including an empty state when the range has no expenses | |
@@ -265,7 +265,7 @@ On the group page, choose **Group settings**.
 
 Open the account menu (your initial, top right) and choose **Settings**.
 
-- **Profile:** change your name and choose **Save changes**. Photo upload is not available yet.
+- **Profile:** change your name and choose **Save changes**. Choose a photo (JPEG, PNG or WebP, up to 2 MB) to set your picture; the app crops it square. Only you can see the file.
 - **Email:** enter a new email. The change takes effect only after you enter the verification code.
 - **Password:** enter your current password, then the new one. Changing it ends every session you have open, so you log in again with the new password.
 - **Notifications:** choose which events you want to hear about, then **Save notification choices**.
@@ -288,13 +288,13 @@ Upload from Home. The file has to be a JPEG or a PDF. The app stores it and wait
 
 **Review.** On the review screen, fix what was read and pick who shares each item. An item can go to some of the group and not the rest. An item you leave unassigned is left out. The shares on a line have to add up to that line, to the cent. $10.00 across three people is $3.34, $3.33, and $3.33. Cancel saves nothing. Save adds the expense.
 
-**Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is supposed to be kept 7 days and then removed. That cleanup job is not running yet.
+**Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is removed after 7 days by a cleanup job, and its receipt is marked abandoned. On your own computer that job only runs when you start it: from `backend/`, run `python -m scripts.cleanup_receipt_pictures`.
 
 The reader's API key stays on your computer in `temporary-reader/.env`. Do not commit it.
 
 ## 3.13 Edit and delete an expense
 
-On the group page or on Balances, a group admin can edit or delete a manual expense. Delete asks first. Deleting puts the balances back. A $40.00 expense split $20.00 and $20.00, once deleted, leaves $0.00 between those two people. Today only a group admin can edit or delete. An expense that came from a confirmed receipt cannot be edited or deleted from these screens. The server says to use receipt review, and review is already closed after you save.
+On the group page or on Balances, the person who added an expense, or a group admin, can edit it. Only a group admin can delete it. Delete asks first. Deleting puts the balances back. A $40.00 expense split $20.00 and $20.00, once deleted, leaves $0.00 between those two people. An expense that came from a scanned receipt opens in the receipt editor instead, where the same two people can change it.
 
 ## 3.14 Activity
 
@@ -304,18 +304,18 @@ The page does not list membership removals or notifications. Those are not store
 
 ## 3.15 Site admin
 
-Commerce staff use a separate login at `/admin/login`. A customer account and a wrong password both get the same failure message. A staff account is a normal user who also has a row in `site_admins`. The first row is added with:
+Commerce staff use a separate login at `/admin/login`. A customer account and a wrong password both get the same failure message. A staff account is separate from customer accounts (table `admin_users`). The first one is created with:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m scripts.make_site_admin person@example.com
 ```
 
-The person must already have an account. The script does not create the account or set the password.
+The script asks for the new admin's password (8 or more characters, a capital, a symbol) and never prints it. It refuses if an active admin already exists; after that, an admin adds others with the API (section 5).
 
 After login, **Dashboard** shows four counts, in this order: **Uptime**, **Error log** (refused crossings of the admin boundary), **Total users**, and **Flagged issues**. Flagged issues stays at 0 because nothing flags an issue yet. The dashboard does not show an email, a group, or an expense.
 
-A staff session cannot open a customer's groups or expenses. The page for that refusal is **Access denied**. A customer who opens the dashboard gets the same page. Granting or revoking other staff accounts is not in the app.
+A staff session cannot open a customer's groups or expenses. The page for that refusal is **Access denied**. A customer who opens the dashboard gets the same page. Granting or revoking other staff accounts has no button on the dashboard yet; use `POST /admin/users` and `DELETE /admin/users/{id}` (section 5). The last active admin cannot be revoked.
 
 ## 3.16 Budgets
 
@@ -363,8 +363,13 @@ A full screen reader pass has not been run.
 | Feature | What it would do |
 |---|---|
 | Hosted HTTPS | An address you can open from any device. This guide only covers a computer you start yourself. |
-| Extra site admins | Granting or revoking other staff from the dashboard. The first staff row is still added with the script in section 3.15. |
-| Receipt cleanup | A job that deletes a picture nobody confirms after 7 days. |
+| Staff management on the dashboard | Buttons to grant or revoke other staff. The API already does it (section 5). |
+| Make another member a group admin | The **Make admin** button is disabled. A group's only admin cannot leave it. |
+| Password reset | A "forgot password" email. |
+| Delete my account | Removing an account and deciding what happens to shared expenses. |
+| Comments and reactions; spending advice | Cut from this release. |
+| Local receipt reader | The team chose a local Qwen model to replace the Haiku reader; it is not connected. |
+| Scheduled jobs | The 7-day picture cleanup and recurring bills run when you start them; nothing schedules them. |
 
 ---
 
@@ -398,7 +403,11 @@ The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vi
 | `POST /expenses` with `repeats_monthly` | Customer | Saves the first bill. Later copies come from `python -m scripts.process_recurring_expenses`. |
 | `POST /admin/login` | Staff | Same cookie as a customer login. Failure text matches `POST /auth/login`. |
 | `GET /admin/summary` | Staff | `uptime_seconds`, `denied_attempts`, `total_users`, `flagged_issues`. No email. |
-| `GET /admin/access-log` | Staff | The last refused crossings: actor id, path, and time. |
+| `GET /admin/access-log` | Staff | The last refused crossings: actor id, method, path, reason, and time. |
+| `GET /admin/users`, `POST /admin/users`, `DELETE /admin/users/{id}` | Staff | List, grant, and revoke staff accounts. The last active admin cannot be revoked. |
+| `PUT /expenses/{id}`, `DELETE /expenses/{id}` | Creator or group admin to edit; group admin to delete | Changes or removes an expense and puts balances back. |
+| `GET` and `PUT /groups/{id}/split-default` | Accepted member to read; group admin to save | The group's default split. |
+| `POST`, `GET`, `DELETE /profile/photo` | Customer | Your own profile photo. |
 
 `GET /users` is gone. A call returns 404.
 
@@ -412,7 +421,7 @@ A site admin who calls a customer route gets 403 and a row in the access log. A 
 |---|---|---|
 | Home lists no groups, but you belong to some | You are looking at a different account, or the backend is not the database that has your groups. Groups come from the server now, not from this browser. | Log in as the right account and check `http://localhost:8000/health`. |
 | A receipt stays on "uploaded" | The temporary reader is not running. The backend does not start it. | Start `temporary-reader\Start_Receipt_Reader.bat` and leave the window open. |
-| Balances is empty for the sample accounts | The sample-data script may not have been run, or it was run before expenses existed. | Add an expense through the app, or run `python seed.py` once on an empty database. |
+| Balances is empty for the sample accounts | The sample-data script was not run on this database. | Run `python seed_monthly_report.py --refresh` (demo data) or `python seed.py` on an empty database. |
 | You are sent to Log in | You are not logged in, your session expired (after 7 days), or you changed your password. | Log in again. |
 | "Password must contain at least one capital letter" or "one symbol" | The password rule: 8 or more characters, a capital letter, a symbol. | Choose a password that meets all three, for example by adding `!` and a capital. |
 | The sample logins do not work | The sample data was not loaded, or loaded into a different database. | Run `python seed.py` once on an empty `shared_expense_dev` database, then use the passwords in Section 2.5 exactly. |
@@ -424,6 +433,7 @@ A site admin who calls a customer route gets 403 and a row in the access log. A 
 | Docker says port 5432 is already in use | Another PostgreSQL is running on your computer. | Stop it, or change the port in `docker-compose.yml` and in `DATABASE_URL`. |
 | `pip install` fails on a package | Your Python is not 3.12. | Create the virtual environment with Python 3.12 (`py -3.12` on Windows, `python3.12` on Mac or Linux). |
 | PowerShell will not run `npm` | Windows script policy. | Use `npm.cmd install` and `npm.cmd run dev`. |
-| **Make admin** or **Upload a photo** does nothing | Not built yet. | No action needed; both are on the backlog. |
+| **Make admin** is greyed out | Promoting a member to group admin is not built. | No action needed; it is on the backlog. |
+| A receipt picture you never confirmed is still there after a week | The cleanup job only runs when started. | From `backend/`, run `python -m scripts.cleanup_receipt_pictures`. |
 
 Still stuck? Open an issue in the GitHub repository with the steps you took, what you expected and what happened, and a screenshot.

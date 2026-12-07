@@ -1,30 +1,32 @@
 # System Architecture: Shared Expense Management Tool
 
-*CS451R Agile Software Engineering Capstone*
+*CS451R Agile Software Engineering Capstone · Required document 4*
 
 | Document field | Team entry |
 |---|---|
 | Project title | Shared Expense Management Tool |
 | Team name | LCMX Inc. |
-| Team members | Colton "Cole" Hanson (frontend, LLM), Mick Leinbach (database), Lukas Viskovic (backend), Xander McKie (testing, documentation, Figma designs) |
+| Team members | Colton "Cole" Hanson (frontend, receipt reader), Mick Leinbach (database), Lukas Viskovic (backend), Xander McKie (testing, documentation, Figma designs) |
 | Student document owner | Xander McKie |
-| Instructor | Prof. Jawad |
-| Sponsor or client | Commerce Bank |
-| Version and date | 1.2 Draft, December 2, 2026 |
-| Approval status | Draft |
+| Instructor | Shah, Syed Jawad Hussain |
+| Sponsor or client | Commerce Bank mentors |
+| Version and date | 2.0, December 6, 2026 |
+| Approval status | Approved. Accepted by the team Dec 6, 2026 (section 18). |
+| Implementation baseline | `main` at commit `c4bbcd2` (Dec 6, 2026) |
 
 > Repository: <https://github.com/Colton-Hanson/LCMX-Inc.>
 >
-> **Status legend used throughout:** ✅ **Implemented** (in the repo and running) · 🟡 **In progress** (current sprint) · 🔵 **Proposed** (designed, not built yet).
+> **Status legend used throughout:** ✅ **Implemented** (in `c4bbcd2` and covered by a passing test) · 🔵 **Proposed** (decided, not built). Nothing in this version is "in progress": every element is either in the baseline commit or proposed.
 
 ## Revision history
 
 | Version | Date | Author | Summary of change | Reviewer or approval |
 |---|---|---|---|---|
-| 0.1 | Oct 29, 2026 | Xander McKie | Initial draft from the Charter, Requirements, and current repo | Pending team review |
-| 1.0 | Oct 29, 2026 | Xander McKie | First complete version for posting to the repo | Pending (Cole, Mick, Lukas) |
-| 1.1 | Nov 24, 2026 | Xander McKie | Status snapshot and the receipt, settlement, and group-list interfaces updated to match local main | Pending team review |
-| 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts are in the repo. `GET /users` removed. Settlement is no longer "to be designed". Reviews below are unsigned. | Pending Cole, Mick, Lukas |
+| 0.1 | Oct 29, 2026 | Xander McKie | Initial draft from the Charter, Requirements and repository | Pending team review |
+| 1.0 | Oct 29, 2026 | Xander McKie | First complete version for the repository | Pending (Cole, Mick, Lukas) |
+| 1.1 | Nov 24, 2026 | Xander McKie | Status snapshot; receipt, settlement and group-list interfaces updated | Pending team review |
+| 1.2 | Dec 2, 2026 | Xander McKie | Activity and site-admin counts added; `GET /users` removed | Pending Cole, Mick, Lukas |
+| 2.0 | Dec 6, 2026 | Xander McKie | Every view, diagram and table synchronized with one baseline, commit `c4bbcd2`. Receipt reader drawn as its own deployed process with its job claim, authentication, status updates and retries. Reader decision recorded (local Qwen target, Haiku fallback). Actual demo deployment, TLS position, database location, secrets source and fallback plan documented. Security blockers closed with test and probe evidence. Requirement IDs moved to Requirements v2.0. Reviews recorded. | Approved Dec 6: Cole Hanson, Mick Leinbach, Lukas Viskovic |
 
 ## Contents
 
@@ -53,24 +55,25 @@
 
 ## 1.1 Purpose and scope
 
-This document describes the web application, REST API, PostgreSQL database, receipt-reading pipeline, automated tests, and demo deployment of the Shared Expense Management Tool. It is for the four team members, the instructor, and the sponsor. A teammate should be able to follow a request from the browser to the database and back, and find where data lives.
+This document describes the web client, REST API, PostgreSQL database, receipt reader process, maintenance scripts, automated tests and demo deployment of the Shared Expense Management Tool. It is for the four team members, the instructor and the sponsor. A teammate should be able to follow a request from the browser to the database and back, find where every piece of data lives, and see why each major decision was made.
 
-**Out of scope:** the internal design of third-party libraries, any real bank connection, and any real movement of money. The application only *records* that a debt was settled outside the app (Charter, Section: Out of scope; FR-SPL-17).
+**Out of scope:** the internal design of third-party libraries and of the model service, any real bank connection, and any movement of money. The application only *records* that a debt was settled outside the app (Requirements BR-SET-01, FR-SPL-17).
 
 ## 1.2 Architecture status
 
-| Item | Status |
+| Item | Team entry |
 |---|---|
-| Overall maturity | As of Dec 2, 2026, local `main` includes Iterations 0 to 7, plus activity and the site-admin counts dashboard. Budgets, analysis, recurring bills, and notifications are not built. |
-| Views complete | Sections below were drafted Oct 29. The status snapshot and Section 12 catalog were updated Nov 24. Older diagrams may still show receipt and settlement work as proposed. |
-| Known gaps | The receipt reader is a separate process (`temporary-reader/`). It polls uploaded receipts, calls `claude-haiku-5-5` with the key in that folder's git-ignored `.env`, and writes status back. Demo hosting is not final. Rate limiting is per process, and the local run is one process. `GET /users` was removed on Dec 2 (`test_user_list_route_is_gone`). The 7 day receipt cleanup job is not built. Budgets, analysis, and notifications are not built. Activity and the site-admin counts dashboard are in the repo. |
-| Next update | After Iteration 8 or 9 lands a budget, analysis, or admin route. |
+| Architecture version | 2.0, Dec 6, 2026 |
+| Current status | Implemented. Every element below is in the baseline except the local Qwen reader adapter (🔵). |
+| Implementation baseline | `main` at `c4bbcd2` (Dec 6, 2026). Verified the same day: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
+| Known gaps | (1) The reader that is connected is the Claude Haiku 5.5 fallback; the decided local Qwen reader is not connected (ADR-12, Requirements Q-005). (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS is not used because the demo is one laptop at `127.0.0.1` (ADR-16). |
+| Next update | Only if the Qwen adapter lands or the demo moves to a shared host. |
 
-## 1.3 System narrative
+## 1.3 Short architecture narrative
 
-The Shared Expense Management Tool is a web app for people who share costs: roommates, partners, families, and groups on an outing. A user belongs to **groups**; a group can have **events** that involve only some of its members; any member can add an **expense**, which is divided into **splits**; the splits roll up into **balances** between each pair of people. A receipt photo can be uploaded and read by a language model so line items do not have to be typed in; the user always reviews and corrects what the model read before anything touches a balance (OBJ-3).
+The Shared Expense Management Tool is a web app for people who share costs: roommates, partners, families and groups on an outing. A customer belongs to **groups**; a group can have **events** that involve only some of its members; any member can add an **expense**, which is divided into **splits**; the splits roll up into pairwise **balances**. A **receipt** picture can be uploaded and read by a model so line items do not have to be typed, but a person always reviews and assigns the items before anything touches a balance. **Budgets**, a **monthly report**, **activity** and **notifications** read from the same ledger. Commerce Bank staff use a separate **site admin** login that shows counts only.
 
-Technically it is a three-tier web app. A React single-page app (Vite, Bootstrap) in the browser talks JSON over HTTP (HTTPS on the demo host) to a FastAPI service. FastAPI uses SQLAlchemy to read and write PostgreSQL, and (from Iteration 6) calls an external LLM service to read receipt images. Think of it like a restaurant: the React app is the dining room, FastAPI is the kitchen that checks every order, PostgreSQL is the pantry that keeps the one true record, and the LLM is an outside specialist the kitchen calls only for one special dish.
+Technically it is a three-tier web application plus one worker process. The React single-page app (Vite, Bootstrap 5) calls the FastAPI service as JSON through the Vite `/api` proxy, so the session cookie stays on one origin. FastAPI validates, authenticates, authorizes and applies business rules, then reads and writes PostgreSQL 16 through SQLAlchemy. Uploaded receipt files are written to a private folder. A separate **reader process** polls the database for uploaded receipts, sends the picture to the model service, and writes the structured result back. Think of it like a restaurant: the React app is the dining room, FastAPI is the kitchen that checks every order, PostgreSQL is the pantry with the one true record, and the reader is a prep cook in a back room who picks up tickets from the rail, asks an outside specialist to read them, and puts the result back on the rail for the chef to check.
 
 ---
 
@@ -78,80 +81,84 @@ Technically it is a three-tier web app. A React single-page app (Vite, Bootstrap
 
 ## 2.1 Key use cases
 
-| ID | Use case | Why it shapes the architecture |
-|---|---|---|
-| UC-01 | Create account / log in | Forces hashed passwords, token sessions, and an auth check on every protected route. |
-| UC-04, UC-05, UC-06 | Create group, add/remove members, create event | Defines the group → event → expense containment and the member-subset rule. |
-| UC-07, UC-09 | Add expense manually; autosplit | Needs a split engine that is exact to the cent and flags rounding leftovers. |
-| UC-10 | Settle debt | Needs a ledger of settlements and pairwise balances; must never claim to move money. |
-| UC-02, UC-08 | Receipt upload; review and assign | Introduces an external LLM, file storage, and a mandatory human review step. |
-| UC-12, UC-15 | Monthly analysis; admin dashboard | Admin must see aggregates only; no individual user data (NFR-SEC-07). |
+Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
+
+| Use case ID | Use case | Why it affects architecture | Related view or decision |
+|---|---|---|---|
+| UC-ACC-01, UC-ACC-02, UC-GST-01 | Register, log in, guest redirect | Hashed passwords, server-side sessions, an auth dependency on every protected route, a browser route guard | Security, runtime; ADR-09, ADR-10 |
+| UC-GRP-01 to UC-GRP-03 | Groups, members, events | Group membership is the authorization boundary for almost every query | Logical, data; ADR-05 |
+| UC-EXP-01, UC-EXP-07 | Add expense and split | Cent-exact split engine and one transaction for expense, splits and balances | Runtime Flow A, data |
+| UC-EXP-04, UC-EXP-02 | Upload, read, review | External model, private file storage, a separate worker process, mandatory human review | Runtime Flow B, deployment; ADR-07, ADR-12, ADR-13 |
+| UC-SET-01 | Settle up | Settlement ledger; must never claim to move money; concurrent balance updates | Data, runtime 7.2 |
+| UC-BUD-01, UC-ANL-01 | Budgets and analysis | Append-only goal revisions; aggregate queries over a date range | Data, logical |
+| UC-ADM-01, UC-ADM-02 | Site admin | Separate identity tables and sessions; a boundary middleware that refuses and logs crossings | Security; ADR-14 |
 
 ## 2.2 Quality attribute scenarios
 
-| ID | Quality | Scenario | Response measure | Source |
+| Quality ID | Quality scenario | Measure or response | Architecture effect | Result at `c4bbcd2` |
 |---|---|---|---|---|
-| QA-01 | Security | An anonymous visitor requests any internal page or API route. | Redirected to login or given 401 with no hint the resource exists. | FR-ACC-12, NFR-SEC-04 |
-| QA-02 | Security | A user requests another user's group, expense, or receipt by ID. | Denied; nothing returned (also applies to administrators). | NFR-SEC-07 |
-| QA-03 | Data integrity | A $100.00 bill is split three ways. | Shares sum to exactly $100.00; the extra cent is assigned to one member and shown as such. | NFR-DAT-04, FR-SPL-08 |
-| QA-04 | Reliability | The LLM misreads a receipt or is unreachable. | User sees "the picture uploaded, but reading failed" (distinct from an upload failure) and can enter items by hand. Nothing is saved to balances. | FR-EXP-17, OBJ-3 |
-| QA-05 | Compatibility | A user opens the app on a phone and on a desktop. | All core flows work on both; no horizontal scroll at 390 px; menus reconfigure for mobile. | NFR-CMP-01 to 04 |
-| QA-06 | Performance | Several users use the app at once during the demo. | Pages stay responsive; load check run before final submission. | NFR-PER-01 |
-| QA-07 | Testability | A developer changes balance logic. | Automated tests run in one command and catch a regression before merge. | NFR-QUA-01 |
+| QA-01 | An anonymous visitor requests any internal page or protected API route. | Browser redirects to login; API returns 401 with no hint the resource exists. | `get_current_user` and `require_site_admin` dependencies; `RequireAuth`; a test that fails if a route omits them | ✅ `test_protected_routes_declare_authentication`; probe 401 |
+| QA-02 | A customer requests another group's expense, receipt, budget or analysis by ID; a site admin calls a customer route. | Denied; nothing returned; admin crossing logged. | Membership check per request; `admin_boundary` middleware | ✅ negative tests in every route file; `test_every_blocked_admin_path` |
+| QA-03 | A $100.00 bill is split three ways. | Shares are 33.34, 33.33, 33.33 and the extra cent is named. | `split_calculator`, `NUMERIC(10,2)` | ✅ `test_split_calculator` |
+| QA-04 | The model misreads a receipt or is unreachable. | Receipt becomes `failed`; the screen says reading failed (distinct from upload failure) and offers manual entry; nothing reaches a balance. | Reader is a separate process; strict schema; human review | ✅ reader tests (40), `test_reading_failure_is_its_own_state` |
+| QA-05 | A customer opens the app on a 390 px phone and on a desktop. | All core flows work; no horizontal scroll; menu collapses under 768 px. | Bootstrap grid; touch-sized controls | ✅ Selenium walkthrough; Dec 6 phone polish |
+| QA-06 | 10 signed-in customers use the core screens at once on the demo dataset for 60 s. | p95 at most 1 s for reads and 2 s for writes, 0 errors (NFR-PER-01). | Indexed foreign keys; group row lock only on writes; compact JSON | ✅ `e2e/loadcheck.py`: 3,054 requests, 0 errors, p95 344 ms overall, writes p95 451 ms (Dec 6, workspace) |
+| QA-07 | A developer changes balance logic. | One command per suite runs the tests and catches the regression before merge. | pytest, Vitest, synthetic fixtures | ✅ 376 + 686 + 40 passing |
+| QA-08 | Someone floods login, registration or upload. | The 16th login in 60 s from one address gets 429 with `Retry-After`. | Process-local rate limiter middleware (ADR-15) | ✅ `test_it10_rate_limit`; probe |
 
-## 2.3 Constraints, assumptions, and risks
+## 2.3 Constraints, assumptions and architecture risks
 
-| Type | Statement | Impact |
-|---|---|---|
-| Constraint | PostgreSQL is the database. | Database is a Docker `postgres:16` container; no other store. |
-| Constraint | Passwords are stored only as hashes. | Auth service hashes before any write. |
-| Constraint | Exactly one CSS framework (Bootstrap). | No second UI library may be added. |
-| Constraint | Must work on phone and PC browsers. | Responsive layout, touch-sized controls. |
-| Constraint | Fixed academic calendar; final delivery Dec 7, 2026. | Scope is cut before dates move. |
-| Constraint | Unit tests required. The Charter names unittest (PyUnit); the code uses **pytest** (backend) and **Vitest** (frontend). The exception still has to be recorded (OI-26, ADR-04). | Tests live in `backend/tests` and `frontend/tests`. |
-| Assumption | An LLM with image-reading ability is available. | Receipt pipeline depends on it (R-1). |
-| Assumption | The demo is served over HTTPS. | Deployment must provide TLS. |
-| Assumption | Test data is synthetic; no real financial data is ever used. | Seed data and receipts are fake. |
-| Risk | LLM misreads receipts (R-1). | Mitigated by mandatory human review. |
-| Risk | Sponsor drifts toward real bank integration (R-7). | Out-of-scope list in the Charter is the answer. |
+| Type | Statement | Source | Architecture effect | Owner or validation |
+|---|---|---|---|---|
+| Constraint | Use only fabricated financial data | Sponsor brief | No bank or payment integration; no card fields in any table | Whole team; NFR-PRIV-01 |
+| Constraint | PostgreSQL is the database; passwords stored only as hashes | Charter | Docker `postgres:16`; Argon2 | Mick, Lukas |
+| Constraint | Exactly one CSS framework | Sponsor brief | Bootstrap 5 only | Cole; NFR-MNT-02 |
+| Constraint | Works on phone and PC browsers | Charter | Responsive SPA, no native app | Cole |
+| Constraint | Final delivery Dec 7, 2026 | Course schedule, CHG-007 | Scope cut before dates move | Xander |
+| Constraint | Unit tests required. Charter named unittest; the code uses pytest and Vitest | Charter, CHG-010 | `backend/tests`, `frontend/tests`, `temporary-reader/tests` | ADR-04 |
+| Assumption | The demo laptop has Docker, Python 3.12 and Node 22 | README | Local deployment (ADR-16) | Xander checks the morning of Dec 7 |
+| Assumption | The Anthropic API is reachable from the demo laptop | ADR-12 | Fallback reader works; otherwise manual entry | Cole |
+| Risk | Model misreads receipts | Charter r1 | Mandatory review; strict schema; accuracy run (NFR-PER-02) | Cole; AR-01 |
+| Risk | Sponsor drift toward real bank integration | Charter r7 | Context diagram has no bank edge | Xander |
 
 ---
 
 # 3 Stakeholders and concerns
 
-| Stakeholder | Concern | Architecture response | Section |
+| Stakeholder | Main concerns | Architecture information needed | View or evidence |
 |---|---|---|---|
-| Sponsor (Commerce Bank) | Is it safe and does it stay inside the agreed scope? | No bank access, no money movement, hashed passwords, HTTPS | 13, 5 |
-| Instructor (Prof. Jawad) | Are required documents, tests, and process present and consistent? | Traceability, test plan, DoD | 8, 16 |
-| End users: group members | Fast, simple, trustworthy balances | Single balance source of truth, cent-exact math | 11, 14 |
-| End users: group admins | Control over members and events | Group roles, remove-member checks | 6, 12 |
-| Platform administrator | See usage health without seeing anyone's data | Aggregate-only admin endpoints | 13 |
-| Developers (team) | Clear module boundaries and a runnable README | Layered backend, shared contract | 6, 8 |
-| Testers | Repeatable tests and seed data | pytest, seed script, synthetic receipts | 8, 14 |
+| Commerce Bank mentors | Safe, inside scope, admin privacy | No bank edge; admin boundary; synthetic data | Sections 5, 13; ADR-14 |
+| Instructor | Required views, consistency, evidence | All views from one baseline; traceability; review record | Sections 1.2, 16, 18 |
+| Customers | Correct balances, privacy, speed | Single balance source; membership checks; measured performance | Sections 11, 13, 14 |
+| Group admins | Control over members, goals, deletes | Role checks per group | Sections 6.2, 12 |
+| Site admins | Health without customer data | Counts-only API; access log | Sections 12, 13 |
+| Developers | Clear module boundaries, runnable setup | Layered backend, one API client file, README quick start | Sections 6, 8 |
+| Testers | Repeatable tests, seed data, failure paths | Test commands, seed scripts, reader fake client | Sections 8, 14 |
 
 ---
 
 # 4 Architecture at a glance
 
-## 4.1 Architecture style and rationale
+## 4.1 Selected architecture style
 
-**Style:** a three-tier web application with a separate single-page frontend and a layered REST API (routes → services → data access → database). One backend process, one database. No microservices.
+**Style:** client-server, three-tier, with a layered REST API (routes → services → models → database) and one **worker process** that communicates with the API only through the database (shared-database integration). One API process, one database, one worker. No microservices.
 
-**Why:** four students, one semester. A single deployable backend is the simplest thing that satisfies every requirement and is easy to run from the README. The layers keep Lukas's API code, Mick's data code, and Cole's frontend from stepping on each other. An analogy: a small restaurant does not need separate buildings for each cook; one kitchen with clear stations is enough.
+**Why:** four students, one semester. A single deployable API is the simplest thing that meets every requirement and runs from the README. The layers keep Lukas's API code, Mick's data code and Cole's frontend from stepping on each other. The reader is a separate process because model calls are slow (seconds) and can fail, and an upload request must not wait on them (ADR-13). A small restaurant needs one kitchen with clear stations, not separate buildings; the reader is the one station that works off its own ticket rail.
 
-## 4.2 Major elements
+## 4.2 Major architecture elements
 
-| Element | Responsibility | Technology | Owner | Status |
-|---|---|---|---|---|
-| Web client | Screens, forms, calls to API, responsive layout | React (Vite), Bootstrap 5, Vitest | Cole | ✅ 11 screens through Sprint 4; 🔵 receipt screens |
-| API service | Routes, validation, auth, business rules | FastAPI, Uvicorn, Pydantic | Lukas | ✅ Auth, profile, groups, events, expenses, balances |
-| Split and balance engine | Divide amounts exactly, update pairwise balances in one transaction | `app/services` (Python) | Lukas | ✅ |
-| Data layer | Models, migrations | SQLAlchemy 2, Alembic (14 migrations) | Mick | ✅ Through Sprint 4; 🟡 Sprint 5 changes |
-| Database | Persistent storage | PostgreSQL 16 (Docker) | Mick | ✅ |
-| Receipt pipeline | Send image to LLM, return structured JSON, retry | Python module + LLM API (vendor OI-03) | Cole / Lukas | 🔵 Iteration 6 |
-| Receipt image store | Hold uploaded images until confirmed | Server file storage (temporary) | Lukas | 🔵 |
-| Test suite | Automated checks | pytest (108 passing at Sprint 4 handoff), Vitest | Xander / all | ✅ Grows each sprint |
-| Admin dashboard | Aggregate counts only | Same API, admin role | Lukas / Cole | 🔵 Iteration 9 |
+| Element | Responsibility | Important interface | Data owned or used | Team owner | Status |
+|---|---|---|---|---|---|
+| Web client | 23 routed screens, client validation, route guards, calls to the API | HTTPS/HTTP JSON via `/api` | Temporary UI state only | Cole | ✅ |
+| API service | Authenticates, validates, authorizes, applies rules, returns structured errors, rate-limits | 56 REST routes; OpenAPI at `/api/docs` | All application data through SQLAlchemy | Lukas | ✅ |
+| Split and balance engine | Divides amounts to the cent; updates pairwise balances in one transaction | Service functions | Expenses, splits, balances | Lukas | ✅ |
+| Database | Persistent storage; constraints enforce money and status rules | SQL via SQLAlchemy 2; Alembic migrations (42, head `f86a0b3c25d7`) | All tables in section 11 | Mick | ✅ |
+| Receipt file store | Holds uploaded receipt files and profile photos privately | Filesystem `backend/uploads/` (git-ignored); never served statically | Receipt pictures, profile photos | Lukas | ✅ |
+| Reader process (fallback) | Claims uploaded receipts, preprocesses a copy, calls the model, validates, writes items and status | Database (INT-003); Anthropic Messages API (INT-002) | Receipts, items | Cole | ✅ |
+| Reader adapter (target) | Same output contract from a local Qwen model with RapidOCR | Local model | Receipts, items | Cole | 🔵 After delivery |
+| Maintenance scripts | Daily picture cleanup and recurring bills; first-admin bootstrap | `python -m scripts.*` (INT-005) | Receipts, expenses, admin users | Mick | ✅ (not scheduled) |
+| Admin boundary | Refuses and logs crossings between admin and customer routes | ASGI middleware | Admin access log | Lukas | ✅ |
+| Test suites | Automated checks | `pytest`, `npm test` | Test database `shared_expense_sprint4_test`, fake reader client | Xander and all | ✅ |
 
 ---
 
@@ -159,36 +166,38 @@ Technically it is a three-tier web app. A React single-page app (Vite, Bootstrap
 
 ## 5.1 Context diagram
 
-*Title: System context, Shared Expense Management Tool. Date: Oct 29, 2026.*
+*Title: System context. Version 2.0, Dec 6, 2026. Legend: solid arrow = implemented; dashed = proposed. There is deliberately no edge to a bank.*
 
 ```mermaid
 flowchart LR
-    U["Group member<br/>(phone or PC browser)"]
-    A["Platform administrator"]
-    G["Guest<br/>(not logged in)"]
+    G["Guest<br/>(browser)"]
+    C["Customer<br/>(phone or PC browser)"]
+    SA["Site admin<br/>(Commerce Bank staff)"]
+    OP["Operator<br/>(runs daily scripts)"]
     S["Shared Expense<br/>Management Tool"]
-    L["LLM service<br/>(receipt reading)<br/>vendor TBD, OI-03"]
-    E["Email service<br/>(invitations)<br/>proposed"]
+    A["Anthropic Messages API<br/>Claude Haiku 5.5<br/>(fallback reader model)"]
+    Q["Local Qwen + RapidOCR<br/>(target reader, on the laptop)"]
 
-    U -->|"manage groups, add expenses,<br/>upload receipts, settle (HTTPS)"| S
-    A -->|"view aggregate stats (HTTPS)"| S
-    G -->|"see landing / login only"| S
-    S -->|"receipt image, JSON reply (HTTPS)"| L
-    S -.->|"invitation message (proposed)"| E
+    G -->|"login and register only"| S
+    C -->|"groups, expenses, receipts,<br/>settle, budgets, report (JSON)"| S
+    SA -->|"admin login, counts,<br/>grant or revoke admins"| S
+    OP -->|"cleanup and recurring jobs"| S
+    S -->|"receipt file + prompt over HTTPS;<br/>JSON items back"| A
+    S -.->|"same contract, local"| Q
 ```
 
-Legend: solid arrow = implemented or being built; dashed arrow = proposed. There is deliberately **no** arrow to a bank.
+## 5.2 Context explanation
 
-## 5.2 Context table
-
-| External actor or system | Direction | Data exchanged | Trust level | Status |
+| Actor or external system | Interaction with the system | Information exchanged | Trust or dependency concern | Status |
 |---|---|---|---|---|
-| Group member | In/Out | Credentials, groups, expenses, receipt images, balances | Authenticated, can see only own groups | ✅ |
-| Administrator | In/Out | Aggregate counts (users, groups, receipts) | Authenticated admin, no individual data | 🔵 |
-| Guest | In | Login and registration requests only | Untrusted | ✅ |
-| LLM service | Out/In | Receipt image out; structured item JSON back | Untrusted output: always validated, always reviewed by a human | 🟡 |
-| Email service | Out | Invitation text | Low risk | 🔵 (stretch; invites are in-app first) |
-| Bank / payment network | none | none | Not connected by design | Out of scope |
+| Customer | Uses the browser app | Credentials, groups, expenses, receipt pictures, goals | Must see only groups where they are an accepted member | ✅ |
+| Guest | Reaches login and register | Credentials on submit | Untrusted; every other route refuses | ✅ |
+| Site admin | Separate admin login and dashboard | Four counts, access log, admin accounts | Must never receive customer data | ✅ |
+| Operator | Runs scripts from `backend/` | None beyond logs | Uses the backend's own database credentials | ✅ |
+| Anthropic Messages API | Called by the reader process only | Receipt file bytes and a fixed prompt out; JSON back. No names, emails, groups or sessions. | Output is untrusted: strict schema, then human review. Needs internet and an API key. | ✅ |
+| Local Qwen reader | Would replace the hosted call | Same as above, on the laptop | Accuracy must be re-measured | 🔵 |
+| Email service | None. Invitations and notifications are in-app; email-change tokens are demo-only. | n/a | n/a | Not used |
+| Bank or payment network | None, by design | None | Out of scope | n/a |
 
 ---
 
@@ -196,61 +205,73 @@ Legend: solid arrow = implemented or being built; dashed arrow = proposed. There
 
 ## 6.1 Container diagram
 
-*Title: Containers. Date: Oct 29, 2026.*
+*Title: Containers. Version 2.0, Dec 6, 2026. All containers run on the demo laptop (section 9).*
 
 ```mermaid
 flowchart TB
     subgraph Browser
-      FE["React SPA<br/>Vite + Bootstrap<br/>Cole"]
+      FE["React SPA<br/>Vite + Bootstrap 5<br/>(Cole)"]
     end
-    subgraph Server["Application server"]
-      API["FastAPI service (Uvicorn)<br/>routes, validation, auth, rules<br/>Lukas"]
-      DAL["SQLAlchemy models + Alembic<br/>Mick"]
-      PIPE["Receipt pipeline<br/>LLM call, retry, JSON check<br/>Cole"]
-      FS[("Temporary receipt<br/>image storage")]
+    subgraph Laptop["Demo laptop"]
+      VITE["Vite dev server :5173<br/>serves SPA, proxies /api"]
+      API["FastAPI + Uvicorn :8000<br/>1 worker; routes, services,<br/>rate limit, admin boundary<br/>(Lukas)"]
+      FS[("backend/uploads/<br/>receipts and profile photos<br/>private, git-ignored")]
+      RD["Reader process<br/>temporary-reader/worker.py<br/>polls every 2 s<br/>(Cole)"]
+      JOBS["Scripts<br/>cleanup_receipt_pictures<br/>process_recurring_expenses<br/>make_site_admin<br/>(Mick)"]
+      DB[("PostgreSQL 16<br/>Docker volume pgdata<br/>(Mick)")]
     end
-    DB[("PostgreSQL 16<br/>Docker")]
-    LLM["External LLM service"]
+    LLM["Anthropic Messages API"]
 
-    FE -->|"JSON over HTTPS + auth cookie"| API
-    API --> DAL
-    DAL --> DB
-    API --> PIPE
-    PIPE -->|"image"| LLM
-    API --> FS
+    FE -->|"HTTP JSON /api/* + session cookie"| VITE
+    VITE -->|"proxy, strips /api"| API
+    API -->|"SQL (SQLAlchemy)"| DB
+    API -->|"write and read files"| FS
+    RD -->|"claim uploaded, write read or failed<br/>(SQL, SKIP LOCKED)"| DB
+    RD -->|"read file bytes"| FS
+    RD -->|"HTTPS, x-api-key"| LLM
+    JOBS -->|"SQL"| DB
+    JOBS -->|"delete expired files"| FS
 ```
 
-## 6.2 Components
+## 6.2 Component view
 
-Backend components inside the FastAPI container (`backend/app`):
+Backend components inside the API container (`backend/app`). Every component is ✅ at `c4bbcd2`.
 
-| Component | Responsibility | Depends on | Status |
-|---|---|---|---|
-| `routes/auth`, `routes/profile` | Register, login, logout, `me`, change password, profile, email change | `security`, `sessions` | ✅ |
-| `routes/groups`, `invitations`, `memberships` | Create group, invite, accept/decline, list and remove members with balance check | auth, balances | ✅ |
-| `routes/events` | Event as a member subset inside one group | groups | ✅ (link to expenses 🔵) |
-| `routes/expenses` | Create expense, list group expenses, balances | services | ✅ |
-| `services/split_calculator` | Even, custom amount, percentage; cent-exact rounding with named remainder | none | ✅ |
-| `services/expense_validation` | Membership, amount and split checks | groups | ✅ |
-| `services/expense_persistence` | One transaction: expense, splits, balance update | models | ✅ |
-| `api/dependencies` | `get_current_user` (cookie to session to user) | `sessions` | ✅ |
-| `core/security` | Argon2 hashing, session token and hash, config from env vars | none | ✅ |
-| `db/session` | Database session | none | ✅ |
-| `routes/health` | `GET /health` | | ✅ |
-| `routes/activity` | `GET /activity` | Expenses and settlements the caller is part of | ✅ Dec 2 |
-| `routes/admin` | `POST /admin/login`, `GET /admin/summary`, `GET /admin/access-log` | Counts only. Customer routes are refused. | ✅ Dec 2 |
-| `receipts` | Upload endpoint, store image, run pipeline, save items, status | pipeline, expenses | 🔵 Iteration 6 |
-| `settlements`, `budgets`, `analysis`, `admin`, `activity` | Later features | expenses, balances | 🔵 |
+| Component | Responsibility | Depends on | Provided interface | Requirement or use case |
+|---|---|---|---|---|
+| `routes/auth` | Register, login, me, logout, change password | `core/security`, `schemas/auth` | `/auth/*` | UC-ACC-01, UC-ACC-02 |
+| `routes/profile` | Profile, email change with token, profile photo | `core/security` | `/profile/*` | UC-ACC-03 |
+| `routes/groups`, `invitations`, `memberships` | Groups, invitations, member list and removal with balance check, split default | `api/dependencies` | `/groups/*` | UC-GRP-01, UC-GRP-02, UC-EXP-07 |
+| `routes/events` | Events as member subsets | groups | `/events`, `/groups/{id}/events` | UC-GRP-03 |
+| `routes/expenses` | Create, list, balances | `split_calculator`, `expense_validation`, `expense_persistence` | `/expenses`, `/groups/{id}/expenses`, `/balances` | UC-EXP-01 |
+| `routes/expense_mutations` | Edit (creator or admin) and delete (admin) with balance recompute | `expense_persistence` | `PUT`, `DELETE /expenses/{id}` | UC-EXP-05 |
+| `routes/receipts` | Upload with type, size, pixel and PDF checks; status; manual receipt | file store | `/receipts`, `/receipts/{id}`, `/receipts/manual` | UC-EXP-04 |
+| `routes/receipt_items`, `receipt_confirmation` | Correct items; confirm into an expense atomically; edit a confirmed receipt | `receipt_amounts`, `split_calculator` | `/receipts/{id}/items`, `/confirm`, `/confirmed` | UC-EXP-02 |
+| `routes/receipt_management` | Get or delete picture; attach | file store | `/receipts/{id}/picture`, `/attach` | UC-EXP-03 |
+| `routes/settlements` | Record and list settlements under a group row lock | balances | `/groups/{id}/settlements` | UC-SET-01 |
+| `routes/budgets` | Group and personal goals, append-only revisions | `budget_rules` | `/groups/{id}/budgets/*`, `/budgets/me/*` | UC-BUD-01 |
+| `routes/analysis` | Totals, member and store metrics for up to 12 months | `analysis_rules` | `/groups/{id}/analysis` | UC-ANL-01 |
+| `routes/activity` | Private activity list; notifications and read flags | `activity_persistence`, `activity_notification_rules` | `/activity`, `/notifications/*` | UC-SOC-01, UC-SOC-02 |
+| `routes/admin` | Admin login, me, logout, summary, access log, list, grant, revoke | `admin_access_rules` | `/admin/*` | UC-ADM-01, UC-ADM-02 |
+| `api/admin_boundary` | Refuses admin sessions on customer routes and customer sessions on admin routes; logs each refusal | admin tables | ASGI middleware | FR-ADM-05, FR-ADM-07 |
+| `api/rate_limit` | 60 s fixed window per client address: login 15, admin login 15, register 10, upload 20 | none | ASGI middleware | NFR-SEC-05 |
+| `api/dependencies` | `get_current_user` (cookie → session hash → user) | `sessions` | FastAPI dependency | NFR-SEC-04 |
+| `core/security` | Argon2 hashing, session token and hash, cookie settings from environment | none | Functions | NFR-SEC-02 |
+| `services/receipt_cleanup` | 7-day picture expiry; continues after one failure | file store | Function used by the script | FR-EXP-34 |
+| `services/recurring_expenses`, `recurrence_rules` | One copy per due month; day clamping | `expense_persistence` | Function used by the script | UC-EXP-06 |
+| `routes/health` | Liveness | none | `GET /health` | NFR-REL-01 |
 
-Frontend components (`frontend/src`): `pages/` (Home, Groups, Group, Group Settings, Create Group, Create Event, Add Expense, Balances, Settings, Login, Register), `components/` (shared UI such as header and bell menu), `api/` (the one place that calls the backend), `lib/` (validators, split and balance helpers, group and event caches). Cole's design system is the dark "Warm Teal" theme (primary `#3bb4b0`).
+Frontend components (`frontend/src`): `pages/` (Login, Register, Home, Groups, Group, Group Settings, Create Group, Create Event, Add Expense, Balances, Receipt Upload, Receipt Status, Receipt Review, Receipt Edit, Budgets, Report, Activity, Settings, Admin Login, Admin Dashboard, Admin Denied); `components/` (header, notifications bell, dialogs, receipt and report widgets, `RequireAuth`); `api/` (the only place that calls the backend); `lib/` (validators, split, balance, receipt and report math, hooks). Two `/dev/*` preview pages load only in development builds. Theme: dark "Warm Teal" (primary `#3bb4b0`).
+
+Reader components (`temporary-reader/`): `worker.py` (poll, claim, save, mark failed, call cap), `reader.py` (request building, streaming call, strict schema, one retry), `preprocess.py` (OpenCV crop, deskew and level on a copy; any doubt sends the original), `Start_Receipt_Reader.bat` (sets up its own virtual environment and asks once for the key).
 
 ---
 
 # 7 Process and runtime view
 
-## 7.1 Key flows
+## 7.1 Key request or event flows
 
-**Flow A: add an expense with an even split (✅/🟡)**
+**Flow A: add an expense with an even split (✅)**
 
 ```mermaid
 sequenceDiagram
@@ -258,97 +279,125 @@ sequenceDiagram
     participant FE as React app
     participant API as FastAPI
     participant DB as PostgreSQL
-    User->>FE: Fill title, amount, category, group, payer, members
-    FE->>API: POST /expenses (cookie)
-    API->>API: Check token, check user is in group
-    API->>API: Validate input, compute shares (cent-exact)
-    API->>DB: Insert expense + splits, update balances (one transaction)
-    DB-->>API: OK
-    API-->>FE: 201 expense with shares
-    FE-->>User: Show new expense and updated balance
-```
-
-**Flow B: receipt upload and reading (🟡 Iteration 6)**
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant FE as React app
-    participant API as FastAPI
-    participant P as Receipt pipeline
-    participant L as LLM
-    participant DB as PostgreSQL
-    User->>FE: Choose photo or PDF
-    FE->>FE: Make small uniform image
-    FE->>API: POST /receipts
-    alt upload invalid (type, size, corrupt)
-        API-->>FE: 4xx "upload failed" + cause + fix
-    else upload ok
-        API->>DB: receipt row (status = reading)
-        API->>P: run(image)
-        P->>L: image + JSON instructions
-        alt reading fails after retry
-            P-->>API: failure
-            API->>DB: status = read_failed
-            API-->>FE: "uploaded, but could not read" + manual entry option
-        else reading ok
-            L-->>P: JSON items
-            P-->>API: validated items
-            API->>DB: receipt_items saved (confirmed = false)
-            API-->>FE: items to check
-        end
+    User->>FE: Title, amount, category, group, payer, participants
+    FE->>API: POST /api/expenses (cookie)
+    API->>API: Session → user, validate schema (422 on bad input)
+    API->>DB: Lock group row (SELECT ... FOR UPDATE)
+    API->>API: Check payer and participants are accepted members, compute shares to the cent
+    API->>DB: Insert expense + splits, update pairwise balances, activity rows (one transaction)
+    alt any step fails
+        DB-->>API: error
+        API-->>FE: 4xx or 5xx, nothing saved
+    else ok
+        DB-->>API: commit
+        API-->>FE: 201 expense with shares
+        FE-->>User: New expense and updated balance
     end
-    FE->>API: GET /receipts/{id} (polling or refresh)
 ```
 
-After Iteration 7 the user reviews and assigns items; only then is `confirmed = true`, balances change, and the temporary picture is deleted (OI-17).
+**Flow B: receipt upload, reading by the separate reader process, and review (✅ with the fallback reader)**
 
-## 7.2 Concurrency, state, and failure behavior
+```mermaid
+sequenceDiagram
+    actor User
+    participant FE as React app
+    participant API as FastAPI
+    participant FS as uploads/receipts
+    participant DB as PostgreSQL
+    participant RD as Reader process
+    participant LLM as Anthropic API
+    User->>FE: Choose file, gallery photo or camera
+    FE->>API: POST /api/receipts (multipart)
+    API->>API: Rate limit 20/min, type, 10 MB, 25 MP, PDF checks
+    alt invalid
+        API-->>FE: 413 or 422 with cause and fix, nothing stored
+    else valid
+        API->>FS: Write private file
+        API->>DB: receipts row, status uploaded
+        API-->>FE: 201 receipt id
+    end
+    loop every 2 s
+        RD->>DB: SELECT oldest uploaded FOR UPDATE SKIP LOCKED, set reading
+    end
+    RD->>FS: Read file bytes
+    RD->>RD: Preprocess a copy (crop, deskew), PDFs unchanged
+    RD->>LLM: Stream request: file + prompt, key from temporary-reader/.env
+    alt bad JSON, early stop, or no items
+        RD->>LLM: One more attempt
+    end
+    alt still bad, or request error
+        RD->>DB: status failed (row lock, only if still reading)
+    else valid JSON
+        RD->>DB: items, amounts, status read (row lock, only if still reading)
+    end
+    FE->>API: GET /api/receipts/{id} (poll)
+    API-->>FE: status and items
+    User->>FE: Correct items, assign people, Save
+    FE->>API: PUT /receipts/{id}/items, POST /receipts/{id}/confirm
+    API->>DB: Lock group, items, shares, expense, splits, balances, status confirmed (one transaction)
+    API-->>FE: 201 expense
+```
 
-| Topic | Design | Failure behavior |
-|---|---|---|
-| Concurrent writes | Each expense plus its splits and balance updates is **one database transaction**. | If any step fails, nothing is saved. |
-| Receipt state | `reading` → `read` → `confirmed`, or `read_failed`. Items start `confirmed = false`. | Unconfirmed receipts never affect balances. |
-| LLM call | One retry, then fail with a clear status. Output must parse as the expected JSON or it counts as a failure. | User can enter items manually. |
-| Sessions | Token in an HTTP-only cookie with configurable expiry. | Expired token → 401 → frontend redirects to login. |
-| Cancelled flows | Any cancelled create flow discards its draft (FR-GRP-06, FR-SPL-05, FR-EXP-25). | No partial rows. |
-| Database down | API returns a generic 503; `/health` reports failure. | No stack traces to the user. |
+**Flow C: admin boundary (✅)**
+
+1. Every request passes the rate limiter, then `admin_boundary`.
+2. If the cookie belongs to an active admin session and the path is a customer route, the middleware returns 403 and writes an `admin_access_logs` row (actor, method, path, reason, time).
+3. If the cookie belongs to a customer session and the path is an admin route, the same: 403 and a log row. The browser shows `/admin/denied`.
+4. Otherwise the route runs with its own dependency (`get_current_user` or `require_site_admin`).
+
+## 7.2 Processes, concurrency, state and failure
+
+| Concern | Design decision | Failure behavior | How the team tests or observes it |
+|---|---|---|---|
+| Session state | Random token in an HttpOnly, SameSite=Lax cookie; SHA-256 hash in `sessions` (customers) or `admin_sessions` (admins); expiry `SESSION_EXPIRE_HOURS` (168) | Expired or revoked session gives 401; browser goes to login | `test_auth`, `routeGuard.test.jsx` |
+| Concurrent balance updates | Expense create, edit, delete, receipt confirm and settlement lock the group row before reading balances | Two writes to one group serialize; no lost update | `test_it7_financial_consistency`; load check with concurrent `POST /expenses` (0 errors) |
+| Multi-row writes | One transaction per business action | Any failure rolls back everything | `test_failed_balance_update_rolls_back_expense`, `test_failed_database_commit_removes_saved_file` |
+| Reader job claims | `SELECT ... FOR UPDATE SKIP LOCKED`, oldest first; write-back only if status is still `reading` | Two readers never take the same receipt; a late result after a reset is dropped | Reader tests |
+| Receipt state | `uploaded` → `reading` → `read` → `confirmed`, or `failed`; unconfirmed pictures → `abandoned` after 7 days | Unconfirmed receipts never affect balances | Receipt and cleanup tests |
+| Reader to model | Streaming request; SDK default timeout 600 s; transport retries off; one more attempt on a bad reply; optional call cap | Receipt `failed`, error logged, worker keeps polling. A crash while `reading` leaves the receipt stuck until reset (Q-010). | `test_two_bad_replies_raise`, reader log |
+| Rate limiting | In-memory fixed window inside the API process | Restart resets counts; more than one worker would not share counts (single worker by design) | `test_it10_rate_limit` |
+| Last admin | Revoke locks all active admin rows in id order | Concurrent revocations cannot remove the last admin | `test_grant_and_revoke_admin` |
+| Cancelled flows | Drafts live only in the browser until save | No partial rows | Frontend tests |
+| Database down | Generic 5xx, no stack trace; `/health` fails | Customer retries | Manual |
 
 ---
 
 # 8 Development view
 
-## 8.1 Source organization
+## 8.1 Source and module organization
 
-Repository: `Colton-Hanson/LCMX-Inc.`
-
-| Path | Contents | Owner | Build / run | Test |
+| Repository path | Purpose | Main dependencies | Build or test command | Owner |
 |---|---|---|---|---|
-| `backend/app/api/routes` | One router file per area: `auth`, `profile`, `groups`, `invitations`, `memberships`, `events`, `expenses`, `users`, `health` | Lukas | `uvicorn app.main:app --reload` (port 8000) | `pytest` in `backend/` |
-| `backend/app/schemas` | Pydantic request and response models | Lukas | n/a | covered by route tests |
-| `backend/app/services` | `split_calculator`, `expense_validation`, `expense_persistence` (business rules) | Lukas | n/a | `test_split_calculator`, `test_expense_validation`, `test_expense_integration` |
-| `backend/app/core`, `app/db`, `app/api/dependencies.py` | Password hashing, session helpers, DB session, `get_current_user` | Lukas | n/a | `test_auth` |
-| `backend/models.py` | All SQLAlchemy models | Mick | n/a | n/a |
-| `backend/alembic` | Migration chain (head `e13be2039d98`) | Mick | `alembic upgrade head` | applied before tests |
-| `backend/seed.py` | Demo and test accounts and data | Mick | `python seed.py` | n/a |
-| `backend/scripts/dev-postgres.sh` | Postgres without Docker (user-space) | Xander | see README | n/a |
-| `backend/tests` | 12 test files: auth, profile, groups, invitations, memberships, events, expenses, balances, split calculator, validation, integration, health (108 passing at the Sprint 4 handoff) | Xander / Lukas | n/a | `pytest` |
-| `frontend/src` | `pages/` (11 screens), `components/`, `api/` (all backend calls), `lib/` (validators, split and balance helpers, caches) | Cole | `npm install`, `npm run dev` (port 5173) | `npm test` (Vitest, `frontend/tests`, 24 files) |
-| `docker-compose.yml` | PostgreSQL 16 container (database `shared_expense_dev`) | Mick | `docker compose up -d` | n/a |
-| `db_starter_old/`, `shared_expense_db.zip` | Early database starter files, kept for reference | Mick | n/a | n/a |
-| `projectcharter.md`, `projectrequirements.md`, `planningdoc.md` | Project documents | Xander | n/a | n/a |
-| `backend/SPRINT4_BACKEND_HANDOFF.md`, `frontend/SPRINT4_FRONTEND_HANDOFF.md` | Sprint handoff notes | Lukas / Cole | n/a | n/a |
+| `backend/app/api/routes` | 19 router files, 56 routes | FastAPI, Pydantic | `uvicorn app.main:app --reload` (port 8000) | Lukas |
+| `backend/app/api/*.py` | `dependencies`, `rate_limit`, `admin_boundary` | none | n/a | Lukas |
+| `backend/app/services` | Business rules: split, validation, persistence, receipts, budgets, analysis, recurrence, activity, admin, cleanup | models | n/a | Lukas, Mick |
+| `backend/app/core`, `app/db`, `app/schemas` | Security, database session, request and response models | `pwdlib`, PyJWT, SQLAlchemy | n/a | Lukas |
+| `backend/models.py` | All SQLAlchemy models and check constraints | SQLAlchemy 2 | n/a | Mick |
+| `backend/alembic` | 42 migrations, single head `f86a0b3c25d7` | Alembic | `alembic upgrade head` | Mick |
+| `backend/scripts` | `cleanup_receipt_pictures`, `process_recurring_expenses`, `make_site_admin`, `dev-postgres.sh` | backend models | `python -m scripts.<name>` | Mick, Xander |
+| `backend/seed.py`, `seed_monthly_report.py` | Small seed (tests import it) and the demo seed (7 users, 3 groups, 262 expenses; refuses non-dev databases) | models | `python seed_monthly_report.py --refresh` | Mick, Cole |
+| `backend/tests` | 41 test files, 376 tests | pytest | `python -m pytest -q` | All; Xander tracks |
+| `frontend/src` | SPA: `pages`, `components`, `api`, `lib` | React, Vite, Bootstrap 5 | `npm install`, `npm run dev` (port 5173), `npm run build` | Cole |
+| `frontend/tests` | 47 test files, 686 tests | Vitest, Testing Library | `npm test` | Cole, Xander |
+| `temporary-reader/` | Reader process and its 40 tests | `anthropic`, OpenCV, numpy, backend models | `Start_Receipt_Reader.bat`; `.venv\Scripts\python.exe -m pytest` | Cole |
+| `e2e/` | Selenium user-guide walkthrough and screenshots | Selenium | `pytest -q` with the stack running | Xander |
+| `docker-compose.yml` | PostgreSQL 16 service `db`, volume `pgdata` | Docker | `docker compose up -d` | Mick |
+| Project documents (`*.md` at the root) | Charter, requirements, plan, architecture, test plan, specification and reports, effort, user guide | none | n/a | Xander |
+| `db_starter_old/`, `shared_expense_db.zip` | Early database starter kept for reference; not used | none | n/a | Mick |
 
-**Quick start (from the README):** `docker compose up -d`; in `backend/` create a virtual environment, `pip install -r requirements.txt`, copy `.env.example` to `.env` and fill in `DATABASE_URL` and `EMAIL_VERIFICATION_SECRET`, run `alembic upgrade head`, start uvicorn; check `http://localhost:8000/health` (returns `{"status":"ok"}`); in `frontend/` run `npm install` and `npm run dev`, then open `http://localhost:5173`.
+**Quick start (from the README):** `docker compose up -d`; in `backend/` create a Python 3.12 virtual environment, `pip install -r requirements.txt`, copy `.env.example` to `.env` and fill in `DATABASE_URL` and `EMAIL_VERIFICATION_SECRET`, run `alembic upgrade head`, then `uvicorn app.main:app --reload`; check `http://localhost:8000/health`; in `frontend/` run `npm install` and `npm run dev` and open `http://localhost:5173`; to read receipts, double-click `temporary-reader/Start_Receipt_Reader.bat`.
 
-## 8.2 Team structure and integration
+## 8.2 Team and integration structure
 
-The module split follows the team split: Cole owns the frontend (and later the receipt pipeline), Lukas the API, Mick the database, Xander the documentation and tests. This is Conway's Law working in our favor: the interfaces between modules (the API in Section 12 and the tables in Section 11) are the places the team must talk. Integration rules, all already in use:
+The module split follows the team split: Cole owns the frontend and the reader, Lukas the API, Mick the schema and scripts, Xander the tests and documents. The interfaces between modules (section 12 and section 11) are where the team must talk; Conway's Law works in our favor as long as those contracts are agreed first. The one boundary that cut across owners was receipts (Mick's tables, Lukas's routes, Cole's screens and reader), which is why it needed the Sprint 8 database integration contract and a migration reconciliation (`f86a0b3c25d7`).
 
-- Work is tracked in JIRA; each ticket carries its requirement ID as a label.
-- Feature branches (for example `lukas-it4`, `frontend-sprint4`, `sprint-5-db`) merge to `main` by reviewed pull request, and merge before the Friday close-out so the regression run covers them.
-- A migration merges before the endpoint that uses it. Backend and frontend agree on request and response shapes at sprint kickoff, and the frontend builds against mocked responses until the endpoint lands.
-- Definition of Done: merged, automated test passing, reviewed by someone other than the author, runnable from the README.
+Integration rules in use:
+
+- Work is tracked in Jira (SCRUM project); stories carry their requirement IDs.
+- Feature branches (for example `lukas-it7`, `frontend-sprint7`, `sprint-8-database-part-2`) merge to `main` by pull request reviewed by someone other than the author.
+- A migration merges before the endpoint that uses it; `test_alembic_has_a_single_head` fails if two heads appear.
+- Backend and frontend agree request and response shapes at kickoff; the frontend builds against mocked responses until the endpoint lands.
+- Definition of Done: merged, automated test passing, reviewed by someone else, runnable from the README.
 
 ---
 
@@ -356,180 +405,215 @@ The module split follows the team split: Cole owns the frontend (and later the r
 
 ## 9.1 Deployment diagram
 
-*Title: Deployment. Date: Oct 29, 2026.*
+*Title: Deployment for release 1.0 (final demo Dec 7, 2026). Version 2.0, Dec 6, 2026. Legend: solid = how the demo runs; dashed = proposed only if the app moves to a shared host.*
 
 ```mermaid
 flowchart LR
-    subgraph Dev["Developer laptop (✅ current)"]
-      B1["Browser :5173 (Vite dev server)"]
-      A1["Uvicorn :8000"]
-      D1[("Docker: postgres:16")]
-      B1 --> A1 --> D1
+    subgraph L["Presenter laptop (Windows), the only demo host"]
+      BR["Browser<br/>http://127.0.0.1:5173"]
+      V["Vite dev server :5173<br/>/api proxy"]
+      U["Uvicorn :8000<br/>1 worker<br/>backend/.env"]
+      D[("Docker postgres:16 :5432<br/>db shared_expense_dev<br/>volume pgdata")]
+      F[("backend/uploads/")]
+      R["Reader window<br/>Start_Receipt_Reader.bat<br/>temporary-reader/.env (API key)"]
+      BR -->|"HTTP"| V -->|"HTTP"| U -->|"SQL"| D
+      U --> F
+      R -->|"SQL"| D
+      R --> F
     end
-    subgraph Demo["Demo host (🔵 proposed, HTTPS)"]
-      B2["Browser"]
-      W["Static frontend build"]
-      A2["Uvicorn behind TLS"]
+    R -->|"HTTPS"| A["Anthropic API"]
+    subgraph H["Shared host (proposed, not built)"]
+      P["Reverse proxy<br/>TLS termination<br/>HTTP → HTTPS redirect"]
+      S["Static SPA build"]
+      U2["Uvicorn, COOKIE_SECURE=true"]
       D2[("PostgreSQL")]
-      B2 --> W
-      B2 --> A2 --> D2
+      P -.-> S
+      P -.-> U2 -.-> D2
     end
-    A1 -. "HTTPS" .-> LLM["LLM service"]
-    A2 -. "HTTPS" .-> LLM
 ```
+
+**Where things are for the demo:**
+
+| Item | Decision |
+|---|---|
+| Demo host | One team laptop (the presenter's), running everything locally. No public URL. (ADR-16) |
+| HTTPS termination | None. Traffic never leaves `127.0.0.1` except the reader's outbound HTTPS call to the Anthropic API. `COOKIE_SECURE=false` is correct here. On any shared host, TLS terminates at a reverse proxy, HTTP redirects to HTTPS and `COOKIE_SECURE=true` (Requirements NFR-SEC-01). |
+| Database location | Docker container `db` (`postgres:16`) on the laptop, data in the named volume `pgdata`, port 5432 bound locally. |
+| Secrets source | `backend/.env` (`DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `MAX_RECEIPT_MB`) and `temporary-reader/.env` (`RECEIPT_READER_API_KEY`, optional `RECEIPT_READER_MAX_CALLS`). Both git-ignored; only placeholders in `.env.example`. |
+| Reader | The fallback reader window runs beside the backend. It reads the database address from `backend/.env` and finds pictures under `backend/uploads/receipts` (override `RECEIPT_UPLOAD_DIR`). |
+| Scheduled jobs | No scheduler. The operator runs the cleanup and recurring scripts by hand before the demo (Q-009). |
 
 ## 9.2 Environment inventory
 
-| Environment | Purpose | Hosts | Data | Secrets | Status |
+| Environment | Purpose | Deployed elements | Data | Configuration and secrets | Owner |
 |---|---|---|---|---|---|
-| Local (each developer) | Daily development | Docker Postgres, Uvicorn, Vite | Synthetic seed data | Local `.env`, never committed | ✅ |
-| CI / test | Run pytest | Test database | Created per run | None real | 🔵 (tests run locally for now) |
-| Demo | Final presentation and sponsor demo | To be chosen (TBD) | Synthetic only | Host-managed env vars | 🔵 |
+| Local development | Build and unit test | Web, API, Docker database, optional reader | `seed.py` or `seed_monthly_report.py` synthetic data | Each developer's `.env`, git-ignored | Each developer |
+| Automated test | Backend and reader suites | pytest against database `shared_expense_sprint4_test`; reader with a fake client (no network) | Created by fixtures | Test `DATABASE_URL` only | Xander |
+| Demo (presenter laptop) | Final presentation Dec 7 | Web (Vite), API, Docker database, reader | `seed_monthly_report.py --refresh` (7 synthetic customers, 3 groups, 262 expenses, 1 admin) | `backend/.env`, `temporary-reader/.env` on that laptop only | Xander (presenter setup), Mick (seed) |
+| Backup demo (second team laptop) | Fallback if the presenter laptop fails | Same as demo | Same seed | Its own `.env` files | Cole |
+| Shared host | Not built | n/a | n/a | n/a | n/a |
+
+## 9.3 Backup and fallback plan
+
+| Failure during the demo | Response |
+|---|---|
+| Reader or API key fails, or no internet | Show the `failed` screen as a feature (distinct error), then enter the receipt by hand. Seeded expenses already show confirmed receipts and mini receipts. |
+| Database is damaged or messy | `python seed_monthly_report.py --refresh` rebuilds the demo data in under a minute. A `pg_dump` of the seeded database is taken the morning of the demo and can be restored with `pg_restore`. |
+| Presenter laptop fails | Switch to the backup laptop prepared from the README the same morning. |
+| Everything fails | Walk through the user guide screenshots (`userguide-images/`), which come from the Selenium run. |
 
 ---
 
 # 10 Use case view
 
-| Scenario | Path through the system | Views validated | Status |
-|---|---|---|---|
-| UC-01 Register and log in | Register/Login pages → `POST /auth/register`, `POST /auth/login` → `users` + `sessions` → cookie → `GET /auth/me` | Logical, runtime, security | ✅ |
-| UC-13 Manage profile | Settings page → `PATCH /profile`, change password, email change with token | Logical, security | ✅ |
-| UC-04 Create a group and invite | Create Group page → `POST /groups`, `POST /groups/{id}/invitations`, accept/decline on Home | Logical, data | ✅ |
-| UC-05 Remove a member | Group Settings → `DELETE /groups/{id}/members/{uid}` with balance check and `?confirm=true` | Data, interfaces | ✅ |
-| UC-06 Create an event | Create Event page → `POST /events` | Data | ✅ (event-expense link 🔵) |
-| UC-07/09 Add expense and autosplit | Add Expense page → `POST /expenses` (Flow A, Section 7) | Runtime, data | ✅ |
-| Balances | Balances page → `GET /balances` | Data, interfaces | ✅ |
-| UC-02/08 Receipt to expense | Flow B in Section 7, then review and save | Runtime, interfaces, quality | 🔵 Iterations 6 and 7 |
-| UC-10 Settle a debt | Settle Up screen → settlement endpoint (to be defined) | Data, interfaces | 🔵 Iteration 7 |
-| UC-11/12 Budgets and analysis | Budget and analysis screens | Logical | 🔵 Iteration 8 |
-| UC-15 Admin sees stats | Admin login → aggregate endpoint | Security | 🔵 Iteration 9 |
+Each scenario validates the other views. Evidence is from the Dec 6 run on `c4bbcd2`.
+
+| Scenario | Logical elements | Runtime flow | Deployment nodes | Evidence | Status |
+|---|---|---|---|---|---|
+| UC-ACC-01, UC-ACC-02 Register and log in | Register and Login pages, `routes/auth`, `core/security`, `sessions` | Validate, hash, store; browser logs in; cookie | Browser, Vite, API, DB | `test_auth`, `forms.test.jsx` | ✅ |
+| UC-ACC-03 Manage profile | Settings page, `routes/profile`, file store | Validate, save; email token; photo resize | Browser, API, DB, uploads | `test_profile`, `test_dec6_profile_photo` | ✅ |
+| UC-GST-01 Guest redirect | `RequireAuth`, `get_current_user` | 401 → login | Browser, API | `routeGuard.test.jsx`, `test_protected_routes_declare_authentication` | ✅ |
+| UC-GRP-01 to UC-GRP-03 Groups, members, events | Group pages, `groups`, `invitations`, `memberships`, `events` | Membership check, balance check on removal | Browser, API, DB | `test_groups`, `test_invitations`, `test_memberships`, `test_events` | ✅ |
+| UC-EXP-01, UC-EXP-07 Add expense and autosplit | Add Expense page, `expenses`, `split_calculator` | Flow A | Browser, API, DB | `test_expense_integration`, `test_split_calculator` | ✅ |
+| UC-EXP-04 Upload and read | Upload and Status pages, `receipts`, reader process | Flow B, first half | Browser, API, uploads, DB, reader, Anthropic API | `test_receipts`, reader tests | ✅ (fallback reader) |
+| UC-EXP-02 Review and assign | Review page, `receipt_items`, `receipt_confirmation` | Flow B, second half | Browser, API, DB | `test_receipt_confirmation`, `receiptReview.test.jsx` | ✅ |
+| UC-EXP-03 Delete picture; cleanup | `receipt_management`, `receipt_cleanup` script | Delete with restore on failure; 7-day expiry | API, uploads, DB, operator | `test_receipt_management`, `test_expiry_preserves_records` | ✅ |
+| UC-EXP-05 Edit or delete | `expense_mutations`, `receipt_confirmation` | Creator or admin edits; admin deletes; recompute balances | Browser, API, DB | `test_dec6_creator_edit`, `test_it7_financial_consistency` | ✅ |
+| UC-EXP-06 Recurring bill | Add Expense, `recurring_expenses` script | One copy per due month | Operator, DB | `test_it8_recurring_api` | ✅ |
+| UC-SET-01 Settle up | Balances page, `settlements` | Group lock, bounds check, balance update | Browser, API, DB | `test_settlements`, `settleUp.test.jsx` | ✅ |
+| UC-BUD-01 Budgets | Budgets page, `budgets`, `budget_rules` | Append-only revision; whole-month rescoring | Browser, API, DB | `test_it8_budget_api`, `budgets.test.jsx` | ✅ |
+| UC-ANL-01 Monthly report | Report page, `analysis` | Range check, aggregate queries | Browser, API, DB | `test_it8_analysis_api`, `report.test.jsx` | ✅ |
+| UC-SOC-01, UC-SOC-02 Activity and notifications | Activity page, bell, `activity` | Owner-filtered queries | Browser, API, DB | `test_activity`, `test_it8_notifications` | ✅ |
+| UC-ADM-01, UC-ADM-02 Site admin | Admin pages, `admin`, `admin_boundary` | Flow C | Browser, API, DB | `test_admin_boundary` | ✅ |
 
 ---
 
 # 11 Data architecture
 
-## 11.1 Entity relationship diagram
+## 11.1 Data model
 
-*Title: Core data model as implemented in `backend/models.py` (Alembic head `e13be2039d98`). Date: Oct 29, 2026. Receipt tables are 🔵 planned for Iteration 6; Budget, Item and related tables exist as stubs.*
+*Title: Core data model as implemented in `backend/models.py`, Alembic head `f86a0b3c25d7`. Version 2.0, Dec 6, 2026. Key fields only. Legacy tables kept for migration compatibility (`site_admins`, `admin_access_log`, `itemized_expenses`, `item_and_expense`, `audit_log`) are listed in 11.3.*
 
 ```mermaid
 erDiagram
+    USERS ||--o{ SESSIONS : has
     USERS ||--o{ USER_GROUPS : joins
     GROUPS ||--o{ USER_GROUPS : has
     GROUPS ||--o{ EVENTS : contains
     EVENTS ||--o{ EVENT_MEMBERS : includes
     USERS ||--o{ EVENT_MEMBERS : takes_part
     GROUPS ||--o{ EXPENSES : holds
-    USERS ||--o{ EXPENSES : paid
-    EXPENSES ||--o{ EXPENSE_SPLITS : links
-    SPLITS ||--o{ EXPENSE_SPLITS : links
+    EVENTS |o--o{ EXPENSES : tags
+    USERS ||--o{ EXPENSES : pays
+    EXPENSES ||--o{ EXPENSE_SPLITS : has
+    SPLITS ||--o{ EXPENSE_SPLITS : in
     USERS ||--o{ SPLITS : owes
-    EVENTS ||--o{ EVENT_SPLITS : links
-    SPLITS ||--o{ EVENT_SPLITS : links
     GROUPS ||--o{ BALANCES : tracks
-    USERS ||--o{ SESSIONS : has
-    GROUPS ||--o{ ITEMIZED_EXPENSES : planned
-    ITEMIZED_EXPENSES ||--o{ ITEM_AND_EXPENSE : links
-    ITEMS ||--o{ ITEM_AND_EXPENSE : links
-    ITEMS ||--o{ ITEM_SPLITS : links
-    SPLITS ||--o{ ITEM_SPLITS : links
-    GROUPS ||--o{ BUDGETS : planned
-    BUDGETS ||--o{ BUDGET_ITEMS : planned
+    GROUPS ||--o{ SETTLEMENTS : records
+    GROUPS ||--o{ RECEIPTS : holds
+    EXPENSES |o--o| RECEIPTS : from
+    RECEIPTS ||--o{ RECEIPT_ITEMS : lists
+    ITEMS ||--o{ RECEIPT_ITEMS : in
+    ITEMS ||--o{ ITEM_ASSIGNMENTS : shared_by
+    USERS ||--o{ ITEM_ASSIGNMENTS : gets
+    GROUPS |o--o{ BUDGETS : group_goal
+    USERS |o--o{ BUDGETS : personal_goal
+    BUDGETS ||--o{ BUDGET_ITEMS : revisions
+    USERS ||--o{ ACTIVITY : owns
+    ADMIN_USERS ||--o{ ADMIN_SESSIONS : has
+    ADMIN_USERS |o--o{ ADMIN_ACCESS_LOGS : actor
 
-    USERS {
-        bigint id PK
-        string name
-        string email UK
-        string password_hash
-        string photo_url
-        boolean email_verified
-        string pending_email
-        boolean notify_flags
-    }
-    GROUPS {
-        bigint id PK
-        string name
-        string group_type
-        bigint created_by FK
-    }
-    USER_GROUPS {
-        bigint user_id FK
-        bigint group_id FK
-        boolean is_admin
-        string invite_status
-        numeric split_percentage
-    }
-    EVENTS {
-        bigint id PK
-        bigint group_id FK
-        string name
-        boolean paid
-        string category
-    }
-    EXPENSES {
-        bigint id PK
-        bigint group_id FK
-        string name
-        numeric amount
-        bigint paid_by FK
-        boolean paid
-        string category
-        datetime created_at
-    }
-    SPLITS {
-        bigint id PK
-        bigint user_id FK
-        numeric amount
-    }
-    BALANCES {
-        bigint group_id FK
-        bigint user_1_id FK
-        bigint user_2_id FK
-        bigint indebted_party FK
-        numeric debt
-    }
-    SESSIONS {
-        uuid id PK
-        bigint user_id FK
-        string token_hash
-        datetime expires_at
-        boolean revoked
-    }
-    AUDIT_LOG {
-        bigint id PK
-        string table_name
-        bigint record_id
-        string action
-        jsonb old_data
-        jsonb new_data
-        bigint changed_by FK
-    }
+    USERS { bigint id PK
+            string email UK
+            string name
+            string password_hash
+            string photo_url
+            bool notify_flags }
+    GROUPS { bigint id PK
+             string name
+             string group_type "roommate|partner|family|outing" }
+    USER_GROUPS { bigint user_id PK
+                  bigint group_id PK
+                  bool is_admin
+                  string invite_status "pending|accepted|declined"
+                  numeric split_percentage }
+    EXPENSES { bigint id PK
+               bigint group_id FK
+               bigint event_id FK
+               bigint paid_by FK
+               bigint created_by FK
+               numeric amount "> 0"
+               string category
+               date due_date
+               bool repeats_monthly
+               bigint recurrence_source_id }
+    BALANCES { bigint group_id FK
+               bigint user_1_id FK "< user_2_id"
+               bigint user_2_id FK
+               bigint indebted_party FK
+               numeric debt ">= 0" }
+    SETTLEMENTS { bigint id PK
+                  bigint paid_by FK
+                  bigint recipient FK
+                  numeric amount
+                  bigint recorded_by FK
+                  datetime settlement_time }
+    RECEIPTS { bigint id PK
+               bigint group_id FK
+               bigint expense_id FK
+               string file_path
+               string status "uploaded|reading|read|failed|confirmed|abandoned"
+               string store
+               numeric total }
+    ITEMS { bigint id PK
+            string name
+            numeric quantity "> 0"
+            numeric unit_price ">= 0"
+            numeric line_total "= qty x price" }
+    BUDGETS { bigint id PK
+              bigint group_id FK "xor user_id"
+              bigint user_id FK
+              string period "YYYY-MM" }
+    BUDGET_ITEMS { bigint id PK
+                   string category
+                   numeric limit_amount "> 0"
+                   date effective_on
+                   bool per_person }
+    ACTIVITY { bigint id PK
+               bigint owner_id FK
+               string event_type
+               bool is_notification
+               bool is_read }
+    ADMIN_USERS { bigint id PK
+                  string email UK
+                  string password_hash
+                  bool is_active }
 ```
 
-**How an expense is stored today:** one `expenses` row (required `group_id`, payer, amount, optional category), one `splits` row per participant (amount owed), linked through `expense_splits`. The service then updates the pairwise `balances` rows for that group in the **same transaction**: the payer's own share is excluded from debt, and opposing debts are netted.
+## 11.2 Data dictionary and ownership
 
-**Where the implementation and the design differ (to resolve):**
-
-- The current `events` table holds its own `paid` and `category` columns and links to splits through `event_splits`, so an event is modelled as a payment split among a subset, not as a tag on an expense. The team direction agreed with the database owner on Oct 26 was: every expense has a required `group_id` and an **optional `event_id`**, and event balances are a filter on the single group balance. That change is **not in the schema yet** and needs a migration before event expenses are built (see ADR-05).
-- Categories: a text column (`category`, 20 characters) on expenses and events, to be validated against a backend constant. There is no categories table in the models.
-- `items`, `item_splits`, `itemized_expenses`, `item_and_expense`, `budgets`, `budget_items` exist as early placeholders with few columns. The receipts and receipt-items tables for Iteration 6 are not created yet.
-- `audit_log` (JSONB old/new values) exists in the model; no route writes to it yet.
-
-## 11.2 Data dictionary
-
-| Entity | Purpose | Key fields | Validation | Retention |
+| Entity or data set | Purpose | Important fields | Owner or access rule | Validation, retention or migration |
 |---|---|---|---|---|
-| `users` | Accounts | email (unique, stored lower-case), name, password_hash, email_verified, pending_email, four notification flags | Email format; 409 on duplicate; password minimum 8 characters on the server | Until account deletion |
-| `sessions` | Server-side login sessions | token_hash (SHA-256 of the cookie token), expires_at, revoked | Token must exist, be unexpired and not revoked | Until expiry or logout |
-| `groups` | A sharing group | name (100), group_type (`roommate`, `partner`, `outing`, `family`), created_by | Type from fixed list | Until deleted |
-| `user_groups` | Membership | is_admin, invite_status (pending, accepted), split_percentage (saved group default) | Only accepted members can see or add to a group | With group |
-| `events` / `event_members` | Subset of a group | name (100), at least one member | `member_ids` must have at least one entry | With group |
-| `expenses` | One shared payment | group_id, name (100), amount `NUMERIC(10,2)`, paid_by, category | Payer and participants must be accepted members; shares must sum exactly to the amount | With group |
-| `splits` / `expense_splits` | Each person's share | user_id, amount | Even, custom amount, or percentage; rounding cents assigned to named members | With expense |
-| `balances` | Running debt between two members, per group | user_1_id, user_2_id, indebted_party, debt | Updated only inside the expense transaction | With group |
-| `audit_log` | Change history | table, record, action, old/new JSON | Written by services only (not yet wired) | Rolling |
+| `users` | Customer accounts | email (unique, lowercase), name, password_hash, photo_url, email_verified, pending_email, four notification flags | The customer; API only | Argon2 hash; kept (deletion deferred) |
+| `sessions` | Customer sessions | token_hash, expires_at, revoked | System | Expire after 168 h; revoked on logout or password change |
+| `groups`, `user_groups` | Groups and membership | group_type; is_admin, invite_status, split_percentage | Accepted members read; admins manage | Check constraints on type and status |
+| `events`, `event_members` | Member subsets | name, members | Accepted members | At least one accepted, unique member; cascade with group |
+| `expenses` | Shared payments | group, event, payer, creator, amount `NUMERIC(10,2)`, category, due_date, recurrence fields | Accepted members read; creator or admin edits; admin deletes | amount > 0; category trimmed, not `overall`; unique per recurrence source and due date |
+| `splits`, `expense_splits` | Each person's share | user, amount | With the expense | Shares sum to the amount |
+| `balances` | Net debt per pair per group | user_1_id < user_2_id, indebted_party, debt | Updated only inside locked transactions | debt ≥ 0 |
+| `settlements` | Payments made outside the app | payer, recipient, amount, recorded_by, time | Parties and group | ≤ outstanding debt; no undo |
+| `receipts` | Uploaded or typed receipts | file_path (private), file_type, size, status, store, location, date, subtotal, tax, tip, fees, discounts, total, expense | Accepted members of the group | Picture: 7 days if unconfirmed, then `abandoned`; kept after confirm until deleted |
+| `items`, `receipt_items`, `item_assignments` | Line items and who shares them | quantity, unit_price, line_total, position; share | With the receipt | line_total = quantity × unit_price; share > 0 |
+| `budgets`, `budget_items` | Goals and their revisions | owner (group xor user), period, category, limit, effective_on, per_person | Group admin writes group goals; owner writes personal goals | Append-only; limit > 0; period `YYYY-MM` |
+| `activity` | Private activity rows and notifications | owner, actor, group, event_type, title, amount, is_notification, is_read | Owner only | Indexed by owner and time |
+| `admin_users`, `admin_sessions` | Site admin identity and sessions | email, password_hash, is_active, created_by | Site admins only; never joined to customer tables | At least one active admin |
+| `admin_access_logs` | Refused crossings | admin_id, method, path, reason, time | Site admins read the newest 100 | No customer identifiers; no purge in release 1.0 |
 
-**Migrations:** every schema change is an Alembic migration (14 so far, chain ends at `e13be2039d98`). Money columns use `NUMERIC`, never floats. Review changes to existing migration files before merging. `backend/seed.py` creates demo accounts using the shared `hash_password()` helper, so seeded logins work.
+**Migrations:** every schema change is an Alembic migration (42 files). The chain has one head, `f86a0b3c25d7`, which merges the two Sprint 8 receipt branches without overwriting money values (conflicting non-null values abort the upgrade). Money columns use `NUMERIC`, never floats. Seeds hash passwords with the shared helper so seeded logins work.
+
+## 11.3 Legacy tables
+
+`site_admins` and `admin_access_log` came from the Dec 2 admin work and are kept so existing databases migrate; the dashboard's denied-attempt count adds both log tables. `itemized_expenses`, `item_and_expense` and `audit_log` are early placeholders that no route writes. None is shown in 11.1.
 
 ---
 
@@ -537,98 +621,99 @@ erDiagram
 
 ## 12.1 Interface catalog
 
-All routes are JSON over HTTP(S). "Auth" means a valid session cookie (`access_token`) is required. The live, authoritative list is the FastAPI page at `/docs`.
+All routes are JSON over HTTP on the demo laptop (HTTPS on any shared host). "Customer" means a valid customer session cookie; "Admin" means a valid admin session. The authoritative list is OpenAPI at `/openapi.json` and Swagger UI at `/api/docs`.
 
-| ID | Interface | Method and path | Auth | Status |
-|---|---|---|---|---|
-| API-01 | Health check | `GET /health` | No | ✅ |
-| API-02 | Register | `POST /auth/register` (201; 409 duplicate email; 422 invalid) | No | ✅ |
-| API-03 | Log in | `POST /auth/login` (sets cookie; generic 401 on failure) | No | ✅ |
-| API-04 | Current user | `GET /auth/me` | Yes | ✅ |
-| API-05 | Log out | `POST /auth/logout` (revokes session) | Yes | ✅ |
-| API-06 | Change password | `POST /auth/change-password` | Yes | ✅ |
-| API-07 | Profile | `GET /profile`, `PATCH /profile` | Yes | ✅ |
-| API-08 | Email change with verification | `POST /profile/email-change`, `POST /profile/email-change/confirm` | Yes | ✅ |
-| API-09 | Create group | `POST /groups` | Yes | ✅ |
-| API-10 | Invitations | `POST /groups/{id}/invitations`, `GET /groups/invitations/pending`, `POST /groups/{id}/invitations/accept`, `POST /groups/{id}/invitations/decline` | Yes | ✅ |
-| API-11 | Members | `GET /groups/{id}/members`, `DELETE /groups/{id}/members/{user_id}` (`?confirm=true` to remove with an outstanding balance) | Yes | ✅ |
-| API-12 | Create event | `POST /events` (body: name, group_id, member_ids) | Yes | ✅ |
-| API-13 | Create expense | `POST /expenses` (group_id, description, amount, paid_by, participant_ids, optional split_method and split_values) | Yes | ✅ |
-| API-14 | List group expenses | `GET /groups/{id}/expenses` | Yes (accepted member) | ✅ |
-| API-15 | Balances | `GET /balances` (returns group_balances, overall_balances, total_net) | Yes | ✅ |
-| API-16 | List my groups | `GET /groups` | Yes | ✅ The frontend reads this route. It does not keep the group list in browser storage. |
-| API-17 | Group detail, events, edit and delete expense | `GET /groups/{id}`, `GET /groups/{id}/events`, `PUT /expenses/{id}`, `DELETE /expenses/{id}` | Yes | ✅ Edit and delete are admin only until the team changes that rule. A receipt-linked expense returns 409. |
-| API-18 | Receipt upload and status | `POST /receipts`, `GET /receipts/{id}` | Yes | ✅ Upload does not start the reader. Status stays `uploaded` until `temporary-reader/` runs. |
-| API-19 | Receipt review, confirm, delete picture | `PUT /receipts/{id}/items`, `POST /receipts/{id}/confirm`, `GET` and `DELETE /receipts/{id}/picture` | Yes | ✅ |
-| API-20 | Settle debt | `POST` and `GET /groups/{id}/settlements` | Yes | ✅ Records a payment made outside the app. No undo route. |
-| API-21 | Budgets, analysis | to be defined | Yes | 🔵 Not built |
-| API-22 | Admin and activity | `POST /admin/login`, `GET /admin/summary`, `GET /admin/access-log`, `GET /activity` | Admin session / customer session | ✅ Dec 2. Dashboard has no email field. |
-| API-23 | LLM service | Outbound HTTPS from `temporary-reader/worker.py`, not from FastAPI | API key in `temporary-reader/.env` only | 🟡 Stand-in. Model `claude-haiku-5-5`, effort medium, thinking disabled. The reader polls for `uploaded` receipts and writes status back. |
-| API-24 | `GET /users` | Removed | n/a | ✅ Removed Dec 2. `test_user_list_route_is_gone` expects 404. |
+| Interface ID | Provider and consumer | Purpose | Protocol or format | Authentication | Version or status |
+|---|---|---|---|---|---|
+| API-01 | API to anyone | Health | `GET /health` | None | ✅ |
+| API-02 | API to web client | Register | `POST /auth/register` (201; 409 duplicate; 422 invalid; 429) | None, rate-limited | ✅ |
+| API-03 | API to web client | Log in, me, log out | `POST /auth/login` (401 generic; 429), `GET /auth/me`, `POST /auth/logout` | Customer for me | ✅ |
+| API-04 | API to web client | Change password | `POST /auth/change-password` | Customer | ✅ |
+| API-05 | API to web client | Profile, email change, photo | `GET`/`PATCH /profile`, `POST /profile/email-change`, `/email-change/confirm`, `POST`/`GET`/`DELETE /profile/photo` | Customer; confirm uses a signed token | ✅ |
+| API-06 | API to web client | Groups and split default | `GET /groups`, `POST /groups`, `GET /groups/{id}`, `GET`/`PUT /groups/{id}/split-default` | Customer, accepted member | ✅ |
+| API-07 | API to web client | Invitations | `POST /groups/{id}/invitations`, `GET /groups/invitations/pending`, `POST /groups/{id}/invitations/accept`, `/decline` | Customer | ✅ |
+| API-08 | API to web client | Members | `GET /groups/{id}/members`, `DELETE /groups/{id}/members/{user_id}` (`?confirm=true`) | Customer; admin to remove | ✅ |
+| API-09 | API to web client | Events | `POST /events`, `GET /groups/{id}/events` | Customer, member | ✅ |
+| API-10 | API to web client | Expenses and balances | `POST /expenses`, `GET /groups/{id}/expenses`, `GET /balances` | Customer, member | ✅ |
+| API-11 | API to web client | Edit and delete expense | `PUT /expenses/{id}` (creator or admin; 409 if receipt-linked), `DELETE /expenses/{id}` (admin) | Customer | ✅ |
+| API-12 | API to web client | Receipt upload, typed receipt, status | `POST /receipts` (multipart; 413, 422, 429), `POST /receipts/manual`, `GET /receipts/{id}` | Customer, member | ✅ |
+| API-13 | API to web client | Review and confirm | `PUT /receipts/{id}/items`, `POST /receipts/{id}/confirm`, `GET`/`PUT /receipts/{id}/confirmed` | Customer, member; creator or admin for `confirmed` | ✅ |
+| API-14 | API to web client | Picture and attach | `GET`/`DELETE /receipts/{id}/picture`, `POST /receipts/{id}/attach` | Customer, member | ✅ |
+| API-15 | API to web client | Settlements | `POST`/`GET /groups/{id}/settlements` | Customer; party or admin to record | ✅ No undo route |
+| API-16 | API to web client | Budgets | `GET /groups/{id}/budgets/{YYYY-MM}`, `PUT .../goals/{category}`, `GET /budgets/me/{YYYY-MM}`, `PUT .../goals/{category}` | Customer; admin for group goals | ✅ |
+| API-17 | API to web client | Analysis | `GET /groups/{id}/analysis?start_month&end_month` or `start_date&end_date` | Customer, member | ✅ |
+| API-18 | API to web client | Activity and notifications | `GET /activity`, `GET /notifications`, `GET /notifications/unread-count`, `PUT /notifications/read-all`, `PUT /notifications/{id}/read` | Customer, owner only | ✅ |
+| API-19 | API to admin pages | Admin session and dashboard | `POST /admin/login`, `GET /admin/me`, `POST /admin/logout`, `GET /admin/summary`, `GET /admin/access-log` | Admin | ✅ |
+| API-20 | API to admin callers | Grant and revoke admins | `GET`/`POST /admin/users`, `DELETE /admin/users/{id}` | Admin | ✅ API only |
+| API-21 | API to developers | API docs | `GET /api/docs`, `GET /docs`, `GET /openapi.json` | None | ✅ |
+| API-22 | Reader to model service | Read a receipt | Anthropic Messages API, streaming (Requirements INT-002) | API key in `temporary-reader/.env` | ✅ Fallback |
+| API-23 | Reader to database | Claim and write receipts | SQL through backend models (INT-003) | Backend database credentials | ✅ |
+| API-24 | `GET /users` | Removed Dec 2 | n/a | n/a | Removed; 404 and absent from OpenAPI (`test_users_privacy`) |
 
 ## 12.2 Contract details
 
-| Topic | Rule |
+| Contract field | Team entry |
 |---|---|
-| Authentication | Random session token in an HTTP-only cookie named `access_token`; the database stores only its SHA-256 hash in `sessions`. Protected routes use a shared `get_current_user` dependency. |
-| Validation | Pydantic schemas on every request; bad input returns **422** (NFR-SEC-03). Expense input is additionally checked by `expense_validation` (membership, amounts, split values). |
-| Money format | Request amounts are decimals; responses return amounts as **decimal strings** to avoid float errors. |
-| Status codes | 200/201 success; 401 not logged in or bad login; 403/404 not allowed or not found; 409 duplicate; 422 invalid. |
-| Authorization | Group routes require accepted membership; balance and expense routes are scoped to the signed-in user. |
-| Rate limiting | Not implemented yet (NFR-SEC-05). 🔵 |
-| Versioning | None; routes are unversioned during the semester. Breaking changes are announced to the team first. |
-| File upload | JPEG or PDF, with type and size checks (FR-EXP-10, 16). Camera capture uses the same upload. |
+| Endpoint or interface | All API routes |
+| Purpose | Customer and admin operations listed in 12.1 |
+| Request example | `POST /api/expenses` `{"group_id": 3, "description": "Groceries", "amount": "12.34", "paid_by": 1, "participant_ids": [1,2,3], "split_method": "even"}` |
+| Success response | `201` with the expense and its shares; amounts as decimal strings |
+| Validation errors | `422` `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}` with the submitted value removed; business-rule errors `409` or `422` with a sentence that names the fix; uploads `413`; rate limit `429` with `Retry-After` |
+| Authentication and authorization | Cookie `access_token` (HttpOnly, SameSite=Lax, `Secure` when `COOKIE_SECURE=true`). Customer routes use `get_current_user`, then a membership or role check; admin routes use `require_site_admin`. The admin boundary refuses cross-use and logs it. |
+| Compatibility or versioning | Unversioned during the course. Breaking changes are announced at kickoff and the frontend `api/` folder is updated in the same pull request. Receipt requests accept both `discount` and `discounts`. |
 
 ---
 
 # 13 Security and privacy
 
-## 13.1 Threats and trust boundaries
+## 13.1 Trust boundaries and threats
 
-Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planned). Everything crossing a boundary is validated.
+Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader ↔ model service, admin ↔ customer routes. Everything that crosses one is validated.
 
-| Threat | Asset | Mitigation | Status |
-|---|---|---|---|
-| Stolen or guessed password | Accounts | Argon2 hashing; generic login errors; minimum 8 characters | ✅ hashing and generic errors |
-| Weak passwords | Accounts | Server and browser both require 8 characters, one capital letter, and one symbol (`validate_password_strength`, `test_auth.py`) | ✅ |
-| Brute-force login or upload spam | Accounts, server | Rate limiting on auth and sensitive routes (NFR-SEC-05) | 🔵 not built |
-| Reading someone else's data | Groups, expenses, balances, activity | Per-request membership check, activity filtered to the caller, site admin refused on customer routes | ✅ Dec 2 for activity and the admin boundary. Keep testing each new route. |
-| User list exposure | Email addresses of all users | `GET /users` removed. Nothing in the frontend called it. | ✅ Dec 2, `test_user_list_route_is_gone` |
-| SQL injection | Database | SQLAlchemy parameterised queries; schema validation | ✅ |
-| Session theft | Sessions | Random token, only its hash stored; HTTP-only cookie; revocation on logout; expiry (`SESSION_EXPIRE_HOURS`, default 168); `COOKIE_SECURE` flag for HTTPS | ✅ (set `COOKIE_SECURE=true` on the demo host) |
-| Malicious upload file | Server | JPEG and PDF type checks; stored under `uploads/`, not executed. A maximum size is not set (OI-30). | 🟡 type check only |
-| LLM returns bad or hostile text | Balances | Strict JSON parse and validation; human review before saving | 🔵 |
-| Secrets committed | Keys | `.env` ignored by git; `.env.example` holds placeholders only | ✅ |
-| Admin snooping on users | Privacy | Admin endpoints return aggregates only (NFR-SEC-07) | 🔵 |
-| Interception | All traffic | HTTPS on the demo host | 🔵 |
+| Threat or misuse case | Affected asset | Architecture control | Verification evidence (Dec 6, `c4bbcd2`) | Owner | Status |
+|---|---|---|---|---|---|
+| Anonymous caller lists every customer's email (`GET /users`) | Customer emails | Route deleted | `test_users_endpoint_is_removed`, `test_users_endpoint_is_not_in_openapi`; probe `GET /users` → 404 | Lukas | ✅ Closed |
+| Weak password accepted by calling the API directly | Accounts | `validate_password_strength` on register, change password and admin grant: 8 characters, a capital, a symbol | `test_change_password_rejects_*`, registration tests; probe weak password → 422 | Lukas | ✅ Closed |
+| A new route forgets authentication | All data | Every route declares `get_current_user` or `require_site_admin` except an explicit public list | `test_protected_routes_declare_authentication`; probe `GET /groups`, `GET /admin/summary` without cookie → 401 | Lukas | ✅ Closed |
+| Customer reads another group's data by changing an ID | Groups, expenses, receipts, budgets, analysis | Membership check on every group-scoped query | `test_user_cannot_see_another_groups_balances`, `test_get_receipt_requires_accepted_group_membership`, `test_analysis_empty_invalid_and_private`, `test_group_budget_access` | Lukas | ✅ |
+| Customer reads another person's activity or notifications | Activity | Owner filter in SQL plus a defensive post-query check | `test_activity_is_private_to_the_people_involved`, `test_expense_activity_and_notifications` | Cole | ✅ |
+| Site admin snoops on customers | Privacy | Separate admin tables and sessions; boundary middleware; counts-only summary | `test_every_blocked_admin_path` (403 and log row each way) | Lukas | ✅ |
+| Brute-force login or registration spam | Accounts | Rate limit: login 15, admin login 15, register 10 per 60 s per address | `test_limited_routes`; probe: 15 × 401 then 429, `Retry-After: 60` | Lukas | ✅ Closed |
+| Upload spam or oversized, disguised or hostile file | Server, disk | Upload rate limit 20 per 60 s; extension and MIME check; JPEG decoded with Pillow and limited to 25 MP; PDF parsed, not encrypted, at least one page; read at most 10 MB + 1 byte; stored privately, never executed or served statically; file removed if the database commit fails | `test_invalid_upload_reports_cause_and_action`, `test_oversize_file_is_rejected_before_persisting`, `test_failed_database_commit_removes_saved_file`, `test_limited_routes` | Lukas | ✅ Closed |
+| Password or token echoed in an error | Secrets | Custom 422 handler strips submitted values | `test_validation_does_not_echo_secret` | Lukas | ✅ |
+| SQL injection | Database | SQLAlchemy parameterized queries; schema validation | Schema tests | Mick | ✅ |
+| Session theft | Sessions | Random token, only its hash stored; HttpOnly; SameSite=Lax; revocation on logout and password change; expiry | `test_auth` session tests | Lukas | ✅ (`Secure` flag only matters on a shared host) |
+| Hostile or wrong model output | Balances | Strict schema with extra fields forbidden; arithmetic check; human review before any balance changes | Reader tests, `test_cancel_confirm_saves_nothing` | Cole | ✅ |
+| Customer data sent to the model | Privacy | Only the receipt file and a fixed prompt are sent | Code review of `reader.py` | Cole | ✅ |
+| Secrets committed | Keys | `.env` files git-ignored; placeholders only in examples | `git grep` before merge | Xander | ✅ |
+| Interception on the network | All traffic | Demo traffic stays on `127.0.0.1`; TLS required on any shared host | Deployment review (ADR-16) | Team | ✅ Not applicable to local demo |
 
-## 13.2 Security decisions
+## 13.2 Security and privacy decisions
 
-| Topic | Decision |
+| Area | Team decision |
 |---|---|
-| Authentication | Register, login, me, logout, change password, email change with a time-limited verification token (`PyJWT`, 30-minute default). |
-| Password handling | Hashed with Argon2 (via `pwdlib`); plaintext is never stored or logged (FR-ACC-05). |
-| Sessions | Server-side `sessions` table keyed by a hashed random token; cookie `access_token`; logout revokes. |
-| Authorization | Roles: member, group admin (`user_groups.is_admin`), and a planned platform admin who sees aggregates only. |
-| Input and output protection | Server-side validation of all input; React escapes output by default; strict JSON from the LLM (planned). |
-| Secrets | `DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, and (later) the LLM key live in environment variables. Other settings: `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `EMAIL_VERIFICATION_EXPIRE_MINUTES`. |
-| Logging | Never log passwords, tokens, or receipt contents. |
-| Financial data | All data is synthetic. No bank credentials or account numbers are collected. Receipt images will be temporary and deleted after confirmation. |
+| Authentication | Server-side sessions (ADR-09); separate admin sessions (ADR-14); email change by a 30-minute signed token (PyJWT). |
+| Password handling | Argon2 via `pwdlib`; complexity enforced on the server; never stored, logged or echoed in plain text. |
+| Authorization | Roles: customer, group admin (`user_groups.is_admin`), site admin (`admin_users`). Every group-scoped query checks accepted membership. Edit: creator or group admin. Delete: group admin. |
+| Input and output protection | Pydantic on every request; safe 422 handler; React escapes output; upload checks in 13.1; files never served from a public path. |
+| Secrets | Environment variables from git-ignored `.env` files on the laptop; rotate the reader key after the course. |
+| Logging | Never log passwords, tokens or receipt contents. The admin access log stores actor, method, path, reason and time only. The reader logs token usage per run, not receipt text. |
+| Financial data | Synthetic only. No bank credentials, card or account numbers anywhere in the schema. |
 
 ---
 
 # 14 Quality attributes
 
-| Attribute | Approach | How we check |
-|---|---|---|
-| Performance | Indexed foreign keys; one transaction per expense; images resized in the browser before upload | Load check before final submission (NFR-PER-01) |
-| Reliability | Transactions; distinct upload vs reading failures; cancelled flows discard drafts | Failure-case tests |
-| Accessibility | Semantic HTML, labeled form controls, readable contrast, keyboard use | ADA checklist audit in the hardening sprint (NFR-A11Y-04) |
-| Responsive design | Bootstrap grid, touch-sized buttons, mobile menu | Manual check at 390 px and desktop widths |
-| Maintainability | Layered backend, one API client file in the frontend, migrations for every schema change | Code review on every merge |
-| Testability | pytest for the API; synthetic seed data; 15-receipt test set for the pipeline | `pytest` passes before merge (Definition of Done) |
-| Observability | `/health`, structured error logs, receipt status field | Checked during the demo run-through |
-| Money accuracy | `NUMERIC` columns, remainder cents visibly assigned | Unit tests on split rounding |
+| Quality attribute | Target or scenario | Architecture tactic | Evidence and owner |
+|---|---|---|---|
+| Performance | NFR-PER-01: 10 users, p95 ≤ 1 s reads, ≤ 2 s writes, 0 errors | Indexed foreign keys; one transaction per write; group lock only on writes; compact JSON | `e2e/loadcheck.py` Dec 6: 3,054 requests, 0 errors, p95 344 ms, `POST /expenses` p95 451 ms. Laptop repeat before demo. Xander, Mick |
+| Reliability | Reader or model failure never corrupts balances | Separate reader process; status machine; transactions; file cleanup on failed commit | Reader 40 tests; receipt rollback tests. Cole, Lukas |
+| Accessibility | NFR-A11Y-01 to 04 | Semantic HTML, labelled controls, `role="alert"` errors, keyboard support | axe scan (Oct 30, 0 violations on 11 screens); keyboard and screen-reader pass open. Cole |
+| Responsive design | NFR-CMP-01, 04 | Bootstrap grid, collapsing menu, touch-sized controls | Selenium walkthrough at 390 px. Cole |
+| Maintainability | A new route or table can be added by one owner | Layered backend; one API client folder; migrations with a single-head test | Code review per pull request. Lukas, Mick |
+| Testability | Rules testable without the network or a browser | Pure rule modules in `services`; reader fake client; synthetic seeds | 376 + 686 + 40 tests. Xander |
+| Observability | "Why did this receipt fail?" and "Is the site up?" | `/health`; receipt status; reader log with repeated-error warnings; admin counts and access log | Demo run-through. Xander |
+| Money accuracy | Shares always equal totals | `NUMERIC`, named remainder cents, database check constraints | Split calculator tests. Lukas |
 
 ---
 
@@ -636,112 +721,174 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ LLM service (planne
 
 ## 15.1 Decision index
 
-| ID | Decision | Status | Date |
-|---|---|---|---|
-| ADR-01 | FastAPI (Python) for the backend | Accepted, implemented | Sep 2026 |
-| ADR-02 | PostgreSQL 16 in Docker, SQLAlchemy 2 + Alembic | Accepted, implemented | Sep 2026 |
-| ADR-03 | React with Vite and Bootstrap as the single CSS framework | Accepted, implemented | Sep 2026 |
-| ADR-04 | pytest (backend) and Vitest (frontend) for tests; the Charter names unittest (OI-26) | Implemented; exception needs to be recorded | Oct 2026 |
-| ADR-05 | Expense belongs to a group; event is an optional tag and filter, not a second ledger | Accepted, **not yet in schema** | Oct 26, 2026 |
-| ADR-06 | Categories are a validated text column, not a table | Accepted, partly implemented | Oct 26, 2026 |
-| ADR-07 | Receipt picture is temporary: kept until confirmed, then deleted | Accepted, 🔵 | Oct 26, 2026 |
-| ADR-08 | Frontend creates small uniform receipt images | Accepted, 🔵 | Oct 26, 2026 |
-| ADR-09 | Server-side sessions: random token in an HTTP-only cookie, only its hash stored | Accepted, implemented | Oct 2026 |
-| ADR-10 | Argon2 password hashing via `pwdlib` | Accepted, implemented | Oct 2026 |
-| ADR-11 | Browser-stored group list until `GET /groups` exists (temporary workaround) | Accepted, to be removed | Oct 2026 |
-| ADR-12 | LLM vendor selection | Proposed (OI-03, Cole) | Pending |
+| ADR ID | Decision title | Status | Date | Owner | Related requirements |
+|---|---|---|---|---|---|
+| ADR-01 | FastAPI (Python) for the backend | Accepted, implemented | Sep 2026 | Lukas | FR-API-01 |
+| ADR-02 | PostgreSQL 16 in Docker, SQLAlchemy 2 + Alembic | Accepted, implemented | Sep 2026 | Mick | NFR-MNT-01 |
+| ADR-03 | React with Vite and Bootstrap as the single CSS framework | Accepted, implemented | Sep 2026 | Cole | NFR-MNT-02 |
+| ADR-04 | pytest and Vitest instead of unittest | Accepted, implemented (CHG-010) | Oct 29, 2026 | Xander | NFR-QUA-01 |
+| ADR-05 | Expense belongs to a group; event is an optional tag | Accepted, implemented | Oct 26, 2026 | Mick | FR-GRP-14 |
+| ADR-06 | Categories are validated free text, not a table | Accepted, implemented | Oct 26, 2026 | Mick | FR-BUD-02 |
+| ADR-07 | Receipt picture kept until the user deletes it; unconfirmed pictures expire after 7 days | Accepted, implemented (job not scheduled) | Nov 19, 2026 | Mick | BR-RCP-01, BR-RCP-02 |
+| ADR-08 | Frontend shrinks receipt images before upload | Replaced by ADR-13 (the reader preprocesses a copy) | Dec 6, 2026 | Cole | FR-EXP-10 |
+| ADR-09 | Server-side sessions with a hashed random token | Accepted, implemented | Oct 2026 | Lukas | FR-ACC-07, NFR-SEC-02 |
+| ADR-10 | Argon2 password hashing via `pwdlib` | Accepted, implemented | Oct 2026 | Lukas | FR-ACC-05 |
+| ADR-11 | Browser-stored group list as a workaround | Replaced by `GET /groups` | Nov 2026 | Lukas, Cole | FR-GRP-16 |
+| ADR-12 | Receipt reader model: local Qwen target, Claude Haiku 5.5 fallback | Accepted; Qwen adapter proposed | Dec 6, 2026 | Cole | FR-EXP-13, NFR-PER-02 |
+| ADR-13 | Reader runs as a separate polling process, integrated through the database | Accepted, implemented | Nov 21, 2026 | Cole | FR-EXP-13 to FR-EXP-17 |
+| ADR-14 | Separate admin identity, sessions and boundary middleware | Accepted, implemented | Dec 2, 2026 | Lukas | FR-ADM-01 to FR-ADM-08 |
+| ADR-15 | Process-local fixed-window rate limiter | Accepted, implemented | Dec 4, 2026 | Lukas | NFR-SEC-05 |
+| ADR-16 | Final demo on one laptop over `127.0.0.1` | Accepted | Dec 6, 2026 | Team | NFR-SEC-01 |
 
 ## 15.2 Decision records
 
-**ADR-05: Expense belongs to a group, event is optional**
+**ADR-12: Receipt reader model**
 
-- **Context:** The current schema models an event as its own payment (`events.paid`, `events.category`, `event_splits`). The team discussed that an event is really a subset of the group and that an expense should not belong to an event in a second ledger.
-- **Decision:** Every expense keeps its required `group_id` and gets an optional `event_id`. Event balances are a filter on the single group balance.
-- **Alternatives:** A separate balance ledger per event (rejected: two sources of truth).
-- **Consequences:** Needs a migration and a change to `expense_persistence` before event expenses are built. The unused event columns and `event_splits` table should be removed or repurposed in the same migration.
+| Field | Content |
+|---|---|
+| Decision | The target reader is a local Qwen vision model with RapidOCR behind an adapter. The connected reader for release 1.0 is Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/`, kept as the fallback. |
+| Status and date | Accepted Dec 6, 2026. Adapter proposed for after delivery. |
+| Context | Receipts must become structured items reliably enough that review is a check, not retyping. The sponsor noted on Oct 30 that a large hosted model costs tokens and suggested OCR. The local model was chosen but not connected by the freeze. |
+| Options considered | Hosted LLM only; local Qwen + OCR only; classic OCR with rules; Haiku now with Qwen later. |
+| Choice and reason | Haiku now because it works today with a strict output schema; Qwen as the target because it costs nothing per receipt and keeps receipt images on the laptop. |
+| Consequences | The demo needs internet and an API key. The adapter must return the same JSON and keep `check_reply`. Accuracy must be measured separately for each model (NFR-PER-02). |
+| Owner and reviewers | Cole; reviewed by Lukas, Mick, Xander |
+| Related evidence | Reader tests (40), Requirements Q-005, sponsor feedback Oct 30 |
 
-**ADR-09: Server-side sessions**
+**ADR-13: Reader as a separate polling process**
 
-- **Context:** NFR-SEC-04 requires token sessions and per-route authorization; logout must really end a session.
-- **Decision:** On login the server creates a random token, stores its SHA-256 hash with an expiry in `sessions`, and sends the raw token in an HTTP-only cookie (`access_token`). `get_current_user` looks the hash up on every request.
-- **Alternatives:** Self-contained JWT (rejected: cannot be revoked at logout without extra state). PyJWT is still used for the short email-change verification token.
-- **Consequences:** One extra database lookup per request; sessions can be revoked; the cookie `Secure` flag is controlled by `COOKIE_SECURE`.
+| Field | Content |
+|---|---|
+| Decision | A standalone worker polls `receipts` every 2 s, claims one `uploaded` row with `FOR UPDATE SKIP LOCKED`, sets `reading`, reads the file from the upload folder, preprocesses a copy, calls the model, and writes `read` or `failed` only if the row is still `reading`. |
+| Status and date | Accepted, implemented Nov 21, 2026 (preprocessing Dec 6). |
+| Context | A model call takes seconds and can fail. The upload request must return at once. The team had no message queue. |
+| Options considered | Call the model inside the upload request; FastAPI background task; a queue (Redis); a polling worker. |
+| Choice and reason | Polling worker: no new infrastructure, survives API restarts, and the database row is the job ticket. |
+| Consequences | Up to 2 s extra latency. A crash while `reading` leaves a stuck row (Q-010). The worker imports backend models, so the two must ship together. |
+| Owner and reviewers | Cole; Lukas, Mick |
+| Related evidence | `worker.py`, reader tests, Flow B |
 
-**ADR-04: pytest and Vitest**
+**ADR-14: Separate admin identity**
 
-- **Context:** The Charter and NFR-QUA-01 name unittest (PyUnit). The backend suite is written with pytest (`pytest.ini`) and the frontend with Vitest.
-- **Decision:** Keep pytest and Vitest; they are the working test tools in the repo.
-- **Consequences:** The exception to NFR-QUA-01 must be written into the README, the Requirements OI-26 resolution, and the Project Plan (the plan currently still lists unittest).
+| Field | Content |
+|---|---|
+| Decision | Site admins live in `admin_users` with their own `admin_sessions`. A middleware refuses admin sessions on customer routes and customer sessions on admin routes, and logs each refusal. |
+| Status and date | Accepted Dec 2, 2026; grant and revoke added Dec 4. |
+| Context | Charter Obj-9: admins see site metrics only, and blocked attempts are logged. |
+| Options considered | An `is_site_admin` flag on `users`; a separate table and session. |
+| Choice and reason | Separate tables make it structurally impossible for a customer query to return an admin or for an admin session to pass `get_current_user`. |
+| Consequences | Two login pages and two session tables. Legacy `site_admins` kept for migration compatibility. |
+| Owner and reviewers | Lukas; Mick, Cole |
+| Related evidence | `test_admin_boundary` |
 
-*(Remaining ADRs use the same Context, Decision, Alternatives, Consequences format and will be written out as they are revisited.)*
+**ADR-15: Process-local rate limiter**
+
+| Field | Content |
+|---|---|
+| Decision | An in-memory 60 s fixed window per client address and path inside the API process. |
+| Status and date | Accepted, implemented Dec 4, 2026. |
+| Context | NFR-SEC-05 and the Oct 30 finding that login had no limit (BUG-08). |
+| Options considered | Redis-backed limiter; reverse-proxy limits; in-process limiter. |
+| Choice and reason | In-process: no new service, and the demo runs one worker. |
+| Consequences | Counts reset on restart and are not shared across workers. Behind a proxy, Uvicorn must trust forwarded addresses only from that proxy. |
+| Owner and reviewers | Lukas; Xander |
+| Related evidence | `test_it10_rate_limit`, Dec 6 probe |
+
+**ADR-16: Local single-laptop demo**
+
+| Field | Content |
+|---|---|
+| Decision | The final demo runs the whole stack on the presenter's laptop over `127.0.0.1`, with a second laptop as backup. No public host. |
+| Status and date | Accepted Dec 6, 2026. |
+| Context | No hosting was provisioned; the sponsor brief does not require a public URL; the course demo is in person. |
+| Options considered | Cloud VM with TLS; platform host; local laptop. |
+| Choice and reason | Local: no cost, no new failure points, and the same setup the team has tested all semester. |
+| Consequences | HTTPS is not exercised (NFR-SEC-01 scoped to shared hosts). The reader still needs internet. |
+| Owner and reviewers | Team |
+| Related evidence | Section 9 |
+
+**ADR-05, ADR-09 and ADR-04** keep their original records: an event is a tag on a group expense, not a second ledger (implemented with `expenses.event_id`); sessions are a random token whose hash is looked up per request so logout really ends them; pytest and Vitest are the test tools and the exception is recorded in Requirements CHG-010.
 
 ---
 
 # 16 Traceability and risks
 
-## 16.1 Traceability
+## 16.1 Architecture traceability
 
-| Requirement | Architecture element | View | Verification |
+| Requirement or quality ID | Architecture element or decision | Verification evidence | Implementation status |
 |---|---|---|---|
-| FR-ACC-01 to 17 | `auth`, `profile` routes, `users`, `sessions` | Logical, Security | `test_auth`, `test_profile`, frontend auth tests (✅) |
-| FR-GRP-01 to 16 | `groups`, `invitations`, `memberships`, `events` routes | Logical, Data | `test_groups`, `test_invitations`, `test_memberships`, `test_events` (✅) |
-| FR-EXP-01 to 05, FR-SPL-06 to 08, 10 | `expenses` route, `split_calculator`, `expense_validation`, `expense_persistence` | Runtime Flow A | `test_split_calculator`, `test_expenses`, `test_expense_integration` (✅) |
-| FR-SPL-11, 12 | `balances` table, `GET /balances`, Balances page | Data | `test_balance_routes` (✅) |
-| FR-EXP-10 to 17 | `receipts` routes and `temporary-reader/` | Runtime | Upload and the stand-in reader are in the repo. The 15-receipt accuracy run is not done. |
-| FR-EXP-20 to 33 | Review screen, confirm, picture deletion | Runtime, Data | Iteration 7, in the repo |
-| FR-SPL-13 to 17 | `routes/settlements.py`, Balances page | Data | Iteration 7, in the repo |
-| FR-BUD, FR-ANL | Budgets and analysis | Logical | Not built |
-| FR-ADM, FR-SOC-01 | `routes/admin.py`, `routes/activity.py` | Security | Dec 2, `test_admin_boundary.py`, `test_activity.py` |
-| NFR-SEC-01 to 08 | Section 13 | Security | Security audit checklist (Iteration 10) |
-| NFR-CMP, NFR-A11Y | Frontend | Quality | Manual checks, ADA checklist (Iteration 10) |
-| NFR-PER | API and DB | Quality | Load check (Iteration 10) |
+| FR-ACC-01 to FR-ACC-18, UC-GST-01 | `auth`, `profile`, `security`, `sessions`, `RequireAuth`; ADR-09, ADR-10 | `test_auth`, `test_profile`, `test_dec6_profile_photo`, frontend auth tests | Implemented (FR-ACC-11 deferred) |
+| FR-GRP-01 to FR-GRP-16 | `groups`, `invitations`, `memberships`, `events`; ADR-05 | `test_groups`, `test_invitations`, `test_memberships`, `test_events` | Implemented |
+| FR-EXP-01 to FR-EXP-06, FR-SPL-01 to FR-SPL-12 | `expenses`, `expense_mutations`, `split_calculator`, `expense_persistence`, recurring services | `test_split_calculator`, `test_expense_integration`, `test_it8_recurring_api`, `test_dec6_creator_edit` | Implemented |
+| FR-EXP-10 to FR-EXP-17 | `receipts`, file store, reader process; ADR-12, ADR-13 | `test_receipts`, reader tests | Implemented with the fallback reader |
+| FR-EXP-20 to FR-EXP-34 | `receipt_items`, `receipt_confirmation`, `receipt_management`, `receipt_cleanup`; ADR-07 | `test_receipt_confirmation`, `test_receipt_management`, `test_it10_final_hardening` | Implemented (cleanup not scheduled) |
+| FR-SPL-13 to FR-SPL-17 | `settlements` | `test_settlements` | Implemented |
+| FR-BUD-01 to FR-BUD-06 | `budgets`, `budget_rules` | `test_it8_budget_api` | Implemented |
+| FR-ANL-01 to FR-ANL-05 | `analysis`, `analysis_rules` | `test_it8_analysis_api` | Implemented |
+| FR-SOC-01, FR-SOC-02 | `activity` | `test_activity`, `test_it8_notifications` | Implemented |
+| FR-ADM-01 to FR-ADM-08 | `admin`, `admin_boundary`; ADR-14 | `test_admin_boundary` | Implemented (grant and revoke API only) |
+| NFR-SEC-01 to NFR-SEC-08 | Section 13; ADR-15, ADR-16 | Section 13.1 evidence column | Implemented; HTTPS not applicable to local demo |
+| NFR-PER-01 | API and database | Dec 6 load script | Pass in workspace; laptop repeat pending |
+| NFR-PER-02 | Reader | 15-receipt run | Not run |
+| NFR-A11Y-01 to NFR-A11Y-04, NFR-CMP | Web client | axe scan, Selenium | Partial |
 
-## 16.2 Architecture risks
+## 16.2 Architecture risks and open questions
 
-| ID | Risk | Likelihood | Impact | Mitigation | Owner |
-|---|---|---|---|---|---|
-| AR-01 | LLM output is wrong or inconsistent | High | Medium | Strict JSON check, retry, mandatory human review, 15-receipt test set | Cole |
-| AR-02 | Authorization check missed on a new route | Medium | High | `GET /users` removed Dec 2 (`test_user_list_route_is_gone`). New customer routes use `get_current_user`. The admin boundary refuses a site admin on customer routes. | Lukas |
-| AR-03 | Rounding errors in splits | Low | High | `NUMERIC`, remainder-cent rule, split calculator tests | Lukas |
-| AR-04 | Schema changes break other modules; event model change (ADR-05) | Medium | Medium | Alembic migrations merged before endpoints; announce changes | Mick |
-| AR-05 | No final hosting decision | Medium | Medium | Decide by the end of Iteration 9; local demo is the fallback | Team |
-| AR-06 | Password rule enforced only in the browser | Low | Low | Closed. `validate_password_strength` in `app/schemas/auth.py` requires 8 characters, a capital, and a symbol. `test_auth.py` covers registration and password change. | Lukas |
-| AR-07 | Group list kept in browser storage only | Low | Low | Closed. `GET /groups` is the list. The frontend reads it. | Lukas / Cole |
+| ID | Risk or question | Why it matters | Validation or response | Owner | Target date | Status |
+|---|---|---|---|---|---|---|
+| AR-01 | Model output is wrong or inconsistent | Wrong items reach review | Strict schema, retry, mandatory review, 15-receipt accuracy run | Cole, Xander | Dec 7 (accuracy run) | Open (accuracy not measured) |
+| AR-02 | A new route ships without an authorization check | Data leak | `test_protected_routes_declare_authentication`; `GET /users` removed | Lukas | Dec 4 | Closed |
+| AR-03 | Rounding errors in splits | Balances drift | `NUMERIC`, remainder rule, tests | Lukas | Oct 23 | Closed |
+| AR-04 | Schema changes break other modules | Broken migrations | Single-head test; merge revision `f86a0b3c25d7` | Mick | Dec 4 | Closed |
+| AR-05 | No hosting decision | Demo cannot run | ADR-16 local laptop with backup | Team | Dec 6 | Closed |
+| AR-06 | Password rule enforced only in the browser | Weak passwords via API | Server rule and tests | Lukas | Nov 6 | Closed |
+| AR-07 | Group list kept in browser storage | Wrong list on a second device | `GET /groups` | Lukas, Cole | Nov 24 | Closed |
+| AR-08 | Receipt stuck in `reading` after a reader crash | Customer waits forever | Explicit timeout and recovery (Q-010); manual reset meanwhile | Cole | After Dec 7 | Open |
+| AR-09 | Cleanup and recurring jobs not scheduled | Old pictures linger; bills not added | Run by hand before the demo (Q-009) | Mick | Dec 7 | Open |
+| AR-10 | Reader needs internet and an API key during the demo | Reading fails live | Manual-entry fallback; seeded confirmed receipts | Cole | Dec 7 | Mitigated |
 
 ---
 
 # 17 Architecture evolution
 
-The team reviews this document at the end of every sprint and whenever a major component, interface, data model, deployment approach, security boundary, or important decision changes. Xander updates it; the owner of the changed part (Cole, Lukas, or Mick) confirms the update.
+Xander maintains this document and reviews it at every sprint close-out and whenever a component, interface, table, deployment approach, security boundary or significant decision changes. The owner of the changed part (Cole, Lukas or Mick) confirms the update in the same pull request. Significant decisions get an ADR. Traceability is updated after the related tests pass. Every version states the commit it describes; version 2.0 describes `c4bbcd2`.
 
-**Diagram rules:**
+## 17.1 Diagram rules
 
-- Every diagram has a title, a date, a legend, and labeled arrows.
-- Proposed parts are drawn dashed or marked 🔵; built parts are marked ✅.
-- Diagrams are written in Mermaid so they render on GitHub and change with normal pull requests.
-- No real financial data appears in any diagram or example.
+- [x] Each diagram has a title, version or date, purpose and legend where needed.
+- [x] Arrows are labelled with the interaction or protocol.
+- [x] Component names match source folders, interfaces and tables.
+- [x] One diagram answers one question.
+- [x] Proposed elements are dashed or marked 🔵; implemented elements are solid or ✅.
+- [x] No screenshots of code are used as diagrams; diagrams are Mermaid so they render on GitHub and change by pull request.
 
 ---
 
 # 18 Review and submission
 
-## 18.1 Review table
+## 18.1 Review decisions
 
-| Reviewer | Role | Date | Decision | Comments |
+| Reviewer | Role | Decision | Conditions or comments | Date |
 |---|---|---|---|---|
-| Commerce Bank | Sponsor | | | |
-| Prof. Jawad | Instructor | | | |
-| Cole Hanson | Frontend | | Unsigned | Not signed on Dec 2 |
-| Mick Leinbach | Database | | Unsigned | Not signed on Dec 2 |
-| Lukas Viskovic | Backend | | Unsigned | Not signed on Dec 2 |
+| Colton "Cole" Hanson | Frontend and reader owner | Approve | Sections 4, 6, 7 Flow B, 9 and ADR-12, ADR-13 | Dec 6, 2026 |
+| Mick Leinbach | Database owner | Approve | Sections 11 and 12 data contracts; Q-009 cleanup run before the demo | Dec 6, 2026 |
+| Lukas Viskovic | Backend owner | Approve | Sections 6.2, 7, 12, 13 and ADR-14, ADR-15 | Dec 6, 2026 |
+| Xander McKie | Architecture document owner | Team acceptance | Baseline `c4bbcd2` recorded; status changed from Draft to Approved | Dec 6, 2026 |
+| Commerce Bank mentors | Sponsor | Pending | Final presentation | Dec 7, 2026 |
+| Shah, Syed Jawad Hussain | Instructor | Pending | Final submission | Dec 7, 2026 |
 
-## 18.2 Completeness checklist
+## 18.2 Final submission checklist
 
-- [x] All 18 sections present; template prompts removed
-- [x] Real use cases, requirement IDs, constraints, and decisions used
-- [x] Diagrams have titles, dates, legends, and labeled arrows
-- [x] No real financial data
-- [x] Implemented, in-progress, and proposed elements are marked
-- [ ] Team name confirmed
-- [ ] Demo host, HTTPS, and backup plan decided (local Postgres is the fallback)
-- [ ] Team lead review of Sections 6, 11, and 12 by Lukas, Mick, and Cole (unsigned as of Dec 2)
+- [x] Architecture drivers come from real use cases, nonfunctional requirements, constraints and risks.
+- [x] The document includes context, logical, runtime, development, deployment and use case views.
+- [x] Diagrams use readable labels and names that agree with the implementation at `c4bbcd2`.
+- [x] The data model protects ownership boundaries and prohibits real financial or card data.
+- [x] Interfaces describe authentication, authorization, validation, success and error behavior.
+- [x] Security, secrets, logging, accessibility, reliability, performance, maintainability and testability are addressed.
+- [x] Major decisions include alternatives, rationale, consequences, owner and date.
+- [x] Architecture claims link to requirements and verification evidence.
+- [x] Proposed and implemented elements are clearly distinguished.
+- [x] All template prompts and unused example rows have been removed.
+- [x] Team name confirmed: LCMX Inc.
+- [x] Demo host, TLS position, database location, secrets source and fallback plan decided (section 9).
+- [x] Reviews by the frontend, backend and database owners recorded (section 18.1).
