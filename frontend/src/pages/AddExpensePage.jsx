@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Avatar, { avatarClass } from '../components/Avatar.jsx';
+import Breadcrumb from '../components/Breadcrumb.jsx';
 import Icon from '../components/Icons.jsx';
 import ExpenseDialog from '../components/ExpenseDialog.jsx';
 import FlowTrace from '../components/FlowTrace.jsx';
@@ -85,7 +86,6 @@ function AddExpense({ urlGroupId }) {
 function AddExpenseForm({ urlGroupId, known }) {
   const routeState = useLocation().state;
   const stateEdit = routeState?.edit ?? null;
-  const returnTo = routeState?.returnTo ?? null; // where Cancel and the back link go (for example /balances), else the group page
   const edit = stateEdit && stateEdit.group_id === urlGroupId ? stateEdit : null; // the expense being edited, if any
   const heading = edit ? 'Edit expense' : 'Add expense';
   usePageTitle(heading);
@@ -120,9 +120,7 @@ function AddExpenseForm({ urlGroupId, known }) {
   return (
     <main className="page-wrap">
       <div>
-        <Link className="back-link" to={returnTo ?? `/groups/${group.id}`} state={returnTo ? undefined : { group }}>
-          ← {returnTo ? 'Back' : group.name}
-        </Link>
+        <Breadcrumb group={group} current={heading} />
         <div className="add-top">
           <div className="add-top-main">
             <h1 className="title-case">{heading}</h1>

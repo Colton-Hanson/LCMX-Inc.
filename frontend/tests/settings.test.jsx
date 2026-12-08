@@ -60,6 +60,7 @@ describe('Settings page', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('sam@umkc.edu');
     expect(screen.getByLabelText('Someone marks a payment as paid')).not.toBeChecked();
     expect(screen.getByLabelText('Someone invites me to a group')).toBeChecked();
+    expect(screen.getByText('These show on the site while you are signed in.')).toBeInTheDocument();
     // Photo upload works since Dec 6 (it used to be turned off), so the button is on.
     expect(screen.getByRole('button', { name: 'Upload a photo' })).toBeEnabled();
   });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar.jsx';
+import Breadcrumb from '../components/Breadcrumb.jsx';
 import Message from '../components/Message.jsx';
 import TextField from '../components/TextField.jsx';
 import { useAuth } from '../components/RequireAuth.jsx';
@@ -78,10 +79,14 @@ function EventForm({ groupId }) {
     navigate(backTo, { state: { group, notices: [{ kind: 'ok', text }] } });
   }
 
+  const trail = group?.name
+    ? <Breadcrumb group={group} current="New event" />
+    : <Link className="back-link" to="/groups">← Groups</Link>;
+
   if (status === 'denied') {
     return (
       <main className="page-wrap page-wrap--narrow">
-        <Link className="back-link" to="/groups">← Groups</Link>
+        {trail}
         <Message kind="error" alert>You can’t add an event to this group. It may not exist, or you may not be an accepted member.</Message>
       </main>
     );
@@ -90,7 +95,7 @@ function EventForm({ groupId }) {
   return (
     <main className="page-wrap page-wrap--narrow">
       <div>
-        <Link className="back-link" to={backTo} state={{ group }}>← {group?.name ?? 'Group'}</Link>
+        {trail}
         <h1>New event</h1>
         <p className="text-body-secondary mt-1 mb-0">A smaller circle inside the group, for expenses only some members share.</p>
       </div>

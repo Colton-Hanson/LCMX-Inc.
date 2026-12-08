@@ -1,7 +1,7 @@
 """Pure Sprint 8 budget/category rules; database storage is deliberately separate.
 
-OI-09 (whether a mid-month goal edit applies retroactively) remains a team
-policy decision. The caller must choose an explicit effective date when saving.
+A mid-month edit rescores the whole month (OI-12). The caller still sends an
+explicit effective date so the API can record which revision is active.
 """
 from decimal import Decimal, InvalidOperation
 
@@ -54,10 +54,10 @@ def goal_progress(*, goal, spent):
 
 
 def validate_goal_effective_date(effective_date, *, month_start, month_end):
-    """Require explicit effective date until the OI-09 team rule is settled.
+    """Require an explicit day inside the budget month.
 
-    No rule about retroactivity is silently imposed here; storage/permission
-    checks and final edit policy belong in the DB-integrated layer.
+    Scoring uses the active revision against the whole month. This check only
+    rejects a missing or out-of-month date. Backdating is enforced by the route.
     """
     if effective_date is None:
         raise BudgetRuleError('Budget goal edit needs an explicit effective date (OI-09).')

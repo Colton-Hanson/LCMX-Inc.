@@ -405,6 +405,13 @@ a.account-item { display: flex; align-items: center; text-decoration: none; }
 .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
 .back-link:hover { text-decoration: underline; }
+.crumb { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.crumb ol { display: flex; flex-wrap: wrap; align-items: center; list-style: none; margin: 0; padding: 0; }
+.crumb li { display: inline-flex; align-items: center; }
+.crumb a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+.crumb li:not(:last-child)::after { content: "/"; margin: 0 0.4rem; font-weight: 400; color: var(--text-muted); }
+.crumb [aria-current="page"] { font-weight: 400; color: var(--text-muted); }
 .link-strong { font-weight: 600; }
 
 /* Button variants that go with .btn-tint and .btn-ghost. */
@@ -531,7 +538,7 @@ a.row-item:hover .row-title { color: var(--teal-link); }
 .msg--warn { background: var(--warn-soft); color: var(--warn); }
 .msg--info { background: var(--teal-soft); border: 1px solid var(--teal); color: var(--text); font-weight: 400; }
 .ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.msg:focus { outline: none; }
+.msg:focus,
 .msg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Radio choices that look like pills (group type). */

@@ -47,7 +47,11 @@ describe('Group settings: member list', () => {
     expect(within(rows[0]).getByText('You')).toBeInTheDocument();
     expect(within(rows[0]).getByText('Admin')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Member')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '← Lake House' })).toHaveAttribute('href', '/groups/5');
+    const crumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(crumb.getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/groups');
+    expect(crumb.getByRole('link', { name: 'Lake House' })).toHaveAttribute('href', '/groups/5');
+    expect(crumb.getByText('Group settings')).toBeInTheDocument();
+    expect(crumb.queryByRole('link', { name: 'Group settings' })).toBeNull();
   });
 
   it('gives admins a Remove button for other people only', async () => {

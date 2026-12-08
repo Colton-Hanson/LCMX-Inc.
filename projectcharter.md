@@ -5,13 +5,21 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 |
-| **Date** | September 21, 2026 |
-| **Project Team** | Cole, Mick, Lukas, Xander |
+| **Version** | 1.1 (amendment to the 1.0 baseline) |
+| **Date** | September 21, 2026; amended December 6, 2026 |
+| **Project Team** | LCMX Inc.: Cole, Mick, Lukas, Xander |
 | **Sponsor** | Commerce Bank |
 | **Course & Instructor** | CS451R - Professor Jawad |
 | **Term** | Fall 2026 |
-| **Status** | Draft for Review |
+| **Status** | Approved baseline (signed Sep 25), amended Dec 6, status note Dec 7 |
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 1.0 | Sep 21, 2026 | Team | Baseline charter, signed by the team representative Sep 25 |
+| 1.1 | Dec 6, 2026 | Xander McKie | Delivery milestone m8 moved from Dec 2 to Dec 7 to match the course schedule and the Project Plan (Requirements CHG-007). Test framework constraint updated to pytest and Vitest (CHG-010). Status note in section 6.0 brought to Dec 6. Three typos fixed. Vision, objectives and scope unchanged. |
+| 1.2 | Dec 7, 2026 | Xander McKie | Status note only: m5 and m7 notes from Dec 7. No change to the charter itself. |
 
 ## Overview
 
@@ -34,7 +42,7 @@ The core data model runs in one direction:
 > **Core Flow**
 > Users -> Groups -> Expenses -> Splits -> Balances (-> Budgets -> AI Analysis)
 
-A user registers and joins or creates a group typed by relationship (roommate, partner, family, group outing). Within a group, an event scopes an expense to a subset of members, because not every member is relevant to every tripp or dinner. Expenses attach to a group or event, split evenly, by custom amount, or by percentage, and roll up into a pairwise balance. Budgets and monthly analysis read from that same ledger.
+A user registers and joins or creates a group typed by relationship (roommate, partner, family, group outing). Within a group, an event scopes an expense to a subset of members, because not every member is relevant to every trip or dinner. Expenses attach to a group or event, split evenly, by custom amount, or by percentage, and roll up into a pairwise balance. Budgets and monthly analysis read from that same ledger.
 
 ## Objectives and Success Criteria
 
@@ -50,8 +58,8 @@ Each objective below is stated so that it can be judged true or false by the end
 | Obj-6 | Security baseline | HTTPS, hashed passwords, input validation, auth tokens, authorization checks on every protected route, rate limiting, and secrets kept out of source control. The build passes the team’s security audit checklist. |
 | Obj-7 | Usability on phone and PC | A first-time user understands what the site does in under three minutes. Layout, text, and touch targets adapt correctly on both a phone and a desktop browser. |
 | Obj-8 | Accessibility | The application is navigable by screen reader, text is readable and aligned, and the build passes an ADA audit checklist. |
-| Obj-9 | Privacy boundary for administrators | An administrator teaches site-level metrics only. Any attempt to reach an individual user’s data is blocked and logged. |
-| Obj-10 | Test coverage and documentation | AAutomated unit tests (unittest / PyUnit) cover all site functionality, run repeatably, and are reported on. All seven required documents are complete. |
+| Obj-9 | Privacy boundary for administrators | An administrator sees site-level metrics only. Any attempt to reach an individual user’s data is blocked and logged. |
+| Obj-10 | Test coverage and documentation | Automated unit tests (unittest / PyUnit; amended to pytest and Vitest, see 4.3) cover all site functionality, run repeatably, and are reported on. All seven required documents are complete. |
 
 ## Stakeholders
 
@@ -104,7 +112,7 @@ Each objective below is stated so that it can be judged true or false by the end
 - PostgreSQL as the database; passwords stored hashed.
 - Exactly one CSS framework; any additional framework or library otherwise permitted.
 - The web application must be usable on both phone and PC.
-- Automated unit testing with unittest (PyUnit)
+- Automated unit testing. The baseline named unittest (PyUnit); amendment 1.1 records that the team uses pytest for the backend and reader and Vitest for the frontend (Requirements CHG-010, Architecture ADR-04).
 - Fixed academic calendar. The delivery date does not move.
 
 ### 4.4 Assumptions
@@ -147,16 +155,17 @@ Pursued only after every in-scope objective in Section 2 is met. (At least 2)
 | m5 | Oct 30 | Receipt pipeline | Upload from file, gallery, and camera. LLM extraction to JSON. Review-and-assign screen. Error handling for failed upload and failed parse. Receipt deletion. |
 | m6 | Nov 13 | Insight layer | Budget categories and goals, monthly analysis and charts, settle debt, activity history, notifications. Admin dashboard with the privacy boundary enforced. |
 | m7 | Nov 27 | Hardening | Full test pass with report. Security audit and ADA audit checklists cleared. Load check for simultaneous users. User guide complete. Feature freeze. |
-| m8 | Dec 2 | Delivery | Final presentation, live demo of all core features, and organized source files submitted at the start of the last week of the course. |
+| m8 | Dec 7 (baseline said Dec 2; amended 1.1) | Delivery | Final presentation, live demo of all core features, and organized source files submitted. |
 
-### 6.0 Status as of November 24, 2026
+### 6.0 Status as of December 7, 2026
 
-The milestone text above is the original charter. This note only records what is in the repository.
+The milestone text above is the charter. This note records what is in the repository at commit `34f4cea` and how it compares with the targets. The Project Plan section 2.1 has the full milestone table.
 
-- m1 through m4 are in the repository.
-- m5 is partly in the repository: upload, review and assign, failed read, and picture deletion. The reader is a temporary stand-in (`temporary-reader/`), not a backend route. The accuracy run is not done.
-- m6 is partly in the repository: settle debt is in the app. Budgets, analysis, activity, notifications, and the admin dashboard are not built.
-- m7 and m8 have not started.
+- m1 through m4 are done (m3 on Oct 9 and m4 on Oct 27, one and one-and-a-half weeks after the charter targets).
+- m5 is done (Nov 24): upload from file, gallery and camera; reading into JSON by the temporary Haiku 5.5 reader; review and assign; failed upload and failed read; picture deletion. The Dec 7 demo uses the local Qwen reader, with Haiku as the fallback (Requirements CHG-017).
+- m6 is done (Dec 4, freeze Dec 2): budgets and goals, monthly analysis, settle debt, activity, notifications, and the admin dashboard with the privacy boundary.
+- m7 is done (Dec 7) except usability sessions 2 to 5: all suites pass (backend 376, frontend 686, reader 40), security checklist, load check (10-user script and 4 devices on the demo laptop), keyboard and screen-reader pass, User Guide.
+- m8 is Dec 7 (amendment 1.1).
 
 ### 6.1 Critical Path
 
@@ -184,4 +193,4 @@ Course Instructor				Signature				Date
 
 Team Representative				Signature				Date
 Xander McKie              XWM             9/25/26
-**Claude Sonnet 5 used to format this document for markdown on GitHub. No changes were made to the content by the model**
+**Claude Sonnet 5 used to format version 1.0 of this document for markdown on GitHub. Amendment 1.1 (Dec 6) was drafted with Claude; it changes only the delivery date, the test-framework constraint, the status note and three typos, and was reviewed by Xander McKie.**

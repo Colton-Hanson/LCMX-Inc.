@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Avatar from '../components/Avatar.jsx';import Dialog from '../components/Dialog.jsx';
+import Avatar from '../components/Avatar.jsx';
+import Breadcrumb from '../components/Breadcrumb.jsx';
+import Dialog from '../components/Dialog.jsx';
 import InviteField from '../components/InviteField.jsx';
 import Message from '../components/Message.jsx';
 import SplitDefaultPanel from '../components/SplitDefaultPanel.jsx';
@@ -106,10 +108,14 @@ function Settings({ groupId }) {
     }
   }
 
+  const trail = group?.name
+    ? <Breadcrumb group={group} current="Group settings" />
+    : <Link className="back-link" to="/groups">← Groups</Link>;
+
   if (status === 'denied') {
     return (
       <main className="page-wrap page-wrap--narrow">
-        <Link className="back-link" to="/groups">← Groups</Link>
+        {trail}
         <Message kind="error" alert>You can’t open this group’s settings. The group may not exist, or you may not be an accepted member.</Message>
       </main>
     );
@@ -118,7 +124,7 @@ function Settings({ groupId }) {
   return (
     <main className="page-wrap">
       <div>
-        <Link className="back-link" to={`/groups/${groupId}`} state={{ group }}>← {group?.name ?? 'Group'}</Link>
+        {trail}
         <h1>Group settings</h1>
       </div>
 

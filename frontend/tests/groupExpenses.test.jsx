@@ -37,6 +37,7 @@ beforeEach(() => {
   groupsApi.getPendingInvitations.mockResolvedValue(ok([]));
   groupsApi.getMembers.mockResolvedValue(ok(members));
   expensesApi.getGroupExpenses.mockResolvedValue(ok([]));
+  expensesApi.getBalances.mockResolvedValue(ok({ group_balances: [], overall_balances: [], total_net: '0.00' }));
   groupsApi.getGroupEvents.mockResolvedValue(ok([])); // the Events card on the group page
 });
 
@@ -113,6 +114,38 @@ describe('Recent expenses card', () => {
     expect(within(rows[1]).queryByText(/Split between/)).not.toBeInTheDocument(); // one person: nothing to open
     expect(within(rows[1]).queryAllByRole('listitem')).toHaveLength(0);
     expect(names(rows[2])).toEqual(['You$3.00', 'Former member$3.00', 'Maya$3.00']);
+  });
+
+  it('shows this group’s balances above the expenses, largest first, and still lists a small expense', async () => {
+    groupsApi.getMembers.mockResolvedValue(ok([
+      ...members,
+      { user_id: 3, email: 'devin@example.com', is_admin: false },
+    ]));
+    expensesApi.getBalances.mockResolvedValue(ok({
+      group_balances: [
+        { group_id: 5, other_user_id: 2, you_owe: '4.00', owed_to_you: '0.00' },
+        { group_id: 5, other_user_id: 3, you_owe: '0.00', owed_to_you: '80.00' },
+        { group_id: 8, other_user_id: 2, you_owe: '0.00', owed_to_you: '500.00' },
+      ],
+      overall_balances: [],
+      total_net: '0.00',
+    }));
+    expensesApi.getGroupExpenses.mockResolvedValue(ok([
+      expense(1, 'Coffee', 1, '4.00', { 1: '2.00', 2: '2.00' }),
+    ]));
+    await openGroup();
+    const owes = within(screen.getByRole('region', { name: 'Who owes whom' }));
+    const lines = await owes.findAllByRole('listitem');
+    expect(lines.map((li) => li.textContent)).toEqual([
+      'Devin owes you $80.00',
+      'You owe Maya $4.00',
+    ]);
+    expect(owes.getByRole('link', { name: 'Balances' })).toHaveAttribute('href', '/balances');
+    expect(card().getByText('Coffee')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Who owes whom' }).compareDocumentPosition(screen.getByRole('region', { name: 'Recent expenses' }))
+      & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('shows an empty state with a link to add the first expense', async () => {

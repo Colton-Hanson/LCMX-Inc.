@@ -148,6 +148,45 @@ def test_revisions_preserve_history_and_are_forward_effective(budget_group):
     assert again.status_code == 409
 
 
+def test_mid_month_edit_rescores_the_whole_month(budget_group):
+    """Spending before the new effective day still counts against the new limit."""
+    client, group_id, ids, who = budget_group
+    today = datetime.now(timezone.utc).date()
+    next_month = (today.replace(day=28) + timedelta(days=4)).replace(day=1)
+    period = next_month.strftime("%Y-%m")
+    first = next_month
+    second = next_month.replace(day=2)
+    opened = client.put(goal_url(group_id, period), json={
+        "limit_amount": "100.00", "effective_on": first.isoformat(),
+    })
+    assert opened.status_code == 200, opened.text
+    expense = client.post("/expenses", json={
+        "group_id": group_id, "description": "Groceries", "amount": "40.00",
+        "paid_by": ids["admin"], "participant_ids": [ids["admin"]], "category": "food",
+    })
+    assert expense.status_code == 201, expense.text
+    # The API stamps created_at as now. Move it to day 1 so it sits before the edit.
+    with TestSession() as db:
+        row = db.get(Expense, expense.json()["id"])
+        row.created_at = datetime.combine(first, datetime.min.time(), tzinfo=timezone.utc)
+        db.commit()
+    revised = client.put(goal_url(group_id, period), json={
+        "limit_amount": "30.00", "effective_on": second.isoformat(),
+    })
+    assert revised.status_code == 200, revised.text
+    later = client.get(f"/groups/{group_id}/budgets/{period}?as_of={second.isoformat()}")
+    assert later.status_code == 200, later.text
+    goal = later.json()["goals"]["food"]
+    assert goal["limit_amount"] == "30.00"
+    assert goal["spent_since_effective_on"] == "40.00"
+    assert goal["over_budget"] is True
+    assert goal["remaining"] == "-10.00"
+    earlier = client.get(f"/groups/{group_id}/budgets/{period}?as_of={first.isoformat()}").json()
+    assert earlier["goals"]["food"]["limit_amount"] == "100.00"
+    assert earlier["goals"]["food"]["spent_since_effective_on"] == "40.00"
+    assert earlier["goals"]["food"]["over_budget"] is False
+
+
 def test_edits_cannot_be_backdated(budget_group):
     client, group_id, ids, who = budget_group
     today = datetime.now(timezone.utc).date()

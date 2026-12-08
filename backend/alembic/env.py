@@ -14,12 +14,13 @@ from alembic import context
 # Make models.py importable from here
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from models import Base  # noqa: E402
+from app.db.url import sqlalchemy_config_url  # noqa: E402
 
 config = context.config
 
 load_dotenv()
 
-database_url = os.getenv("DATABASE_URL")
+database_url = sqlalchemy_config_url(os.getenv("DATABASE_URL"))
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url)
 

@@ -96,6 +96,61 @@
 }
 @keyframes bell-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bell-popover { animation: none; } }
+.notice-popups {
+  position: fixed;
+  z-index: 1100;
+  top: calc(var(--header-h) + 8px);
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100vw - 24px));
+}
+.notice-popup {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .65);
+  animation: bell-in .2s ease-out;
+}
+.notice-popup-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.notice-popup-text:hover, .notice-popup-close:hover { background: var(--raised); }
+.notice-popup-close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 12px 12px 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) { .notice-popup { animation: none; } }
+/* The signed-in bar wraps under 900px, so a popup under the short header height would cover the links. */
+@media (max-width: 899.98px) {
+  .notice-popups { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }
+}
 .bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; }
 .bell-title { margin: 0; font-weight: 800; }
 .bell-all { min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--teal-link); font-weight: 700; cursor: pointer; }

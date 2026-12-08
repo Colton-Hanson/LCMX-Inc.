@@ -482,6 +482,7 @@ function NotificationsCard({ profile, onProfile, onExpired }) {
         {/* fieldset + legend groups the checkboxes, so a screen reader reads "Tell me when" with each one. */}
         <fieldset>
           <legend className="fs-6 fw-normal text-body-secondary">Tell me when</legend>
+          <p className="text-body-secondary small mb-2">These show on the site while you are signed in.</p>
           {NOTIFICATIONS.map(({ key, label }) => (
             <label key={key} className="check-row">
               <input

@@ -18,6 +18,21 @@ export default function Dialog({ title, description, onClose, children, wide = f
   useEffect(() => {
     const opener = document.activeElement;
     const box = boxRef.current;
+    // Hide the rest of the page from screen readers while this dialog is open. Ancestors stay
+    // active so the dialog itself can still be reached. Elements that were already inert are left alone.
+    const madeInert = [];
+    let node = box.parentElement;
+    while (node && node !== document.body) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling !== node && !sibling.inert) {
+          sibling.inert = true;
+          madeInert.push(sibling);
+        }
+      }
+      node = parent;
+    }
     (box.querySelector('[data-autofocus]') ?? box.querySelector(FOCUSABLE))?.focus();
 
     function onKeyDown(e) {
@@ -41,6 +56,7 @@ export default function Dialog({ title, description, onClose, children, wide = f
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      for (const el of madeInert) el.inert = false;
       if (opener && document.contains(opener)) opener.focus();
     };
   }, []);

@@ -1,50 +1,23 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '../api/notifications.js';
-import { formatCents, toCents } from '../lib/money.js';
+import { useEffect, useId, useRef, useState } from 'react';
+import { describeNotification } from '../lib/notificationText.js';
+import { useLiveNotifications } from '../hooks/useLiveNotifications.js';
+import NotificationToasts from './NotificationToasts.jsx';
 
 const WHEN = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-
-// One line of text for a notification row.
-function describe(n) {
-  const amount = n.amount != null ? ` ${formatCents(toCents(n.amount) ?? 0)}` : '';
-  const where = n.group_name ? ` · ${n.group_name}` : '';
-  if (n.kind === 'settlement') return `Payment${amount}${where}`;
-  if (n.kind === 'membership') return `${n.title || 'Group change'}${where}`;
-  const verbs = { expense_updated: 'Updated', expense_deleted: 'Removed', receipt_confirmed: 'Receipt added' };
-  const verb = verbs[n.event_type] || 'New expense';
-  return `${verb}: ${n.title || 'expense'}${amount}${where}`;
-}
+const VISIBLE_POPUPS = 3;
 
 // Bell with an unread badge. Opens a list; rows can be marked read one by one or all at once.
-// The count refreshes when the page loads and when the window gets focus.
+// Popups are only for notifications that arrive while this page is open.
 export default function NotificationsBell() {
-  const [count, setCount] = useState(0);
+  const { count, items, error, popups, dismissPopup, refresh, markOneRead, markAllRead } = useLiveNotifications();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(null);
-  const [error, setError] = useState('');
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
   const menuId = useId();
 
-  const refreshCount = useCallback(() => {
-    getUnreadCount().then((res) => {
-      if (res.ok && typeof res.data?.unread_count === 'number') setCount(res.data.unread_count);
-    });
-  }, []);
-
-  useEffect(() => {
-    refreshCount();
-    window.addEventListener('focus', refreshCount);
-    return () => window.removeEventListener('focus', refreshCount);
-  }, [refreshCount]);
-
   useEffect(() => {
     if (!open) return undefined;
-    setError('');
-    getNotifications().then((res) => {
-      if (res.ok && Array.isArray(res.data)) setItems(res.data.slice(0, 20));
-      else setError('We couldn’t load notifications. Try again.');
-    });
+    refresh();
     const onPointerDown = (e) => {
       if (!wrapRef.current.contains(e.target)) setOpen(false);
     };
@@ -60,22 +33,7 @@ export default function NotificationsBell() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
-
-  async function readOne(n) {
-    if (n.is_read) return;
-    const res = await markNotificationRead(n.id);
-    if (!res.ok) return setError('We couldn’t mark that as read. Try again.');
-    setItems((list) => list.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
-    setCount((c) => Math.max(0, c - 1));
-  }
-
-  async function readAll() {
-    const res = await markAllNotificationsRead();
-    if (!res.ok) return setError('We couldn’t mark them as read. Try again.');
-    setItems((list) => (list || []).map((x) => ({ ...x, is_read: true })));
-    setCount(0);
-  }
+  }, [open, refresh]);
 
   const label = count > 0 ? `Notifications, ${count} new` : 'Notifications';
   return (
@@ -100,7 +58,7 @@ export default function NotificationsBell() {
         <div className="bell-popover" id={menuId} role="region" aria-label="Notifications">
           <div className="bell-head">
             <p className="bell-title">Notifications</p>
-            {count > 0 && <button type="button" className="bell-all" onClick={readAll}>Mark all read</button>}
+            {count > 0 && <button type="button" className="bell-all" onClick={markAllRead}>Mark all read</button>}
           </div>
           {error && <p className="error form-error text-danger small mb-1" role="alert">{error}</p>}
           {!items && !error && <p className="bell-empty" role="status">Loading…</p>}
@@ -109,10 +67,10 @@ export default function NotificationsBell() {
             <ul className="bell-list">
               {items.map((n) => (
                 <li key={n.id}>
-                  <button type="button" className={`bell-item${n.is_read ? '' : ' is-new'}`} onClick={() => readOne(n)}>
+                  <button type="button" className={`bell-item${n.is_read ? '' : ' is-new'}`} onClick={() => markOneRead(n)}>
                     {!n.is_read && <span className="bell-dot" aria-hidden="true" />}
                     <span className="bell-text">
-                      {describe(n)}
+                      {describeNotification(n)}
                       <span className="bell-when">{n.at ? WHEN.format(new Date(n.at)) : ''}{n.is_read ? '' : ' · new, tap to mark read'}</span>
                     </span>
                   </button>
@@ -122,6 +80,11 @@ export default function NotificationsBell() {
           )}
         </div>
       )}
+      <NotificationToasts
+        popups={popups.slice(0, VISIBLE_POPUPS)}
+        onDismiss={dismissPopup}
+        onOpen={() => setOpen(true)}
+      />
     </div>
   );
 }

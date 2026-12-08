@@ -4,7 +4,7 @@ Every 2 seconds it takes receipts with status "uploaded", marks them "reading",
 reads the stored file, saves what it found and marks them "read" (or "failed").
 Reading is done by reader.py: Cole's fine-tuned model on Cole's PC first, Haiku as the fallback.
 It writes through the backend's own models, so it uses the same rules.
-The backend starts it in a background thread (start_in_background); it can also run on its own.
+The backend runs main() in a background thread (start_receipt_reader in backend/app/main.py).
 
 Settings:
   VLM_BASE_URL              the fine-tuned model on Cole's PC (OpenAI-compatible /v1 address over Tailscale);
@@ -144,16 +144,23 @@ def upload_dir():
 
 
 def load_backend():
-    """Imports the backend models and opens the same database, without printing the address."""
-    url = dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL")
+    """Imports the backend models and opens the same database, without printing the address.
+
+    The live service puts DATABASE_URL in the environment. A local run can still
+    keep it in backend/.env. Render's postgres:// URL is rewritten for psycopg.
+    """
+    url = os.environ.get("DATABASE_URL") or dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL")
     if not url:
-        raise SystemExit("DATABASE_URL is missing from the backend .env file")
+        raise SystemExit("DATABASE_URL is missing from the environment and the backend .env file")
     sys.path.insert(0, str(BACKEND_DIR))
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
+    from app.db.url import postgresql_driver_url
+
     import models  # type: ignore  (it lives in the backend folder, which is added to the path just above)
 
+    url = postgresql_driver_url(url)
     return models, sessionmaker(bind=create_engine(url, pool_pre_ping=True))  # replaces dead connections
 
 
@@ -291,25 +298,6 @@ def main():
             time.sleep(POLL_SECONDS)
             continue
         handle(models, Session, client, receipt_id, vlm)
-
-
-def start_in_background():
-    """Runs main() in a daemon thread, so the backend can start the reader together with itself.
-
-    The thread dies with the backend process. Any startup problem (for example no DATABASE_URL)
-    is logged and never stops the backend.
-    """
-    import threading
-
-    def run():
-        try:
-            main()
-        except BaseException as error:  # SystemExit included: the backend keeps running without the reader
-            log.warning("receipt reader stopped: %s", error if isinstance(error, (SystemExit, ReaderError)) else type(error).__name__)
-
-    thread = threading.Thread(target=run, name="receipt-reader", daemon=True)
-    thread.start()
-    return thread
 
 
 if __name__ == "__main__":
