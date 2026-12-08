@@ -31,8 +31,17 @@
   .app-header { gap: 4px; padding: 0 12px; }
   .app-header .app-nav { margin-left: 0; }
   .app-header .app-nav-link { padding: 0 5px; font-size: 0.9375rem; }
-  .app-header .account-button { padding: 0 4px; }
+  .app-header .account-button { position: relative; padding: 0 4px; }
   .app-header .account-chevron { display: none; }
+  /* Same clip as the Add expense words: the phone bar stays icon-only, and the word stays in the accessible name. */
+  .app-header .account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Smallest phones: tighter spacing so the bar never needs a sideways scroll */

@@ -371,7 +371,7 @@ Final position: the Web API stretch goal is done (`/api/docs`, user guide API se
 | Receipt accuracy, tuned local Qwen | TC-RCP-05 | 95.7% on the last tuned run (about 47% untuned); target 90%. Qwen is the demo reader, but its adapter is not in `34f4cea` (Cole commits it Dec 7). Per-condition figures and the scoring rule not reported. |
 | Load on the demo laptop | TC-PER-01 | 4 devices at once, pass. Timings not recorded. |
 | HTTPS on the demo laptop | TC-SEC-05 | Vite and Uvicorn use a local certificate; `COOKIE_SECURE=true`; the 4 devices connected over HTTPS. Plain-HTTP behavior not reported. |
-| First-time-user test | TC-USE-01 | 1 of 5 sessions: under 3 minutes, no help. Sessions 2 to 5 go in a separate usability document. |
+| First-time-user test | TC-USE-01 | Timed result is still 1 of 5 (under 3 minutes, no help). Session 2 (Cole's dad, 12/6/26) is in `feedback-log.md`. He finished sign-up, login, unaided navigation, a receipt check, and the Monthly Report. No time was recorded for that session. |
 
 **Result.** NFR-PER-01, NFR-A11Y-03 and NFR-A11Y-04 are met. NFR-SEC-01 is met on the laptop except the plain-HTTP check, so TC-SEC-05 is ⚠️. NFR-PER-02 is met on Cole's run but cannot be repeated from the repo until the adapter is committed, so TC-RCP-05 is ⚠️. NFR-USE-01 is not decided until four more sessions run. No new incidents.
 ## 3 Incidents
@@ -654,7 +654,7 @@ Open on Dec 7, each with an owner:
 | Plain HTTP to the demo laptop redirects or gets no answer | TC-SEC-05 | Xander | Not reported Dec 7 |
 | axe scan of the screens added since Oct 30 | TC-A11Y-01 | Cole, Xander | Needs the running app in a browser |
 | Selenium walkthrough of receipts, budgets, report, activity and admin | TC-CMP-01 | Xander | The walkthrough covers the Nov 24 screens |
-| First-time-user test, sessions 2 to 5 | TC-USE-01 | Xander | 1 of 5 done Dec 7; the rest go in a separate usability document |
+| First-time-user test, sessions 2 to 5 | TC-USE-01 | Xander | Timed result is still 1 of 5 (Dec 7). Session 2 is in `feedback-log.md` (Cole's dad, 12/6/26, no timer). Sessions 3 to 5 are open. |
 | Rehearsal and backup recording | none | Team | Planned for Dec 7 morning |
 
 Password reset (TC-ACC-16) is deferred. Sections 6.1 and 6.2 are the earlier local runs, kept as the team recorded them.
@@ -719,4 +719,4 @@ History: on Oct 30, all 422 automated tests passed on the pre-merge code and the
 
 **Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed, with the laptop serving HTTPS from a local certificate. Cole reported 95.7% accuracy on his tuned Qwen reader, which the demo uses; its adapter is committed Dec 7. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 4 pass with a recorded gap (TC-RCP-05: adapter not in the repo yet; TC-SEC-05: plain-HTTP check not reported; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), and 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.
 
-**Note (Dec 8, `a747b59`):** Cole's reader is in `receipt-reader/` and the backend starts it. The live app is https://shared-expense-management-tool.onrender.com. The Haiku key is not set there. This note does not replace the Dec 6 or Dec 7 counts. Usability is still 1 of 5 sessions. A plain-HTTP check from another device was still not reported. The new notification popup was added to the frontend accessibility tests; the full frontend suite was not re-run for this note.
+**Note (Dec 8, `a747b59`):** Cole's reader is in `receipt-reader/` and the backend starts it. The live app is https://shared-expense-management-tool.onrender.com. The Haiku key is not set there. This note does not replace the Dec 6 or Dec 7 counts. The timed usability result is still 1 of 5. Session 2 is recorded in `feedback-log.md` (Cole's dad, 12/6/26) without a timer. A plain-HTTP check from another device was still not reported. The new notification popup was added to the frontend accessibility tests; the full frontend suite was not re-run for this note.

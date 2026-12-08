@@ -32,5 +32,8 @@ describe('Top nav labels', () => {
       expect(link.querySelector('.nav-hidden-name')).toHaveTextContent(full);
     }
     await screen.findByRole('button', { name: /Notifications/ });
+    // The word is on the profile button so Settings and Log out are easier to find (DAD-1).
+    const account = screen.getByRole('button', { name: /Account menu/ });
+    expect(account.querySelector('.account-label')).toHaveTextContent('Account');
   });
 });

@@ -1543,4 +1543,4 @@ Nonfunctional requirements NFR-SEC, NFR-CMP, NFR-A11Y, NFR-MNT, NFR-PER and NFR-
 | Test Actions | 1. Give each person the address, the login and the task card, and no other help.<br>2. Start a timer when they see the login page.<br>3. Stop it when the expense appears in the group. |
 | Expected Results | At least 4 of 5 finish within 3 minutes without asking for help. |
 | Covered by | Manual, timed |
-| Status | ⏳ In progress. 1 of 5 sessions run (Dec 7): the participant added the expense in under 3 minutes without help. Sessions 2 to 5 will be recorded in a separate usability document. The case passes when 4 of 5 succeed. Owner Xander. |
+| Status | ⏳ In progress. 1 of 5 sessions run (Dec 7): the participant added the expense in under 3 minutes without help. Session 2 (Dec 6, Cole's dad) is in `feedback-log.md`: he signed up, logged in, moved through the pages without help, checked a receipt, and used the Monthly Report. That session did not record a time, so the timed result is still 1 of 5. Sessions 3 to 5 are not recorded yet. The case passes when 4 of 5 succeed. Owner Xander. |

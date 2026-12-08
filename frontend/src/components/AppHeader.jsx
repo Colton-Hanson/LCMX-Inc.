@@ -114,7 +114,9 @@ function AccountMenu({ user }) {
         onClick={() => setOpen((o) => !o)}
       >
         <ProfilePhoto profile={user} initial={initial} />
-        <span className="visually-hidden">Account menu</span>
+        {/* Visible on a laptop. Phones clip it, and the hidden " menu" keeps the accessible name "Account menu". */}
+        <span className="account-label"> Account</span>
+        <span className="visually-hidden"> menu</span>
         <svg className="account-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
           <path d="M6 9l6 6 6-6" />
         </svg>
