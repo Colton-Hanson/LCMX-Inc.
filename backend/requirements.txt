@@ -43,3 +43,8 @@ uvicorn==0.54.0
 uvloop==0.22.1; sys_platform != "win32"
 watchfiles==1.3.0
 websockets==17.1
+# Receipt reader, started with the backend (app/main.py). Same pins as receipt-reader/requirements.txt.
+anthropic==2.10.0
+openai==3.66.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5

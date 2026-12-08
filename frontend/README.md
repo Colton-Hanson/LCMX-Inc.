@@ -19,19 +19,17 @@ Two Windows tips:
 - If PowerShell blocks `npm`, type `npm.cmd` instead.
 - Run the tests from a terminal whose folder path starts with an upper-case drive letter (`C:\...`, not `c:\...`). Otherwise hundreds of tests can fail with "Invalid Chai property".
 
-### The temporary receipt reader
+### The receipt reader
 
-Only needed to read receipts you upload. Without it, an upload stays at "uploaded". It lives in the `temporary-reader` folder at the top of the repo, and it needs Python 3.12.
+It lives in the `receipt-reader` folder at the top of the repo, and **the backend starts it automatically** in a background thread, so there is nothing extra to run. Upload a receipt in the app: it goes from "uploaded" to "reading" to "read", and the review screen opens.
 
-1. Double-click `temporary-reader\Start_Receipt_Reader.bat`.
-2. The first time only: wait about a minute while it sets itself up, then paste the API key you were given. It saves the key in `temporary-reader\.env`. Git ignores that file. Never commit it.
-3. Leave the window open. Close it to stop the reader.
-4. Upload a receipt in the app. Within a few seconds it goes from "uploaded" to "reading" to "read", and the review screen opens.
+- It reads with Cole's fine-tuned model first (over Tailscale) and falls back to Haiku when that is unreachable.
+- The Haiku API key is optional and only Cole's machine has one, so nobody else needs to add it. Without it there is no fallback, and a receipt the main model cannot read is marked failed.
+- Its log lines show up in the backend terminal. Set `RECEIPT_READER_AUTOSTART=0` for the backend to turn it off.
 
 Good to know:
-- The API key lives only in `temporary-reader\.env`. Git ignores that file. Never commit it. The reader calls Haiku 5.5 at medium effort with thinking off.
+- On Cole's machine the key lives only in `receipt-reader\.env`. Git ignores that file. Never commit it. The Haiku fallback runs at medium effort with thinking off.
 - The reader never changes the backend. It only reads `backend/.env` to find the database.
-- Delete the whole `temporary-reader` folder when the real reader is built into the backend.
 - Its own tests (no network): run `.venv\Scripts\python.exe -m pytest` from that folder.
 
 ## What the frontend covers, by sprint
@@ -48,7 +46,7 @@ Sprint 5: demo week, no frontend tickets.
 
 Sprint 6: SCRUM-112 Receipt upload screen, SCRUM-114 Reading screen and summary, SCRUM-115 Error screens, SCRUM-116 Check the items placeholder.
 
-Sprint 7: SCRUM-134 Check and assign (receipt review), SCRUM-135 Edit and delete expense, SCRUM-136 Settle up, SCRUM-137 Delete receipt picture. (SCRUM-133, the receipt reader, is the stand-in in `temporary-reader/` until the real one is in the backend.)
+Sprint 7: SCRUM-134 Check and assign (receipt review), SCRUM-135 Edit and delete expense, SCRUM-136 Settle up, SCRUM-137 Delete receipt picture. (SCRUM-133, the receipt reader, lives in `receipt-reader/` and is started by the backend.)
 
 Sprint 8 and 10 (Dec 6; the full handoff is `SPRINT_8_10_FRONTEND_HANDOFF.md`): SCRUM-149 category, due date and "repeats monthly" on Add expense. SCRUM-150 Budgets page. SCRUM-151 Monthly Report page (the mockup's Analysis page). SCRUM-152 notifications bell with an unread badge. Receipt screens now show tax, tip and fees and the real total; saved scanned expenses can be edited and deleted. SCRUM-158 keyboard, screen-reader and axe pass (see `SPRINT7_FRONTEND_HANDOFF.md`, "Sprint 8 and 10").
 

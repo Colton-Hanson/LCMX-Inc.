@@ -1,11 +1,16 @@
-"""Stand-in receipt reader worker.
+"""Receipt reader worker.
 
 Every 2 seconds it takes receipts with status "uploaded", marks them "reading",
 reads the stored file, saves what it found and marks them "read" (or "failed").
+Reading is done by reader.py: Cole's fine-tuned model on Cole's PC first, Haiku as the fallback.
 It writes through the backend's own models, so it uses the same rules.
+The backend starts it in a background thread (start_in_background); it can also run on its own.
 
 Settings:
-  RECEIPT_READER_API_KEY    the API key (required, never printed)
+  VLM_BASE_URL              the fine-tuned model on Cole's PC (OpenAI-compatible /v1 address over Tailscale);
+                            defaults to Cole's PC, set it empty for Haiku only
+  VLM_MODEL                 optional model name sent to it (llama-server ignores it)
+  RECEIPT_READER_API_KEY    optional Haiku fallback key (never printed); ANTHROPIC_API_KEY is used when unset
   RECEIPT_READER_MODEL      optional model name (default: the one set in reader.py)
   RECEIPT_READER_EFFORT     optional effort (default: medium)
   RECEIPT_READER_THINKING   optional; default disabled so the call does not think
@@ -28,8 +33,10 @@ sys.dont_write_bytecode = True  # no cache files inside the backend folder
 
 from dotenv import dotenv_values, load_dotenv
 
-from preprocess import prepare_for_reader
-from reader import ReaderError, make_client, read_receipt, to_backend
+# Picture cleanup is OFF: on real photos it sometimes cropped to the hand or the table and sent no
+# receipt at all. The original photo reads better. preprocess.py is kept but not used.
+# from preprocess import prepare_for_reader
+from reader import ReaderError, make_client, make_vlm_client, read_receipt_with_source, to_backend
 
 POLL_SECONDS = 2
 HERE = Path(__file__).resolve().parent
@@ -213,34 +220,38 @@ def mark_failed(models, Session, receipt_id, error):
         if receipt is not None and receipt.status == "reading":
             receipt.status = "failed"
             db.commit()
-    log.info("receipt %s: reading -> failed (%s)", receipt_id, type(error).__name__)
+    # A ReaderError message is our own plain text (never a key), so it is shown; other errors show their type only.
+    reason = f"ReaderError: {error}" if isinstance(error, ReaderError) else type(error).__name__
+    log.info("receipt %s: reading -> failed (%s)", receipt_id, reason)
 
 
-def record(receipt_id, seconds, found=None, error=None):
+def record(receipt_id, seconds, found=None, error=None, served_by=None):
     """Appends one local result line so a run can be scored later. The API key is never written."""
     RUNS.mkdir(exist_ok=True)
+    row = {"receipt_id": receipt_id, "seconds": seconds, "served_by": served_by, "found": found, "error": error}
     with RESULTS_FILE.open("a", encoding="utf-8") as out:
-        out.write(json.dumps({"receipt_id": receipt_id, "seconds": seconds, "found": found, "error": error}) + "\n")
+        out.write(json.dumps(row) + "\n")
 
 
-def handle(models, Session, client, receipt_id):
+def handle(models, Session, client, receipt_id, vlm=None):
     """Reads one claimed receipt. Any failure becomes status failed. The worker keeps running until it is closed."""
     with Session() as db:
         receipt = db.get(models.Receipt, receipt_id)
         file_type = receipt.file_type
         file_path = receipt.file_path
-    client.receipt_id = receipt_id
-    client.attempt = 0
+    if client is not None:  # None when no Anthropic key is configured (primary VLM only)
+        client.receipt_id = receipt_id
+        client.attempt = 0
     started = time.monotonic()
     spent = lambda: round(time.monotonic() - started, 2)  # noqa: E731
     try:
         data = stored_file(file_path)
-        data, file_type = prepare_for_reader(data, file_type)  # crop and straighten, only the copy the model sees
-        found = read_receipt(data, file_type, client=client)
+        # data, file_type = prepare_for_reader(data, file_type)  # cleanup off, see the note at the imports
+        found, served_by = read_receipt_with_source(data, file_type, client=client, vlm=vlm)
         save_result(models, Session, receipt_id, found)
-        record(receipt_id, spent(), found=found)
-        log.info("receipt %s: read in %s seconds", receipt_id, spent())
-    except Exception as error:  # any problem ends as failed, only the error type is logged
+        record(receipt_id, spent(), found=found, served_by=served_by)
+        log.info("receipt %s: read by %s in %s seconds", receipt_id, served_by, spent())
+    except Exception as error:  # any problem ends as failed; mark_failed logs why, never a key
         mark_failed(models, Session, receipt_id, error)
         record(receipt_id, spent(), error=type(error).__name__)
 
@@ -248,11 +259,27 @@ def handle(models, Session, client, receipt_id):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     cap = os.environ.get("RECEIPT_READER_MAX_CALLS")
-    client = CountingClient(make_client(), int(cap) if cap else None)  # exits when the key is not set
+    if not os.environ.get("RECEIPT_READER_API_KEY") and os.environ.get("ANTHROPIC_API_KEY"):
+        os.environ["RECEIPT_READER_API_KEY"] = os.environ["ANTHROPIC_API_KEY"]  # fallback key, never printed
+    # The Anthropic key is optional. Without it there is no Haiku fallback, and a receipt the primary
+    # VLM cannot read is marked failed with a clear message instead of stopping the worker.
+    if os.environ.get("RECEIPT_READER_API_KEY"):
+        client = CountingClient(make_client(), int(cap) if cap else None)
+    else:
+        client = None
+        log.info("no Anthropic key set: the Haiku fallback is off, only the primary VLM reads receipts")
     from sqlalchemy.exc import OperationalError
 
+    vlm = make_vlm_client()  # None only when VLM_BASE_URL is set empty: Haiku only, as before
+    if vlm is None:
+        log.info("VLM_BASE_URL is empty: every receipt goes to Haiku")
+    else:
+        log.info("primary VLM: %s (%s)", vlm.base_url, "Haiku is the fallback" if client else "no fallback")
+    if vlm is None and client is None:
+        log.info("warning: no primary VLM and no Anthropic key, so every receipt will be marked failed")
     models, Session = load_backend()
-    log.info("watching for uploaded receipts every %s seconds (%s live calls so far)", POLL_SECONDS, client.calls)
+    calls = client.calls if client else 0
+    log.info("watching for uploaded receipts every %s seconds (%s live Haiku calls so far)", POLL_SECONDS, calls)
     while True:
         try:
             receipt_id = claim_next(models, Session)
@@ -263,7 +290,26 @@ def main():
         if receipt_id is None:
             time.sleep(POLL_SECONDS)
             continue
-        handle(models, Session, client, receipt_id)
+        handle(models, Session, client, receipt_id, vlm)
+
+
+def start_in_background():
+    """Runs main() in a daemon thread, so the backend can start the reader together with itself.
+
+    The thread dies with the backend process. Any startup problem (for example no DATABASE_URL)
+    is logged and never stops the backend.
+    """
+    import threading
+
+    def run():
+        try:
+            main()
+        except BaseException as error:  # SystemExit included: the backend keeps running without the reader
+            log.warning("receipt reader stopped: %s", error if isinstance(error, (SystemExit, ReaderError)) else type(error).__name__)
+
+    thread = threading.Thread(target=run, name="receipt-reader", daemon=True)
+    thread.start()
+    return thread
 
 
 if __name__ == "__main__":

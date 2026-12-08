@@ -1,5 +1,6 @@
 """Cleans a receipt photo before the model sees it: finds the paper, cuts away the table around it,
-and turns it upright. It runs for every upload, so nobody has to crop by hand.
+and turns it upright. NOT USED: worker.py has this step turned off, because on real photos it sometimes
+cropped to a hand or the table. Kept in case it is improved later.
 
 The stored picture is never changed. Only the copy sent to the model is cleaned.
 Any doubt or error gives back the original bytes, so this step can never make things worse.

@@ -252,3 +252,106 @@ def test_no_key_value_in_reader_source():
     source = Path(reader.__file__).read_text()
     assert "sk-ant" not in source
     assert "ANTHROPIC_API_KEY" not in source
+
+
+# ---- primary VLM (fine-tuned model on llama-server) with the Haiku fallback ----
+
+class FakeVlm:
+    """Stands in for the OpenAI-compatible client: chat.completions.create answers in order, or raises."""
+
+    def __init__(self, *replies, fail=None):
+        self.replies = list(replies)
+        self.fail = fail
+        self.calls = []
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, **request):
+        self.calls.append(request)
+        if self.fail:
+            raise self.fail
+        text = self.replies.pop(0)
+        return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=text))])
+
+
+def test_primary_vlm_serves_when_it_answers_well():
+    vlm, haiku = FakeVlm(json.dumps(GOOD)), FakeClient()
+    found, source = reader.read_receipt_with_source(b"x", "jpg", client=haiku, model="m", vlm=vlm)
+    assert found == GOOD and source == "primary VLM"
+    assert haiku.calls == []  # Haiku is never called
+    request = vlm.calls[0]
+    assert request["temperature"] == 0.0 and request["max_tokens"] == 2600
+    assert request["messages"][0]["content"][1]["text"] == reader.PROMPT + "\n\nOCR text:\n(none)"
+
+
+def test_primary_prompt_has_no_haiku_rules_and_haiku_gets_them():
+    assert "Extra rules" not in reader.VLM_PROMPT
+    haiku = FakeClient(json.dumps(GOOD))
+    read_receipt(b"x", "jpg", client=haiku, model="m")
+    assert haiku.calls[0]["messages"][0]["content"][1]["text"].startswith(reader.PROMPT)
+    assert "Extra rules" in haiku.calls[0]["messages"][0]["content"][1]["text"]
+
+
+def test_primary_pass_2_uses_temperature_0_2_after_a_bad_reply():
+    vlm = FakeVlm("not json", json.dumps(GOOD))
+    found, source = reader.read_receipt_with_source(b"x", "jpg", client=FakeClient(), model="m", vlm=vlm)
+    assert source == "primary VLM"
+    assert [c["temperature"] for c in vlm.calls] == [0.0, 0.2]
+
+
+def test_offline_primary_falls_back_to_haiku_without_temperature():
+    vlm, haiku = FakeVlm(fail=ConnectionError("pc is off")), FakeClient(json.dumps(GOOD))
+    found, source = reader.read_receipt_with_source(b"x", "jpg", client=haiku, model="m", vlm=vlm)
+    assert found == GOOD and source == "Haiku fallback"
+    assert "temperature" not in haiku.calls[0]
+
+
+def test_two_bad_primary_replies_fall_back_to_haiku():
+    vlm, haiku = FakeVlm("bad", "still bad"), FakeClient(json.dumps(GOOD))
+    _, source = reader.read_receipt_with_source(b"x", "jpg", client=haiku, model="m", vlm=vlm)
+    assert source == "Haiku fallback" and len(vlm.calls) == 2
+
+
+def test_pdf_skips_the_primary():
+    vlm, haiku = FakeVlm(json.dumps(GOOD)), FakeClient(json.dumps(GOOD))
+    _, source = reader.read_receipt_with_source(b"%PDF-1.4", "pdf", client=haiku, model="m", vlm=vlm)
+    assert source == "Haiku fallback" and vlm.calls == []
+
+
+def test_empty_vlm_url_turns_the_primary_off(monkeypatch):
+    monkeypatch.setenv("VLM_BASE_URL", "")
+    assert reader.make_vlm_client() is None
+
+
+def test_unset_vlm_url_uses_the_default_tailscale_address(monkeypatch):
+    monkeypatch.delenv("VLM_BASE_URL", raising=False)
+    assert str(reader.make_vlm_client().base_url).rstrip("/") == reader.DEFAULT_VLM_BASE_URL
+
+
+def test_no_key_and_primary_down_fails_clearly_instead_of_crashing(monkeypatch):
+    monkeypatch.delenv("RECEIPT_READER_API_KEY", raising=False)
+    with pytest.raises(ReaderError, match="no Anthropic key"):
+        reader.read_receipt_with_source(b"x", "jpg", vlm=FakeVlm(fail=ConnectionError("pc is off")))
+
+
+def test_no_key_still_reads_with_the_primary(monkeypatch):
+    monkeypatch.delenv("RECEIPT_READER_API_KEY", raising=False)
+    _, source = reader.read_receipt_with_source(b"x", "jpg", vlm=FakeVlm(json.dumps(GOOD)))
+    assert source == "primary VLM"
+
+
+def test_vlm_client_gives_up_fast_and_never_retries(monkeypatch):
+    monkeypatch.setenv("VLM_BASE_URL", "http://127.0.0.1:9/v1")
+    vlm = reader.make_vlm_client()
+    assert vlm.max_retries == 0
+    assert vlm.timeout.connect == 2.0 and vlm.timeout.read == 90.0
+
+
+@pytest.mark.parametrize("size, longest", [((3024, 4032), 1280), ((1000, 3000), 1536), ((600, 800), 800)])
+def test_pictures_are_shrunk_for_the_primary(size, longest):
+    import cv2
+    import numpy as np
+
+    w, h = size
+    ok, buf = cv2.imencode(".jpg", np.full((h, w, 3), 255, np.uint8))
+    out = cv2.imdecode(np.frombuffer(reader.shrink_for_vlm(buf.tobytes()), np.uint8), cv2.IMREAD_COLOR)
+    assert max(out.shape[:2]) == longest

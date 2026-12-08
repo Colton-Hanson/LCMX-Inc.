@@ -21,7 +21,7 @@ Add Activity and site-admin login, dashboard, and access denied, plus privacy te
 
 ## Critical context
 - Repo `C:\Users\amcki\Downloads\LCMX-Inc`. Remote `Colton-Hanson/LCMX-Inc`. Postgres: `docker compose` service `db`, port 5432, database `shared_expense_dev`. Frontend `http://127.0.0.1:5173` proxies `/api`.
-- Reader key only in gitignored `temporary-reader/.env`. Do not print it. Model `claude-haiku-5-5`, effort medium, thinking disabled.
+- Reader: Cole's fine-tuned model on Cole's PC (llama-server over Tailscale) first; Haiku `claude-haiku-5-5` (effort medium, thinking disabled) as the fallback. The optional Haiku key is only in Cole's gitignored `receipt-reader/.env`. Do not print it.
 - Passwords need 8 characters, a capital, and a symbol. A shortcut is marked `ponytail:`.
 
 ## Open questions

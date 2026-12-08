@@ -34,7 +34,7 @@ npm run build
 
 Seed data (backend side): from `backend\` with the venv active, `python seed_monthly_report.py --refresh` wipes the dev database and seeds it again. Logins are `<name>@example.com` with password `<Name>Password123!` for alice, bob, carol, dave, john, lisa and emma.
 
-The temporary receipt reader is separate: double-click `temporary-reader\Start_Receipt_Reader.bat` after the database and backend are up (its README has the details).
+The receipt reader starts with the backend automatically (Dec 7 update; see `receipt-reader/README.md`).
 
 ---
 
@@ -120,12 +120,12 @@ No migration. Tests: `tests/test_dec6_creator_edit.py`, `test_dec6_manual_receip
 
 ---
 
-## 7. The receipt reader (`temporary-reader/`)
+## 7. The receipt reader (`receipt-reader/`)
 
 - The reader now sends subtotal, tax, tip, fees, discounts and total, and its prompt says the total is the last figure that already includes tax and any tip, never a payment line. It leaves product codes out of item names.
-- `preprocess.py` runs before the model: it finds the paper, cuts away the table, flattens the tilt and levels the text (OpenCV). It works on a copy; the stored picture is not changed; any doubt sends the original; PDFs are left alone. Adds `opencv-python-headless` and `numpy` to `requirements.txt`. On a busy photo (a hand, food around the receipt) it finds no paper and sends the original.
+- Photos go to the model as they are, with no crop or straighten step. The old automatic crop (`preprocess.py`) is turned off because on real photos it sometimes cropped to a hand or the table and sent no receipt at all. The file is kept but not used. Photos are only shrunk (OpenCV) before going to Cole's model so they fit its context.
 - The worker no longer stops after three identical errors: it logs a warning and keeps running until the window is closed.
-- Swapping to the local model (qwen with RapidOCR) is a later step: it needs an adapter with the same output (`check_reply` and its arithmetic check stay), and the Haiku accuracy numbers do not carry over.
+- Cole's fine-tuned model (on Cole's PC, over Tailscale) is now the primary reader, with Haiku as the fallback. Both go through the same `check_reply` and its arithmetic check. See `receipt-reader/LLM-RECEIPT-READER_HANDOFF.md`.
 
 ---
 
@@ -147,7 +147,7 @@ One red (#ff6b6b) for every amount owed and every error. Teal for names and link
 
 - **Recurring copies:** the daily script `python -m scripts.process_recurring_expenses` makes the monthly copies and has to be run by a scheduler on the host. Nothing schedules it (run it by hand for a demo).
 - `POST /receipts/{id}/attach` is unused (the design deletes pictures after saving).
-- No crop dialog for the user: an automatic crop in the reader replaced it.
+- No crop step at all: there is no crop dialog for the user, and the reader's automatic crop is turned off. Users get the best results by filling the frame with the receipt.
 
 ---
 
@@ -162,27 +162,7 @@ One red (#ff6b6b) for every amount owed and every error. Teal for names and link
 
 ## 12. Extra important notes
 
-**Run the receipt reader (with the automatic crop and straighten).** The reader crops the picture to the paper and straightens it by itself before the model reads it (`temporary-reader/preprocess.py`), so there is no flag or setting to turn on. Start the database and the backend first, then from the repo folder:
-
-```
-cd temporary-reader
-.\Start_Receipt_Reader.bat
-```
-
-or, without the script:
-
-```
-cd temporary-reader
-.venv\Scripts\python.exe worker.py
-```
-
-If the reader was set up before the crop step was added, install its two new packages (OpenCV and numpy) once from the same folder:
-
-```
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-The reader needs its own `temporary-reader\.env` with the API key (the `.bat` asks for it the first time and keeps it out of git). It runs until the window is closed; it keeps going after a failed receipt.
+**Dec 7 update:** the folder is now `receipt-reader/`, the backend starts the reader by itself, and the crop step is off (see section 7). There is no separate script to run anymore: start the backend and the reader's log lines appear in the backend terminal. The backend's `requirements.txt` includes the reader's packages. The optional Haiku key goes in `receipt-reader\.env` (git-ignored; see `.env.example`). Details: `receipt-reader/LLM-RECEIPT-READER_HANDOFF.md`.
 
 **Reseed the dev database.** This empties every table in the development database and fills it again with the demo data (seven customers, three groups, about 60 days of expenses, budgets, and part payments). From the repo folder, with the database and `backend\.env` in place:
 

@@ -78,15 +78,15 @@ RECEIPT_UPLOAD_DIR=backend/uploads/receipts
 MAX_RECEIPT_MB=10
 ```
 
-`.env` is git-ignored. Don't commit a real secret. That's not a suggestion, it's NFR-SEC-06. You can leave `RECEIPT_UPLOAD_DIR` and `MAX_RECEIPT_MB` out of `.env`. The lines above are the defaults. The receipt reader's key does not go in this file. It goes in `temporary-reader/.env`.
+`.env` is git-ignored. Don't commit a real secret. That's not a suggestion, it's NFR-SEC-06. You can leave `RECEIPT_UPLOAD_DIR` and `MAX_RECEIPT_MB` out of `.env`. The lines above are the defaults. The receipt reader's key does not go in this file. It goes in `receipt-reader/.env`.
 
 **Receipt upload.** A signed-in group member sends a JPEG or PDF to `POST /receipts` with form fields `group_id` and `file`. A good file is stored and the receipt row is created with status `uploaded`. The wrong type, a file over the size limit, and a corrupt or empty file are refused with a cause and a next step. Nothing is saved in those cases.
 
 `RECEIPT_UPLOAD_DIR` is where those files go. If it is unset, the default is `backend/uploads/receipts`. The directory is created so only the server user can open it, and each file is private too. `MAX_RECEIPT_MB` is the size limit in megabytes. It defaults to 10.
 
-**AI.** The upload route still does not call a model. A receipt stays at `uploaded` until the temporary reader in `temporary-reader/` is running. That reader polls the database, calls a hosted model (Haiku 5.5, medium effort, thinking off), and sets the receipt to `read` or `failed`. A failed read is a different outcome from an upload rejection.
+**AI.** The upload route still does not call a model. The reader lives in `receipt-reader/`. The backend starts the reader by itself: when `uvicorn app.main:app` starts, it runs `receipt-reader/worker.py` in a background thread (set `RECEIPT_READER_AUTOSTART=0` to turn that off). It polls the database, sends each picture first to Cole's fine-tuned model (llama-server over Tailscale, `VLM_BASE_URL`, default `https://coltonspc.tail13e8fe.ts.net/v1`), falls back to Haiku 5.5 when that is unreachable or gives a bad reply twice, and sets the receipt to `read` or `failed`. The Anthropic key is optional and only Cole's machine has one; without it there is no fallback and a receipt Cole's model cannot read is marked `failed`. A failed read is a different outcome from an upload rejection.
 
-The reader's key, model, effort, and thinking settings live only in `temporary-reader/.env`, which git ignores. Never commit that file. Copy nothing secret into the backend `.env`. See `temporary-reader/README.md` for how to start it. Delete that folder when the real reader is built into the backend.
+The reader's optional key and its settings live only in `receipt-reader/.env`, which git ignores (`receipt-reader/.env.example` shows the names). Never commit that file. Copy nothing secret into the backend `.env`. See `receipt-reader/README.md` for details. The backend's `requirements.txt` includes the reader's packages, so `pip install -r requirements.txt` covers both.
 
 A note on `db_starter_old/`: that folder is Mick's schema notes and early migration drafts, not the startup path. It uses a different port and password than the Docker database above. Run the app from `backend/` as described, treat `db_starter_old/` as reference, not instructions.
 
@@ -98,7 +98,7 @@ A note on `db_starter_old/`: that folder is Mick's schema notes and early migrat
 
 **Built and working in the API:** the same group, invitation, membership, event, expense, balance, receipt, and settlement actions. Groups and events come from the server, so a cleared browser still shows them after you log in.
 
-**Planned, not built yet:** budgets, monthly analysis, activity history, notifications, and the admin dashboard. The receipt reader is a stand-in process, not a route inside the backend. The product vision in the opening paragraph describes where this is headed. Update this section as each piece actually lands.
+**Planned, not built yet:** budgets, monthly analysis, activity history, notifications, and the admin dashboard. The receipt reader is not a route: it runs in a background thread that the backend starts. The product vision in the opening paragraph describes where this is headed. Update this section as each piece actually lands.
 
 ---
 
@@ -237,7 +237,7 @@ curl -s -b ada.cookies -X DELETE http://localhost:8000/groups/GROUP_ID/members/A
 │   │   ├── lib/
 │   │   └── pages/
 │   └── tests/
-├── temporary-reader/       # stand-in receipt reader; its .env is git-ignored
+├── receipt-reader/       # receipt reader, started by the backend; its .env is git-ignored
 ├── db_starter_old/         # schema notes, not the startup path
 ├── docker-compose.yml
 ├── projectcharter.md
@@ -252,7 +252,7 @@ curl -s -b ada.cookies -X DELETE http://localhost:8000/groups/GROUP_ID/members/A
 ```
 
 
-**Tests.** From `backend`, with the virtualenv active and Postgres migrated: `pytest`. That suite includes creating a group, inviting then accepting or declining, the three removal cases (zero balance, outstanding balance, sole administrator), expenses, receipts, and settlements. From `frontend`: `npm test` (587 tests on Nov 24, 2026). The frontend tests do not need the database. The backend tests do. From `temporary-reader`, after its own virtualenv is installed: `pytest` (32 tests, no network).
+**Tests.** From `backend`, with the virtualenv active and Postgres migrated: `pytest`. That suite includes creating a group, inviting then accepting or declining, the three removal cases (zero balance, outstanding balance, sole administrator), expenses, receipts, and settlements. From `frontend`: `npm test` (587 tests on Nov 24, 2026). The frontend tests do not need the database. The backend tests do. From `receipt-reader`, after its own virtualenv is installed: `pytest` (54 tests, no network).
 
 The Charter and NFR-QUA-01 name unittest (PyUnit). This repo uses pytest for the backend and Vitest for the frontend. That is the recorded exception for OI-26. pytest can still run unittest-style tests, so a test written for PyUnit is not lost.
 

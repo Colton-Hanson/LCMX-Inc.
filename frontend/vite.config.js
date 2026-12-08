@@ -10,7 +10,8 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000'; // BACKE
 
 export default defineConfig({
   plugins: [react()], // turn on React support
-  server: {
+  server: { allowedHosts: true, // // lets tunnel links (Tailscale) load the dev server
+    
     // BACKEND HOOK: in dev, any request starting with /api is forwarded to the backend, with "/api" removed.
     //   browser calls  /api/auth/login   ->   backend receives  /auth/login
     // Why a proxy? The page runs on :5173 and the API on :8000. Browsers block that "cross-origin" call

@@ -68,3 +68,34 @@ def root():
 
 from app.api.routes import settlements
 app.include_router(settlements.router)
+
+
+# ---- Receipt reader auto-start (added Dec 7 2026 by Cole; see CHANGES_DEC7.md) ----
+# Starts ../receipt-reader/worker.py in a background daemon thread when the backend starts, so the reader
+# runs with the backend and logs to the same terminal. It is skipped under pytest and when
+# RECEIPT_READER_AUTOSTART=0, and it never stops the backend if the reader cannot start.
+import logging as _logging
+import os as _os
+import sys as _sys
+from pathlib import Path as _Path
+
+_READER_DIR = _Path(__file__).resolve().parents[2] / "receipt-reader"
+
+
+@app.on_event("startup")
+def _start_receipt_reader():
+    log = _logging.getLogger("reader")
+    if _os.environ.get("RECEIPT_READER_AUTOSTART", "1") == "0" or "pytest" in _sys.modules:
+        return
+    if not (_READER_DIR / "worker.py").is_file():
+        log.warning("receipt reader not started: %s is missing", _READER_DIR)
+        return
+    try:
+        if str(_READER_DIR) not in _sys.path:
+            _sys.path.insert(0, str(_READER_DIR))
+        import worker as _receipt_worker  # the reader's own worker.py; loads receipt-reader/.env itself
+
+        _receipt_worker.start_in_background()
+        log.warning("receipt reader started in the background (set RECEIPT_READER_AUTOSTART=0 to turn it off)")
+    except Exception as error:  # a missing package or bad setting must never take the API down
+        log.warning("receipt reader not started: %s", type(error).__name__)
