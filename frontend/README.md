@@ -1,5 +1,7 @@
 # Shared Expense Management Tool - Frontend
 
+The live app is [https://shared-expense-management-tool.onrender.com](https://shared-expense-management-tool.onrender.com). The steps below run it on your own computer.
+
 ## How to run it
 
 You need Node.js 22 or newer. The backend must already be running (see the main README).

@@ -9,8 +9,8 @@
 | Document owner | Xander McKie |
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
-| Version and date | 2.2, December 7, 2026 |
-| Status | Final for delivery. Matches `main` at `34f4cea`. The app runs on a computer you start yourself; there is no hosted address. |
+| Version and date | 2.3, December 8, 2026 |
+| Status | Final for delivery. Live app: https://shared-expense-management-tool.onrender.com. Section 2 is how to run it on your own computer. |
 
 ## Contents
 
@@ -29,9 +29,9 @@ The Shared Expense Management Tool keeps a shared ledger for people who split co
 
 It never connects to a bank and never moves money. When someone pays you back outside the app, you record it, and the balance changes.
 
-| Available now (Dec 6) | Not built |
+| Available now (Dec 8) | Not built |
 |---|---|
-| Create an account, log in, log out | A hosted HTTPS address you can open from any device |
+| Create an account, log in, log out, including at the live address above | Password reset, deleting an account, comments, reactions, and spending advice |
 | Profile, photo, email and password changes | Granting or revoking other site admins from the dashboard (the API can do it, section 5) |
 | Groups, invitations, members | Making another member a group admin (the **Make admin** button is disabled) |
 | Events for part of a group | |
@@ -51,7 +51,7 @@ It never connects to a bank and never moves money. When someone pays you back ou
 
 # 2 Installation
 
-These steps run the whole app on one computer. From Iteration 6 the app will also run on a hosted server, and this section will add its address.
+Open the live app at https://shared-expense-management-tool.onrender.com. The free host sleeps when nobody is using it, so the first open can take about a minute. The rest of this section is how to run the same app on your own computer.
 
 ## 2.1 What you need
 
@@ -131,14 +131,11 @@ Open `http://localhost:5173`. On Windows, if PowerShell blocks `npm`, type `npm.
 
 You are set up correctly if you can create an account, log in and reach the Home page.
 
-## 2.4.1 Start the temporary receipt reader
+## 2.4.1 Receipt reader
 
-Only needed when you want an uploaded receipt to be read. Without it, the receipt stays at uploaded.
+Nothing extra to start. When the backend starts, it runs the reader in `receipt-reader/` in the background. A JPEG goes to Cole's fine-tuned model on his PC. If that computer is off or cannot be reached, the receipt is marked failed unless `receipt-reader/.env` has the optional Haiku key. A PDF needs that key. Git ignores `.env`. Never commit it.
 
-1. Start the database and the backend first.
-2. On Windows, double-click `temporary-reader\Start_Receipt_Reader.bat`.
-3. The first time, paste the API key when it asks. It is saved in `temporary-reader\.env`. Git ignores that file. Never commit it.
-4. Leave the window open. This window runs the fallback reader, Claude Haiku 5.5, medium effort, with thinking off. The Dec 7 demo uses the local Qwen reader instead: Qwen3.5-2B in Q4_K_M (4-bit), fine-tuned with LoRA, on the GPU, with RapidOCR on the CPU. Cole is adding its code to the repo on Dec 7; until then it runs only on the demo laptop. He reported about 47% accuracy untuned and 95.7% on the last tuned run. Those figures are his report, not a test run in this repo.
+On the live site the same reader starts with the server. Cole's PC has to be on for a JPEG to be read. The live site does not have the Haiku key.
 
 ## 2.5 Optional: sample data
 
@@ -306,13 +303,13 @@ Every page fits a phone screen without sideways scrolling. On a phone, **Add exp
 
 ## 3.12 Scan a receipt, review it, and delete the picture
 
-Upload from Home. The file has to be a JPEG or a PDF. The app stores it and waits. Nothing is read until the temporary reader is running (section 2, and `temporary-reader/README.md`). Keep that window open. The receipt then moves from uploaded, to reading, to read. If the read fails, the screen says so and you can enter the expense by hand. That is different from a file the app refused at upload.
+Upload from Home. The file has to be a JPEG or a PDF. The app stores it, and the reader that starts with the backend picks it up (section 2.4.1). The receipt then moves from uploaded, to reading, to read. A JPEG is read by Cole's model when his PC is on. A PDF, or a JPEG his PC cannot read, needs the optional Haiku key. Without that key the screen says the read failed, and you can enter the expense by hand. That is different from a file the app refused at upload.
 
 **Review.** On the review screen, fix what was read and pick who shares each item. An item can go to some of the group and not the rest. An item you leave unassigned is left out. The shares on a line have to add up to that line, to the cent. $10.00 across three people is $3.34, $3.33, and $3.33. Cancel saves nothing. Save adds the expense.
 
 **Delete the picture.** The uploader or a group admin can delete the picture after it is no longer uploading or reading. The items stay. A picture nobody confirms is removed after 7 days by `python -m scripts.cleanup_receipt_pictures`, run from `backend/`. Nothing schedules that command, so it does not happen until someone runs it.
 
-The reader's API key stays on your computer in `temporary-reader/.env`. Do not commit it.
+The optional Haiku key, if you use one, stays in `receipt-reader/.env`. Do not commit it.
 
 ## 3.13 Edit and delete an expense
 
@@ -355,7 +352,7 @@ If the range has no expenses, the page says **No expenses in this range**. It do
 
 ## 3.18 Notifications
 
-The bell in the top bar lists notices for the person who is signed in. Nobody else sees that list. Open **Settings** and use **Notifications** to turn off invites, new expenses, payments, or being removed from a group. The person who made the change is not notified about their own action. Tap a new row to mark it read, or use **Mark all read**.
+The bell in the top bar lists notices for the person who is signed in. Nobody else sees that list. While you are on the site, a new notice also appears as a popup. Closing the popup does not mark it read. Opening the text opens the bell. Open **Settings** and use **Notifications** to turn off invites, new expenses, payments, or being removed from a group. The person who made the change is not notified about their own action. Tap a new row to mark it read, or use **Mark all read**.
 
 ## 3.19 Recurring bills
 
@@ -384,20 +381,18 @@ The team ran a keyboard-only and screen-reader pass on Dec 7, and it passed.
 
 | Feature | What it would do |
 |---|---|
-| Public HTTPS address | An address anyone can open from anywhere. The demo laptop serves HTTPS to devices on the same network with a local certificate; that setup is not in the repo, and this guide does not cover it. |
 | Staff management on the dashboard | Buttons to grant or revoke other staff. The API already does it (section 5). |
 | Make another member a group admin | The **Make admin** button is disabled. A group's only admin cannot leave it. |
 | Password reset | A "forgot password" email. |
 | Delete my account | Removing an account and deciding what happens to shared expenses. |
 | Comments and reactions; spending advice | Cut from this release. |
-| Qwen reader code in the repo | The demo laptop runs the Qwen reader (Qwen3.5-2B, Q4_K_M, LoRA-tuned, with RapidOCR). Cole is adding its code to the repo on Dec 7. He reported about 47% accuracy untuned and 95.7% on his last tuned run. |
 | Scheduled jobs | The 7-day picture cleanup and recurring bills run when you start them; nothing schedules them. |
 
 ---
 
 # 5 API
 
-The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vite server proxies `/api` to that host, so the browser calls `/api/...` and the cookie stays on the page origin. Send the session cookie (`credentials: include`). Amounts are decimal strings.
+On your own computer the frontend calls the backend at `http://127.0.0.1:8000`. In development the Vite server proxies `/api` to that host, so the browser calls `/api/...` and the cookie stays on the page origin. The live site serves the pages and `/api` together at https://shared-expense-management-tool.onrender.com. Send the session cookie (`credentials: include`). Amounts are decimal strings.
 
 `POST /auth/login`, `POST /admin/login`, `POST /auth/register`, and `POST /receipts` are rate limited. Too many tries in a minute returns 429 and `Too many requests. Try again later.` The count is kept in that one server process. The local run is one process, so the cap is the real cap. A second worker would keep its own count. The same list is published at `GET /api/docs`.
 
@@ -413,7 +408,7 @@ The frontend calls the backend at `http://127.0.0.1:8000`. In development the Vi
 | `GET /groups/{id}/expenses` | Accepted member | Expenses in that group. |
 | `GET /balances` | Customer | What the caller is owed and what they owe. |
 | `POST /groups/{id}/settlements` | Accepted member | Records a payment made outside the app. |
-| `POST /receipts` | Accepted member | Stores a JPEG or PDF. Does not start the reader. |
+| `POST /receipts` | Accepted member | Stores a JPEG or PDF. The reader thread, not this request, reads it. |
 | `GET /activity` | Customer | Expenses and payments the caller is part of. |
 | `GET /notifications` | Customer | Notices for the caller only. |
 | `GET /notifications/unread-count` | Customer | How many of those notices are unread. |
@@ -442,7 +437,8 @@ A site admin who calls a customer route gets 403 and a row in the access log. A 
 | Problem | Why it happens | What to do |
 |---|---|---|
 | Home lists no groups, but you belong to some | You are looking at a different account, or the backend is not the database that has your groups. Groups come from the server now, not from this browser. | Log in as the right account and check `http://localhost:8000/health`. |
-| A receipt stays on "uploaded" | The temporary reader is not running. The backend does not start it. | Start `temporary-reader\Start_Receipt_Reader.bat` and leave the window open. |
+| A receipt stays on "uploaded" or becomes "failed" | The reader starts with the backend. A JPEG is read on Cole's PC, which has to be on and reachable. Without the optional Haiku key there is no fallback. | On your own computer, check the backend terminal for `receipt reader started`. On the live site, Cole's PC has to be on. Upload a JPEG. |
+| The live site sits on a loading screen | The free host is waking up. | Wait about a minute and reload https://shared-expense-management-tool.onrender.com. |
 | Balances is empty for the sample accounts | The sample-data script may not have been run, or it was run before expenses existed. | For a full snapshot, run `python seed_monthly_report.py --refresh` from `backend/`. For the small sample, run `python seed.py` once on an empty database, or add an expense through the app. |
 | You are sent to Log in | You are not logged in, your session expired (after 7 days), or you changed your password. | Log in again. |
 | "Password must contain at least one capital letter" or "one symbol" | The password rule: 8 or more characters, a capital letter, a symbol. | Choose a password that meets all three, for example by adding `!` and a capital. |
