@@ -59,7 +59,7 @@ Host:     localhost
 Port:     5433
 Database: shared_expense_dev
 User:     postgres        (adjust to your local setup)
-Password: splittinIt         (adjust to your local setup)
+Password: YOUR_PASSWORD    (adjust to your local setup)
 ```
 SQLAlchemy connection string format:
 ```

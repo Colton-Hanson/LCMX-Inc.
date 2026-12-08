@@ -25,7 +25,7 @@ from sqlalchemy.orm import sessionmaker
 from models import User, Group, UserGroup, Event, EventMember, UserSession
  
 # Keep your own existing line here (your password and port).
-DATABASE_URL = "postgresql://postgres:splittinIt@localhost:5433/shared_expense_dev"
+DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5433/shared_expense_dev"
  
 engine = create_engine(DATABASE_URL)
 Session = sessionmaker(bind=engine)
