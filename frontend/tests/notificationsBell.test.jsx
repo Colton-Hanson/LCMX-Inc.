@@ -111,6 +111,19 @@ describe('Notifications bell', () => {
     expect(api.markNotificationRead).not.toHaveBeenCalled();
   });
 
+  it('the popup has no accessibility violations', async () => {
+    render(
+      <NotificationToasts
+        popups={[{ id: 'notification-1', text: 'New expense: Pizza $24.00 · Apartment 4B' }]}
+        onDismiss={() => {}}
+        onOpen={() => {}}
+      />
+    );
+    expect(screen.getByRole('status', { name: 'New notifications' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dismiss notification' })).toBeInTheDocument();
+    expect(await checkA11y()).toHaveNoViolations();
+  });
+
   it('hides a popup on its own after a few seconds', () => {
     vi.useFakeTimers();
     const onDismiss = vi.fn();

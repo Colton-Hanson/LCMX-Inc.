@@ -24,8 +24,8 @@ Viskovic, Lukas
 | Instructor | Shah, Syed Jawad Hussain |
 | Sponsor | Commerce Bank mentors |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
-| Status | Final for delivery. Baseline `main` at `34f4cea` (the Dec 6 run was on `c4bbcd2`). Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
+| Version and date | 2.3, December 8, 2026 |
+| Status | Final for delivery. The Dec 6 and Dec 7 runs stand. The code baseline is `main` at `a747b59`. The live app is https://shared-expense-management-tool.onrender.com. Requirement and use case IDs follow [Requirements](projectrequirements.md). |
 
 ## Revision history
 
@@ -38,6 +38,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Synchronized with Requirements v2.0 (use case, FR and NFR IDs) and commit `c4bbcd2`. Items tested and the schedule show the Dec 6 run. Pass/fail criteria use the measured NFR targets. Load check script and new test cases (TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06, TC-SEC-07) added. OI-26 closed. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Dec 7 checks recorded in the items tested and the schedule. NFR-PER-01 threshold names 4 devices on the demo laptop (Requirements CHG-015). |
 | 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 is in scope: the demo laptop serves HTTPS on the room network (Requirements CHG-016). Qwen is the demo reader (CHG-017). |
+| 2.3 | Dec 8, 2026 | Xander McKie | Reader tests run from `receipt-reader/`. The live app address is recorded. The Dec 6 and Dec 7 pass counts were not re-run. |
 
 ## Contents
 
@@ -87,7 +88,7 @@ These terms are used throughout the three test documents. The full glossary is R
 | Balance | What one member owes another inside a group, after opposite debts are netted. |
 | Settlement (settle up) | A record that one member paid another outside the app. The app moves no money. |
 | Receipt | A JPEG photo or PDF a user uploads. The reader turns it into a store, a date, items and amounts. |
-| Reader | The process that reads receipts. The demo uses the Qwen reader (Qwen3.5-2B Q4_K_M with RapidOCR) on the laptop; its adapter is committed Dec 7 (Architecture ADR-12). The fallback in `temporary-reader/` calls `claude-haiku-5-5` at medium effort with thinking off. Automated reader tests use a fake client and make no network calls. |
+| Reader | The process that reads receipts. It is `receipt-reader/`, started by the backend. Cole's model is primary. The optional fallback calls `claude-haiku-5-5` at medium effort with thinking off. Automated reader tests use a fake client and make no network calls. |
 | Site admin | A Commerce Bank staff account in `admin_users`. Sees counts and the refused-access log only. |
 | Session | The login cookie that keeps a user signed in. It can expire or be revoked. |
 | Close-out | The Friday that ends each one-week iteration, when the full regression runs. |
@@ -193,7 +194,7 @@ Every Friday close-out runs everything, old and new, on the newest `main`. New c
 
 - **Local:** Postgres in Docker (`docker compose up -d`) or `backend/scripts/dev-postgres.sh start`; backend on port 8000; frontend on port 5173.
 - **Test database:** integration tests run on `shared_expense_sprint4_test`, migrated to head `f86a0b3c25d7`, inside transactions that roll back.
-- **Demo:** the presenter laptop with `seed_monthly_report.py --refresh` data (Architecture section 9). It serves HTTPS with a local certificate and runs the Qwen reader. There is no hosted server; regression runs are local.
+- **Live app:** https://shared-expense-management-tool.onrender.com, HTTPS, one web service. Cole's PC has to be on for a JPEG receipt to be read. Regression runs stay local.
 - **Data:** synthetic only. No real names, cards, receipts or bank details are ever used.
 - **Reader:** automated tests use a fake client, so no model calls happen during a test run. A live read is part of the accuracy run only.
 
@@ -253,7 +254,7 @@ Besides this Test Plan, the test deliverables are:
 
 - **[Test Specification](testspec.md):** every test case, with its purpose, starting conditions, test data, steps and expected results.
 - **[Test Reports](testreports.md):** the results of each run, made up of incidents, defects and changes.
-- **Automated tests:** `backend/tests` (41 files), `frontend/tests` (47 files), `temporary-reader/tests` (3 files), run with the commands in section 11.
+- **Automated tests:** `backend/tests`, `frontend/tests`, and `receipt-reader/tests`, run with the commands in section 11.
 - **`e2e/`:** the Selenium walkthrough and `loadcheck.py`.
 - **Jira bug tickets:** one per incident, with severity, owner and steps.
 - **Hardening records:** the load check output, the receipt accuracy log, the usability notes and the accessibility findings, each summarized in the Test Reports.
@@ -306,7 +307,7 @@ DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/shared_expens
 python -m pytest -q
 ```
 
-**Temporary reader** (no database and no network; from `temporary-reader/` after `py -3.12 -m venv .venv` and `pip install -r requirements.txt`):
+**Receipt reader** (no database and no network; from `receipt-reader/` after `py -3.12 -m venv .venv` and `pip install -r requirements.txt`):
 
 ```bash
 .venv\Scripts\python.exe -m pytest -q

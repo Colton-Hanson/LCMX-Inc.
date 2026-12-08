@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 3 of 3: Test Reports |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Specification](testspec.md) (part 2) |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
-| Status | Final for delivery. The final automated run is section 2.5, on `main` at `c4bbcd2`. Section 2.6 records the Dec 7 checks on `34f4cea`. |
+| Version and date | 2.3, December 8, 2026 |
+| Status | Final for delivery. The counted runs remain section 2.5 (`c4bbcd2`) and section 2.6 (`34f4cea`). They were not re-run. The reader folder is now `receipt-reader/`, and the live app is https://shared-expense-management-tool.onrender.com. |
 
 ## Revision history
 
@@ -37,6 +37,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Run 5 on `c4bbcd2`: all three suites, the frontend build, security probes, the load check (NFR-PER-01) and a timed rebuild. Every open incident re-tested; all nine closed. Change requests and the not-yet-tested list brought up to date. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Section 2.6 (Run 6): frontend suite on `34f4cea`, keyboard and screen-reader pass, 4-device laptop load check, Cole's Qwen accuracy figures, first usability session. Sections 6 and 7 updated. |
 | 2.2 | Dec 7, 2026 | Xander McKie | HTTPS on the demo laptop added to Run 6 (TC-SEC-05). Qwen named as the demo reader. Sections 6 and 7 updated. |
+| 2.3 | Dec 8, 2026 | Xander McKie | Recorded the live app and the move to `receipt-reader/`. Did not re-run the Dec 6 or Dec 7 suites. |
 
 ## Contents
 
@@ -717,3 +718,5 @@ History: on Oct 30, all 422 automated tests passed on the pre-merge code and the
 **Final result (Dec 6, `c4bbcd2`):** backend 376 passed, frontend 686 passed, reader 40 passed, with no skips and no failures; the frontend build succeeds; every probe matched; ten simultaneous users ran for 60 seconds with 0 errors and a p95 of 344 ms; an empty database is ready in under 6 seconds. All nine incidents are closed. Of the 86 test cases, 79 pass, 2 pass with a recorded gap (TC-CMP-01, TC-A11Y-01: newer screens not yet scanned), 4 are not run (the manual checks TC-RCP-05, TC-A11Y-02 and TC-USE-01, and the deferred TC-ACC-16), and 1 does not apply to the local demo (TC-SEC-05). By the Test Plan's delivery criteria, the product is ready except for the manual checks listed in section 6.
 
 **Update (Dec 7, `34f4cea`):** the frontend suite passed again (686) on the merged code. The keyboard and screen-reader pass and a 4-device load check on the demo laptop passed, with the laptop serving HTTPS from a local certificate. Cole reported 95.7% accuracy on his tuned Qwen reader, which the demo uses; its adapter is committed Dec 7. One of five usability sessions ran, and that person finished in under 3 minutes without help. Of the 86 test cases, 80 pass, 4 pass with a recorded gap (TC-RCP-05: adapter not in the repo yet; TC-SEC-05: plain-HTTP check not reported; TC-CMP-01 and TC-A11Y-01: newer screens not yet walked through or scanned), and 2 are not finished (TC-USE-01 with 1 of 5 sessions, and the deferred TC-ACC-16). By the Test Plan's delivery criteria, the product is ready; the open items are in section 6.
+
+**Note (Dec 8, `a747b59`):** Cole's reader is in `receipt-reader/` and the backend starts it. The live app is https://shared-expense-management-tool.onrender.com. The Haiku key is not set there. This note does not replace the Dec 6 or Dec 7 counts. Usability is still 1 of 5 sessions. A plain-HTTP check from another device was still not reported. The new notification popup was added to the frontend accessibility tests; the full frontend suite was not re-run for this note.

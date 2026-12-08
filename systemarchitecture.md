@@ -66,10 +66,10 @@ This document describes the web client, REST API, PostgreSQL database, receipt r
 | Item | Team entry |
 |---|---|
 | Architecture version | 2.0, Dec 6, 2026 |
-| Current status | Implemented. Every element below is in the baseline except the Qwen reader adapter (🔵), which runs on the demo laptop and is committed Dec 7. The laptop's HTTPS certificate is deliberately kept out of the repo. |
-| Implementation baseline | `main` at `34f4cea` (Dec 6, 2026), which adds the three accessibility fixes to `c4bbcd2`. Frontend re-run on `34f4cea` Dec 7: 686 passed in 47 files, build succeeded. `c4bbcd2` was verified Dec 6: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
-| Known gaps | (1) The live demo uses the Qwen reader on the laptop, but its adapter is not in `34f4cea`; Cole commits it Dec 7 (ADR-12, Requirements CHG-017). The Haiku 5.5 fallback is the only reader in the repo. Cole's tuned Qwen run reached 95.7%. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them on the demo laptop; they are run by hand (Q-009). (3) The reader has no explicit timeout and does not recover a receipt stuck in `reading` (Q-010). (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) HTTPS on the demo laptop uses a local certificate that each device must trust; the certificate and its settings are not in the repo, and plain-HTTP behavior has not been checked (ADR-16). |
-| Next update | When the Qwen adapter is committed (Dec 7), or if the demo moves to a shared host. |
+| Current status | Implemented. The reader adapter is in `receipt-reader/` and the backend starts it. The live app is https://shared-expense-management-tool.onrender.com. The Dec 6 and Dec 7 test counts below were not re-run for this note. |
+| Implementation baseline | `main` at `a747b59` (Dec 8, 2026). `f64e1ee` adds the reader. `34f4cea` added the three accessibility fixes to `c4bbcd2`. Frontend re-run on `34f4cea` Dec 7: 686 passed in 47 files, build succeeded. `c4bbcd2` was verified Dec 6: backend pytest 376 passed, frontend Vitest 686 passed in 47 files, reader pytest 40 passed, `npm run build` succeeded. Alembic head `f86a0b3c25d7`. |
+| Known gaps | (1) Cole's model runs on his PC. The live host can use it only while that PC is on and its Tailscale address is reachable. The Haiku key is not set on the live host. Cole's tuned run reached 95.7%. (2) The 7-day picture cleanup and recurring-bill jobs exist but no scheduler runs them; they are run by hand (Q-009). (3) A receipt stuck in `reading` is not recovered automatically (Q-010). The primary reader gives up connecting after 2 seconds and reading after 90. (4) The rate limiter counts per process, which matches the single-worker demo. (5) The admin dashboard screen shows counts and the log; granting and revoking other admins is API-only. (6) The free host has no persistent disk, so uploaded receipt files disappear when it restarts. |
+| Next update | None planned for delivery. |
 
 ## 1.3 Short architecture narrative
 
@@ -117,7 +117,7 @@ Use case IDs are from [projectrequirements.md](projectrequirements.md) v2.0.
 | Constraint | Exactly one CSS framework | Sponsor brief | Bootstrap 5 only | Cole; NFR-MNT-02 |
 | Constraint | Works on phone and PC browsers | Charter | Responsive SPA, no native app | Cole |
 | Constraint | Final delivery Dec 7, 2026 | Course schedule, CHG-007 | Scope cut before dates move | Xander |
-| Constraint | Unit tests required. Charter named unittest; the code uses pytest and Vitest | Charter, CHG-010 | `backend/tests`, `frontend/tests`, `temporary-reader/tests` | ADR-04 |
+| Constraint | Unit tests required. Charter named unittest; the code uses pytest and Vitest | Charter, CHG-010 | `backend/tests`, `frontend/tests`, `receipt-reader/tests` | ADR-04 |
 | Assumption | The demo laptop has Docker, Python 3.12 and Node 22 | README | Local deployment (ADR-16) | Xander checks the morning of Dec 7 |
 | Assumption | The Anthropic API is reachable from the demo laptop | ADR-12 | Fallback reader works; otherwise manual entry | Cole |
 | Risk | Model misreads receipts | Charter r1 | Mandatory review; strict schema; accuracy run (NFR-PER-02) | Cole; AR-01 |
@@ -218,7 +218,7 @@ flowchart TB
       VITE["Vite dev server :5173<br/>serves SPA, proxies /api"]
       API["FastAPI + Uvicorn :8000<br/>1 worker; routes, services,<br/>rate limit, admin boundary<br/>(Lukas)"]
       FS[("backend/uploads/<br/>receipts and profile photos<br/>private, git-ignored")]
-      RD["Reader process<br/>temporary-reader/worker.py<br/>polls every 2 s<br/>(Cole)"]
+      RD["Reader thread<br/>receipt-reader/worker.py<br/>polls every 2 s<br/>(Cole)"]
       JOBS["Scripts<br/>cleanup_receipt_pictures<br/>process_recurring_expenses<br/>make_site_admin<br/>(Mick)"]
       DB[("PostgreSQL 16<br/>Docker volume pgdata<br/>(Mick)")]
     end
@@ -265,7 +265,7 @@ Backend components inside the API container (`backend/app`). Every component is 
 
 Frontend components (`frontend/src`): `pages/` (Login, Register, Home, Groups, Group, Group Settings, Create Group, Create Event, Add Expense, Balances, Receipt Upload, Receipt Status, Receipt Review, Receipt Edit, Budgets, Report, Activity, Settings, Admin Login, Admin Dashboard, Admin Denied); `components/` (header, notifications bell, dialogs, receipt and report widgets, `RequireAuth`); `api/` (the only place that calls the backend); `lib/` (validators, split, balance, receipt and report math, hooks). Two `/dev/*` preview pages load only in development builds. Theme: dark "Warm Teal" (primary `#3bb4b0`).
 
-Reader components (`temporary-reader/`): `worker.py` (poll, claim, save, mark failed, call cap), `reader.py` (request building, streaming call, strict schema, one retry), `preprocess.py` (OpenCV crop, deskew and level on a copy; any doubt sends the original), `Start_Receipt_Reader.bat` (sets up its own virtual environment and asks once for the key).
+Reader components (`receipt-reader/`): `worker.py` (poll, claim, save, mark failed, call cap), `reader.py` (Cole's model first, Haiku fallback, strict schema, one retry), `preprocess.py` (kept, not used). The backend starts `worker.py`. There is no separate start script.
 
 ---
 
@@ -323,7 +323,7 @@ sequenceDiagram
     end
     RD->>FS: Read file bytes
     RD->>RD: Preprocess a copy (crop, deskew), PDFs unchanged
-    RD->>LLM: Stream request: file + prompt, key from temporary-reader/.env
+    RD->>LLM: Picture and prompt to Cole's model; Haiku only if receipt-reader/.env has a key
     alt bad JSON, early stop, or no items
         RD->>LLM: One more attempt
     end
@@ -381,13 +381,13 @@ sequenceDiagram
 | `backend/tests` | 41 test files, 376 tests | pytest | `python -m pytest -q` | All; Xander tracks |
 | `frontend/src` | SPA: `pages`, `components`, `api`, `lib` | React, Vite, Bootstrap 5 | `npm install`, `npm run dev` (port 5173), `npm run build` | Cole |
 | `frontend/tests` | 47 test files, 686 tests | Vitest, Testing Library | `npm test` | Cole, Xander |
-| `temporary-reader/` | Reader process and its 40 tests | `anthropic`, OpenCV, numpy, backend models | `Start_Receipt_Reader.bat`; `.venv\Scripts\python.exe -m pytest` | Cole |
+| `receipt-reader/` | Reader thread and its tests | `openai`, `anthropic`, OpenCV, numpy, backend models | Started by the backend; `.venv\Scripts\python.exe -m pytest` | Cole |
 | `e2e/` | Selenium user-guide walkthrough and screenshots | Selenium | `pytest -q` with the stack running | Xander |
 | `docker-compose.yml` | PostgreSQL 16 service `db`, volume `pgdata` | Docker | `docker compose up -d` | Mick |
 | Project documents (`*.md` at the root) | Charter, requirements, plan, architecture, test plan, specification and reports, effort, user guide | none | n/a | Xander |
 | `db_starter_old/`, `shared_expense_db.zip` | Early database starter kept for reference; not used | none | n/a | Mick |
 
-**Quick start (from the README):** `docker compose up -d`; in `backend/` create a Python 3.12 virtual environment, `pip install -r requirements.txt`, copy `.env.example` to `.env` and fill in `DATABASE_URL` and `EMAIL_VERIFICATION_SECRET`, run `alembic upgrade head`, then `uvicorn app.main:app --reload`; check `http://localhost:8000/health`; in `frontend/` run `npm install` and `npm run dev` and open `http://localhost:5173`; to read receipts, double-click `temporary-reader/Start_Receipt_Reader.bat`.
+**Quick start (from the README):** open https://shared-expense-management-tool.onrender.com, or run it locally. Locally: `docker compose up -d`; in `backend/` create a Python 3.12 virtual environment, `pip install -r requirements.txt`, copy `.env.example` to `.env` and fill in `DATABASE_URL` and `EMAIL_VERIFICATION_SECRET`, run `alembic upgrade head`, then `uvicorn app.main:app --reload`; check `http://localhost:8000/health`; in `frontend/` run `npm install` and `npm run dev` and open `http://localhost:5173`. The backend starts the reader. No separate reader window.
 
 ## 8.2 Team and integration structure
 
@@ -440,8 +440,8 @@ flowchart LR
 | Demo host | One team laptop (the presenter's), running everything locally. Other devices on the room network reach it over HTTPS. No public URL. (ADR-16) |
 | HTTPS termination | On the laptop. Vite and Uvicorn each run with a local certificate (mkcert or self-signed), so the laptop's browser and the devices on the room network use HTTPS. `COOKIE_SECURE=true` in `backend/.env`. Each device must trust the certificate. The certificate, its private key and its settings stay on the laptop and are not in the repo. Plain-HTTP behavior has not been checked (TC-SEC-05). |
 | Database location | Docker container `db` (`postgres:16`) on the laptop, data in the named volume `pgdata`, port 5432 bound locally. |
-| Secrets source | `backend/.env` (`DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `MAX_RECEIPT_MB`) and `temporary-reader/.env` (`RECEIPT_READER_API_KEY`, optional `RECEIPT_READER_MAX_CALLS`). Both git-ignored; only placeholders in `.env.example`. |
-| Reader | The demo reader is Qwen3.5-2B Q4_K_M on the laptop's GPU with RapidOCR on the CPU, behind the adapter Cole commits Dec 7 (Requirements CHG-017). It needs no internet or key. The Haiku fallback window (`Start_Receipt_Reader.bat`) needs internet and the key in `temporary-reader/.env`. Both read the database address from `backend/.env` and find pictures under `backend/uploads/receipts` (override `RECEIPT_UPLOAD_DIR`). |
+| Secrets source | `backend/.env` (`DATABASE_URL`, `EMAIL_VERIFICATION_SECRET`, `SESSION_EXPIRE_HOURS`, `COOKIE_SECURE`, `MAX_RECEIPT_MB`) and, only if the Haiku fallback is used, `receipt-reader/.env` (`RECEIPT_READER_API_KEY`). Both git-ignored; only placeholders in `.env.example`. The live host keeps these in its environment, not in a file. |
+| Reader | Cole's fine-tuned model is primary, reached at `VLM_BASE_URL` (default `https://coltonspc.tail13e8fe.ts.net/v1`). It needs no API key. Haiku is the fallback only when `RECEIPT_READER_API_KEY` is set. The backend starts the reader. Pictures are under `RECEIPT_UPLOAD_DIR` (default `backend/uploads/receipts`). |
 | Scheduled jobs | No scheduler. The operator runs the cleanup and recurring scripts by hand before the demo (Q-009). |
 
 ## 9.2 Environment inventory
@@ -450,7 +450,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | Local development | Build and unit test | Web, API, Docker database, optional reader | `seed.py` or `seed_monthly_report.py` synthetic data | Each developer's `.env`, git-ignored | Each developer |
 | Automated test | Backend and reader suites | pytest against database `shared_expense_sprint4_test`; reader with a fake client (no network) | Created by fixtures | Test `DATABASE_URL` only | Xander |
-| Demo (presenter laptop) | Final presentation Dec 7 | Web (Vite), API, Docker database, reader | `seed_monthly_report.py --refresh` (7 synthetic customers, 3 groups, 262 expenses, 1 admin) | `backend/.env`, `temporary-reader/.env` on that laptop only | Xander (presenter setup), Mick (seed) |
+| Live app | https://shared-expense-management-tool.onrender.com | One Python web service and Render Postgres | Demo seed, if it has been loaded | Render environment variables. No reader key. | Xander |
 | Backup demo (second team laptop) | Fallback if the presenter laptop fails | Same as demo | Same seed | Its own `.env` files | Cole |
 | Shared host | Not built | n/a | n/a | n/a | n/a |
 
@@ -648,7 +648,7 @@ All routes are JSON over HTTPS on the demo laptop (local certificate, ADR-16). "
 | API-19 | API to admin pages | Admin session and dashboard | `POST /admin/login`, `GET /admin/me`, `POST /admin/logout`, `GET /admin/summary`, `GET /admin/access-log` | Admin | ✅ |
 | API-20 | API to admin callers | Grant and revoke admins | `GET`/`POST /admin/users`, `DELETE /admin/users/{id}` | Admin | ✅ API only |
 | API-21 | API to developers | API docs | `GET /api/docs`, `GET /docs`, `GET /openapi.json` | None | ✅ |
-| API-22 | Reader to model service | Read a receipt | Anthropic Messages API, streaming (Requirements INT-002) | API key in `temporary-reader/.env` | ✅ Fallback |
+| API-22 | Reader to model service | Read a receipt | Cole's model first; Anthropic Messages API only as fallback (Requirements INT-002) | Optional key in `receipt-reader/.env` | ✅ Primary, optional fallback |
 | API-23 | Reader to database | Claim and write receipts | SQL through backend models (INT-003) | Backend database credentials | ✅ |
 | API-24 | `GET /users` | Removed Dec 2 | n/a | n/a | Removed; 404 and absent from OpenAPI (`test_users_privacy`) |
 
@@ -748,7 +748,7 @@ Trust boundaries: browser ↔ API, API ↔ database, API ↔ file store, reader 
 
 | Field | Content |
 |---|---|
-| Decision | The target reader is a local Qwen vision model (Qwen3.5-2B Q4_K_M, 4-bit, LoRA-tuned, on the GPU) with RapidOCR on the CPU, behind an adapter. The live demo uses it (Requirements CHG-017). Claude Haiku 5.5 (effort medium, thinking disabled) through `temporary-reader/` is the fallback and the only reader in the repo at `34f4cea`. |
+| Decision | The primary reader is Cole's fine-tuned model on his PC, called through `receipt-reader/` (Requirements CHG-017, in the repo at `f64e1ee`). Claude Haiku 5.5 (effort medium, thinking disabled) is the optional fallback. |
 | Status and date | Accepted Dec 6, 2026. Amended Dec 7: Qwen is the demo reader; Cole commits the adapter Dec 7. |
 | Context | Receipts must become structured items reliably enough that review is a check, not retyping. The sponsor noted on Oct 30 that a large hosted model costs tokens and suggested OCR. The local model was chosen but not connected by the freeze. |
 | Options considered | Hosted LLM only; local Qwen + OCR only; classic OCR with rules; Haiku now with Qwen later. |

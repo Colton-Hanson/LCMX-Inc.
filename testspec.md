@@ -22,8 +22,8 @@ Viskovic, Lukas
 | Document | Required document 5, part 2 of 3: Test Specification |
 | Other parts | [Test Plan](testplan.md) (part 1) · [Test Reports](testreports.md) (part 3) |
 | Document owner | Xander McKie |
-| Version and date | 2.2, December 7, 2026 |
-| Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5) and the Dec 7 checks (section 2.6). The code baseline is `main` at `34f4cea`, which adds the three Dec 6 accessibility fixes to `c4bbcd2`; the frontend suite passed again on it Dec 7. Requirement and use case IDs follow [Requirements](projectrequirements.md) v2.0. |
+| Version and date | 2.3, December 8, 2026 |
+| Status | Final for delivery. Statuses are the Dec 6 run on `main` at `c4bbcd2` (Test Reports section 2.5) and the Dec 7 checks (section 2.6). The code baseline is `main` at `a747b59`. Reader tests now live in `receipt-reader/tests`. Those Dec 6 and Dec 7 counts were not re-run. |
 
 ## Revision history
 
@@ -38,6 +38,7 @@ Viskovic, Lukas
 | 2.0 | Dec 6, 2026 | Xander McKie | Every status re-run on `c4bbcd2`. Use case references moved to Requirements v2.0 IDs. Old incidents BUG-03, 05, 06, 07 and 08 re-tested and closed. New cases TC-ACC-17, TC-EXP-18, TC-RCP-11, TC-ADM-04, TC-SEC-06 and TC-SEC-07. TC-DAT-01, TC-DAT-02, TC-PER-01 and TC-USE-01 rewritten with measurable expected results. Mark ➖ added for not applicable. |
 | 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results: TC-A11Y-02 passed. TC-RCP-05 met the 90% target on Cole's tuned Qwen run (95.7%), which ran outside the app. TC-USE-01 has 1 of 5 sessions. TC-PER-01 adds a run with 4 devices on the demo laptop (Requirements CHG-015), which passed. |
 | 2.2 | Dec 7, 2026 | Xander McKie | TC-SEC-05 now applies: the demo laptop serves HTTPS to other devices (Requirements CHG-016). The receipt section names Qwen as the demo reader (CHG-017). |
+| 2.3 | Dec 8, 2026 | Xander McKie | Reader test paths point at `receipt-reader/tests`. The adapter is in the repo at `f64e1ee`. Pass counts from Dec 6 and Dec 7 were not re-run. |
 
 ## Contents
 
@@ -940,7 +941,7 @@ Use cases UC-EXP-01, UC-EXP-05, UC-EXP-06, UC-EXP-07 and UC-SET-01.
 
 ## 5 Receipts and AI reading
 
-Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K_M with RapidOCR on the laptop (Architecture ADR-12, Requirements CHG-017); its adapter is not in the repo at `34f4cea`. The Haiku 5.5 reader in `temporary-reader/` is the fallback. Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
+Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K_M with RapidOCR on the laptop (Architecture ADR-12, Requirements CHG-017); its adapter is `receipt-reader/` as of `f64e1ee`. Haiku 5.5 is the optional fallback. Automated reader tests use a fake client, so a live read is only part of TC-RCP-05.
 
 ### TC-RCP-01: Upload a JPEG photo or a PDF
 
@@ -987,7 +988,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K
 | Test Data | Recorded reader replies for three receipts (no real AI calls in automated runs) |
 | Test Actions | 1. Run the reading step with a recorded reply.<br>2. Send `GET /receipts/{id}`.<br>3. Open the reading screen. |
 | Expected Results | The status moves from `uploaded` to `reading` to `read`. The reply is checked as valid JSON before saving. Decided Nov 19: the reader returns store, location, date, each item (name, quantity, price, line total), subtotal, tax, tip, and total. Those fields are saved and shown in receipt order. |
-| Covered by | `temporary-reader/tests/test_reader.py` (fake client, no network), `test_receipts::test_get_receipt_read_returns_ordered_items`, `test_get_receipt_processing_states` |
+| Covered by | `receipt-reader/tests/test_reader.py` (fake client, no network), `test_receipts::test_get_receipt_read_returns_ordered_items`, `test_get_receipt_processing_states` |
 | Status | ✅ Pass (Dec 6, `c4bbcd2`). Reader tests use a fake client; a live read is part of TC-RCP-05. |
 
 ### TC-RCP-04: AI cannot read it
@@ -1003,7 +1004,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K
 | Test Data | A recorded reader reply that cannot be used |
 | Test Actions | 1. Run the reading step with the bad reply.<br>2. Open the receipt's screen. |
 | Expected Results | The status is `failed`, a state of its own, not an upload error. Decided Nov 19: that happens for bad JSON after one retry, a timeout, or no items found. If the items do not add up, the app shows a warning and still lets you review. The screen says it was uploaded but could not be read, and offers manual entry. |
-| Covered by | `test_receipts::test_reading_failure_is_its_own_state`; `receiptScreens.test.jsx`; `temporary-reader/tests/test_reader.py::test_two_bad_replies_raise` |
+| Covered by | `test_receipts::test_reading_failure_is_its_own_state`; `receiptScreens.test.jsx`; `receipt-reader/tests/test_reader.py::test_two_bad_replies_raise` |
 | Status | ✅ Pass (Dec 6, `c4bbcd2`). |
 
 ### TC-RCP-05: Reading accuracy across lighting and formats
@@ -1020,7 +1021,7 @@ Use cases UC-EXP-04, UC-EXP-02 and UC-EXP-03. The demo reader is Qwen3.5-2B Q4_K
 | Test Actions | 1. Upload each receipt.<br>2. Compare the store, date, items and prices to the answer key.<br>3. Record the accuracy for each condition. |
 | Expected Results | Accuracy for each condition is logged in the Test Reports and meets the NFR-PER-02 target. |
 | Covered by | Manual |
-| Status | ⚠️ Target met on Cole's run (Dec 7). Cole reported 95.7% on his last tuned run of the Qwen reader the demo uses, and about 47% untuned, against the 90% target (NFR-PER-02). The adapter is not in the repo at `34f4cea` (Cole commits it Dec 7, CHG-017), so the run cannot yet be repeated from the repo. Per-condition figures and his scoring rule were not reported, and the Haiku fallback has not been measured. |
+| Status | ⚠️ Target met on Cole's run (Dec 7). Cole reported 95.7% on his last tuned run, and about 47% untuned, against the 90% target (NFR-PER-02). The adapter is now `receipt-reader/` (`f64e1ee`). That run was not repeated from the repo. Per-condition figures and his scoring rule were not reported, and the Haiku fallback has not been measured. |
 
 ### TC-RCP-06: Review and assign items
 

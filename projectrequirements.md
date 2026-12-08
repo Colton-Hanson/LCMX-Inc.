@@ -7,10 +7,10 @@
 | Project name | Shared Expense Management Tool |
 | Team name and members | LCMX Inc.: Colton "Cole" Hanson, Mick Leinbach, Lukas Viskovic, Xander McKie |
 | Sponsor and instructor | Commerce Bank mentors and Prof. Syed Jawad Hussain Shah |
-| Version and status | 2.2 Approved baseline |
-| Date | December 7, 2026 |
+| Version and status | 2.3 Approved baseline |
+| Date | December 8, 2026 |
 | Requirements lead | Xander McKie |
-| Implementation baseline | `main` at commit `34f4cea` (Dec 6, 2026). It adds three web-client accessibility fixes to `c4bbcd2`, the commit the team reviewed. |
+| Implementation baseline | `main` at commit `a747b59` (Dec 8, 2026). The receipt reader is `receipt-reader/` and starts with the backend. The live app is https://shared-expense-management-tool.onrender.com. |
 
 This document is the behavioral source for the product. Use cases are the primary way functional requirements are gathered. FR statements cover behavior that spans use cases or needs more precision than a flow step. NFR statements give a measurable target and a verification method. Every Must use case and requirement traces to a Jira story, a sprint, an architecture component, and a test case in [testspec.md](testspec.md). How the code is arranged is in [systemarchitecture.md](systemarchitecture.md).
 
@@ -25,6 +25,7 @@ This document is the behavioral source for the product. Use cases are the primar
 | 2.0 | Dec 6, 2026 | Xander McKie | Rebuilt on the course template in response to instructor feedback. Every use case, FR, NFR, business rule, data item, interface, question and change has a stable ID. Detailed forms for every Must use case. Testable FR and NFR statements with measured targets. Business rules, data, LLM interface contract, traceability, sprint mapping and change control added. All open questions closed or given an owner and a target. Statuses synchronized with commit `c4bbcd2`. Reviewed and approved Dec 6 by Cole Hanson, Mick Leinbach and Lukas Viskovic (section 9.3). |
 | 2.1 | Dec 7, 2026 | Xander McKie | Merged `main` at `34f4cea`. Dec 7 results recorded for NFR-PER-01, NFR-PER-02, NFR-A11Y-03, NFR-A11Y-04 and NFR-USE-01. NFR-PER-01 now names 4 devices on the demo laptop (CHG-015). Approved by Xander as requirements lead. |
 | 2.2 | Dec 7, 2026 | Xander McKie | CHG-016: the demo laptop serves HTTPS with a local certificate and `COOKIE_SECURE=true`; NFR-SEC-01 measured. CHG-017: the live demo uses the Qwen reader; Haiku stays the fallback. Q-005, Q-013, D-003 and INT-004 updated. Approved by Xander as requirements lead. |
+| 2.3 | Dec 8, 2026 | Xander McKie | Cole's reader is in `receipt-reader/` (`f64e1ee`) and the backend starts it. The live app is https://shared-expense-management-tool.onrender.com. The Haiku key is optional and is not set on that host. Approved by Xander as requirements lead. |
 
 ## Contents
 
@@ -98,7 +99,7 @@ It supports design (architecture components are named in section 8), sprint plan
 | Split | One participant's share of an expense, in whole cents. |
 | Balance | The net debt between two members inside one group after opposite debts cancel. |
 | Settlement | A record that one member paid another outside the app. It reduces a balance and moves no money. |
-| Reader | The process that turns a receipt picture into structured data. The demo reader is Qwen3.5-2B Q4_K_M with RapidOCR on the laptop (Q-005, CHG-017). The Haiku 5.5 reader in `temporary-reader/` is the fallback. |
+| Reader | The process that turns a receipt picture into structured data. It lives in `receipt-reader/` and the backend starts it. Cole's fine-tuned model is primary. Haiku 5.5 is the optional fallback (Q-005, CHG-017). |
 | Receipt status | `uploaded`, `reading`, `read`, `failed`, `confirmed` or `abandoned`. |
 | TC ID | A test case in [testspec.md](testspec.md). |
 | Story | A Jira issue in the SCRUM project, written `SCRUM-##`. |
@@ -115,14 +116,14 @@ Every open question has an owner and a target. Questions closed on or before Dec
 | A-002 | Assumption | Demo and test data are synthetic. The four seed accounts and the seven `seed_monthly_report.py` accounts are fabricated. | Mick | Each demo | Holds |
 | A-003 | Assumption | Customers use a current desktop or mobile browser (NFR-CMP-03). | Cole | Dec 7 | Holds |
 | A-004 | Assumption | The demo laptop has Docker, Python 3.12 and Node 22, as the README requires. | Xander | Dec 7 | Holds |
-| D-001 | Dependency | Anthropic Messages API and an API key for the fallback reader (INT-002). | Cole | Dec 7 | Met. Key is in `temporary-reader/.env`, not in git. |
+| D-001 | Dependency | Anthropic Messages API and an API key for the fallback reader (INT-002). | Cole | Dec 7 | Met for Cole's machine. The key stays in `receipt-reader/.env`, not in git. The live host does not have the key. |
 | D-002 | Dependency | PostgreSQL 16 (Docker `postgres:16` locally). | Mick | Sep 25 | Met |
-| D-003 | Dependency | Local Qwen vision model and an adapter with the same output contract as INT-002. | Cole | Dec 7, before the demo | Runs on the demo laptop; adapter commit due Dec 7 (CHG-017). |
+| D-003 | Dependency | Local Qwen vision model and an adapter with the same output contract as INT-002. | Cole | Dec 7, before the demo | Met. The adapter is `receipt-reader/` (`f64e1ee`). Cole's PC serves the model over Tailscale. |
 | Q-001 | Open question | [OI-13] Which aggregates count as site-level data? | Lukas | Dec 6 | Closed. Four counts only: uptime, denied attempts, total users, flagged issues (BR-ADM-01). Any new figure needs a change request. |
 | Q-002 | Open question | [OI-15] One admin role or several (read-only staff versus someone who can revoke)? | Lukas | Dec 6 | Closed. One role. Any active site admin can grant or revoke another; the last active admin cannot be revoked (BR-ADM-02). Built and tested (TC-ADM-04). |
 | Q-003 | Open question | [OI-22] Can a customer delete their account, and what happens to shared expenses? | Lukas | After Dec 7 delivery | Deferred (CHG-013). Not in release 1.0. Shared expenses would have to stay for the other members. |
 | Q-004 | Open question | [OI-30] Maximum receipt file size. | Mick | Dec 6 | Closed. 10 MB (`MAX_RECEIPT_MB`), images at most 25 megapixels (FR-EXP-16). |
-| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter commit Dec 7 | Decided (CHG-008, CHG-017). Reader: local Qwen with RapidOCR, used in the live demo. Fallback: Claude Haiku 5.5 through `temporary-reader/`, the only reader in the repo at `34f4cea`. Cole reported 95.7% on his last tuned Qwen run and about 47% untuned (NFR-PER-02). |
+| Q-005 | Open question | [OI-31, OI-03] Production receipt reader. | Cole | Decision Dec 6; adapter commit Dec 7 | Closed (CHG-008, CHG-017). Primary reader: Cole's fine-tuned model, in `receipt-reader/` as of `f64e1ee`. Fallback: Claude Haiku 5.5, optional. Cole reported 95.7% on his last tuned run and about 47% untuned (NFR-PER-02). |
 | Q-006 | Open question | [OI-32] Load target and usability success rate. | Xander | Dec 6 | Closed (CHG-009). NFR-PER-01 and NFR-USE-01. |
 | Q-007 | Open question | [OI-12] Does a mid-month goal edit apply to spending already saved? | Lukas | Dec 6 | Closed. Whole-month rescoring (BR-BUD-02). |
 | Q-008 | Open question | [OI-09] What happens when a goal is passed: flag, notification, or both? | Lukas | Dec 6 | Closed. A visual "over" flag on the Budgets page. No notification. The expense always saves (BR-BUD-01). |
@@ -194,7 +195,7 @@ Every open question has an owner and a target. Questions closed on or before Dec
 
 ## 3.1 Product environment and system boundary
 
-The product is a three-tier web application. A React single-page app (Vite, Bootstrap 5) runs in the browser and calls a FastAPI REST service as JSON. FastAPI uses SQLAlchemy to read and write PostgreSQL 16. Sessions are random tokens in an HttpOnly cookie; only the token's hash is stored. A separate reader process (`temporary-reader/`) watches for uploaded receipts and calls the reader model (INT-002). For release 1.0 the whole stack runs on one team laptop: Docker Postgres, Uvicorn on port 8000, and the Vite server on port 5173, which proxies `/api` to the backend. Design detail is in [systemarchitecture.md](systemarchitecture.md) sections 5 to 9.
+The product is a three-tier web application. A React single-page app (Vite, Bootstrap 5) runs in the browser and calls a FastAPI REST service as JSON. FastAPI uses SQLAlchemy to read and write PostgreSQL 16. Sessions are random tokens in an HttpOnly cookie; only the token's hash is stored. The backend starts `receipt-reader/` and that thread watches for uploaded receipts. The live app is https://shared-expense-management-tool.onrender.com. A local run is still Docker Postgres, Uvicorn on port 8000, and the Vite server on port 5173, which proxies `/api` to the backend. Design detail is in [systemarchitecture.md](systemarchitecture.md) sections 5 to 9.
 
 Inside the boundary: the web client, the API, the database, the reader process and the two maintenance scripts. Outside the boundary: the browser, the reader model service, the host scheduler, and any bank (never connected).
 
@@ -216,7 +217,7 @@ Inside the boundary: the web client, the API, the database, the reader process a
 | Stretch goal | Reason for selection | Use cases or requirements affected | Evidence | Status |
 |---|---|---|---|---|
 | Web API for backend interactions | The API already exists; documenting it makes it usable by others | FR-API-01, INT-001 | Swagger UI at `/api/docs`, API section of [userguide.md](userguide.md) | Done |
-| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `temporary-reader/` (40 tests), review screen | Done. The demo uses the Qwen reader (95.7% on Cole's tuned run); Haiku is the fallback. |
+| AI receipt reading with human review | Removes the most tedious step and is the product's headline | UC-EXP-04, UC-EXP-02, NFR-PER-02 | `receipt-reader/`, review screen | Done. Cole's model is primary (95.7% on his tuned run); Haiku is the optional fallback. |
 | Formal ADA audit beyond the internal checklist | Accessibility is a stated objective (Charter Obj-8) | NFR-A11Y-02 to NFR-A11Y-04 | axe-core scan (TC-A11Y-01) | Keyboard and screen-reader pass done Dec 7. axe scan of the newer screens open. |
 | Self-hosted password reset | Charter stretch goal | FR-ACC-11 | none | Deferred (Q-011) |
 
@@ -1456,7 +1457,7 @@ Every NFR states its operating conditions, a target and a verification method. "
 | NFR-DAT-03 | Data integrity | Deleting an expense that was partly repaid must leave a refund obligation equal to the repaid amount. | `test_delete_after_repayment_creates_refund_obligation` | Must | Pass |
 | NFR-DAT-04 | Data integrity | Money must be stored as `NUMERIC(10,2)` and computed in whole cents; shares must add up exactly to totals. | Split calculator tests | Must | Pass |
 | NFR-PER-01 | Performance | With at least 4 devices signed in and using the app at the same time on the demo laptop, every page loads and every save completes with 0 errors. Headroom check: 10 simultaneous signed-in users for 60 seconds on the demo dataset, each looping over groups, balances, group expenses, activity, analysis and one new expense, with a 95th-percentile response at most 1 s for reads and at most 2 s for writes, and 0 errors. | Manual run on the demo laptop; `e2e/loadcheck.py` (TC-PER-01) | Must | Pass. Demo laptop, Dec 7: 4 devices at once, no errors (team-reported; timings not recorded). Workspace, Dec 6: 3,054 requests, 0 errors, p95 344 ms overall, reads p95 at most 305 ms, `POST /expenses` p95 451 ms, max 717 ms. |
-| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Target met on Cole's run (Dec 7). Cole reported 95.7% on his last tuned run of the local Qwen reader, about 47% untuned, on his own setup. Qwen is the demo reader, but its adapter is not in the repo at `34f4cea`; the Haiku fallback is unmeasured. Per-condition figures and the scoring rule were not reported. |
+| NFR-PER-02 | Accuracy | On the 15-receipt synthetic test set, the connected reader must get at least 90% of line items fully right (name recognizable, quantity and line total exact). | Manual run (TC-RCP-05) | Must | Target met on Cole's run (Dec 7): 95.7% tuned, about 47% untuned. The adapter is now `receipt-reader/`. That run was not repeated from the repo, per-condition figures were not reported, and the Haiku fallback is unmeasured. |
 | NFR-REL-01 | Reliability | A reader failure must leave the receipt `failed` with the upload kept and manual entry available; a database outage must return a generic 5xx without a stack trace and `/health` must report it. | TC-RCP-04, reader tests | Must | Pass (reader 40 tests) |
 | NFR-CMP-01 | Compatibility | Every screen must render without horizontal scrolling at 390 px width. | Selenium walkthrough at 390 px | Must | Pass for walkthrough screens (Nov 24); receipt, budget and report screens checked by Cole Dec 6 |
 | NFR-CMP-02 | Compatibility | Tap targets on phone layouts must be at least 44 by 44 px. | Manual measurement in browser tools | Should | Not measured |
@@ -1514,7 +1515,7 @@ Prohibited data in every entity: real bank credentials, card numbers, account nu
 | Interface ID | System or service | Purpose and contract | Authentication, data and failure behavior | Owner |
 |---|---|---|---|---|
 | INT-001 | Browser to API | REST over HTTP JSON at `/api` (Vite proxy) to Uvicorn port 8000. Amounts as decimal strings. Errors as `{"detail": ...}`. Status codes 200, 201, 401, 403, 404, 409, 413, 422, 429. Unversioned during the course; contract in OpenAPI at `/openapi.json`. | Session cookie `access_token` (HttpOnly, SameSite=Lax). Same-origin through the proxy. On 401 the client goes to login. | Lukas |
-| INT-002 | Reader to model service (fallback) | Anthropic Messages API, streaming. Model `claude-haiku-5-5`, effort medium, thinking disabled, `max_tokens` 64,000. Sends one content block (the receipt JPEG after OpenCV crop and deskew of a copy, or the PDF unchanged) and a fixed prompt. Receives JSON validated by a strict Pydantic schema with extra fields forbidden. | API key in `RECEIPT_READER_API_KEY` in `temporary-reader/.env` (git-ignored), sent over HTTPS. **Information sent:** the receipt file and prompt only; no name, email, group, password or session. **Timeout:** SDK default 600 s; no transport retry (`max_retries=0`). **Retry:** one more attempt on a bad or truncated reply. **Failure:** receipt `failed`, error logged, worker continues; optional call cap `RECEIPT_READER_MAX_CALLS`. Stuck `reading` receipts need a manual reset (Q-010). | Cole |
+| INT-002 | Reader to model service | Primary: Cole's model over an OpenAI-compatible HTTPS endpoint (`VLM_BASE_URL`). The picture is shrunk, not cropped. Fallback: Anthropic Messages API, model `claude-haiku-5-5`, effort medium, thinking disabled, only when `RECEIPT_READER_API_KEY` is set. PDFs use the fallback. Both replies are checked as JSON before they are saved. | The Haiku key is optional and git-ignored. The primary model needs no key. **Information sent:** the receipt file and prompt only; no name, email, group, password or session. **Timeout:** 2 seconds to connect to Cole's PC, 90 seconds to read. **Failure:** receipt `failed`, error logged, worker continues. | Cole |
 | INT-003 | Reader to database | Polls every 2 s, claims the oldest `uploaded` receipt with `SELECT ... FOR UPDATE SKIP LOCKED` and sets `reading`, then writes items and amounts and sets `read`, or sets `failed`. Uses the backend's own models and `DATABASE_URL` from `backend/.env`. | Same database credentials as the backend. Writes only to receipt rows it claimed. | Cole |
 | INT-004 | Reader to local model (demo reader) | Qwen3.5-2B Q4_K_M (4-bit, LoRA-tuned) on the GPU with RapidOCR on the CPU, behind an adapter that returns the same JSON as INT-002 and keeps the same validation and arithmetic check. | No data leaves the laptop. No API key. Cole reported 95.7% tuned on his own setup; re-measure through the adapter (NFR-PER-02). Runs on the demo laptop; adapter commit due Dec 7 (Q-005, CHG-017). | Cole |
 | INT-005 | Operator scripts | `python -m scripts.cleanup_receipt_pictures` and `python -m scripts.process_recurring_expenses`, daily, from `backend/` with its virtual environment; `python -m scripts.make_site_admin <email>` once. | Database credentials from `backend/.env`. Each script is safe to re-run. No scheduler is configured on the demo laptop (Q-009). | Mick |
@@ -1542,7 +1543,7 @@ Story IDs are Jira SCRUM keys. Design components are named as in [systemarchitec
 | UC-EXP-01 | Save with split; rollback | SCRUM-76 to SCRUM-80, SCRUM-82 to SCRUM-84 | It4 | `routes/expenses`, `split_calculator`, `expense_validation`, `expense_persistence` | TC-EXP-01 to TC-EXP-10, TC-EXP-13 | Pass |
 | UC-EXP-07 | Autosplit and default | SCRUM-79, SCRUM-84 | It4, It6 | `split_calculator`, `routes/groups` split-default | TC-EXP-05, TC-EXP-08, TC-EXP-14 | Pass |
 | UC-EXP-04 | Upload and validation | SCRUM-102, SCRUM-105, SCRUM-106, SCRUM-108, SCRUM-112 | It6 | `routes/receipts`, Receipt upload page | TC-RCP-01, TC-RCP-02, TC-RCP-09, TC-RCP-10 | Pass |
-| UC-EXP-04 | Read and failed read | SCRUM-107, SCRUM-111, SCRUM-133 | It6, It7 | Reader process (`temporary-reader/worker.py`, `reader.py`) | TC-RCP-03, TC-RCP-04 | Pass (unit, fake client) |
+| UC-EXP-04 | Read and failed read | SCRUM-107, SCRUM-111, SCRUM-133 | It6, It7 | Reader (`receipt-reader/worker.py`, `reader.py`) | TC-RCP-03, TC-RCP-04 | Pass (unit, fake client) |
 | NFR-PER-02 | Reader accuracy at least 90% | SCRUM-113, SCRUM-123 | It6, It7 | Reader process | TC-RCP-05 | Target met outside the app (95.7%) |
 | UC-EXP-02 | Review, assign, confirm | SCRUM-124, SCRUM-128, SCRUM-129, SCRUM-134 | It7 | `receipt_items`, `receipt_confirmation`, Review page | TC-RCP-06, TC-RCP-07 | Pass |
 | UC-EXP-03 | Delete picture; 7-day cleanup | SCRUM-127, SCRUM-132, SCRUM-137 | It7, It10 | `receipt_management`, `services/receipt_cleanup` | TC-RCP-08, TC-RCP-11 | Pass; job not scheduled (Q-009) |
