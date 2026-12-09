@@ -95,19 +95,85 @@ def test_valid_upload_creates_private_file_and_uploaded_row(
     assert body["status"] == "uploaded"
     assert body["group_id"] == 17
     assert body["uploader"] == 11
-    assert body["size"] == len(data)
-    assert body["file_type"] in {"jpg", "pdf"}
 
     assert receipt_client["seen_groups"] == [(17, 11)]
     receipt_client["db"].commit.assert_called_once()
     receipt_client["db"].add.assert_called_once()
     saved = receipt_client["db"].add.call_args.args[0]
     assert saved.file_path.startswith(str(receipt_client["storage"]))
-    assert Path(saved.file_path).read_bytes() == data
+    stored = Path(saved.file_path).read_bytes()
+    assert body["size"] == len(stored)
     assert format_name not in Path(saved.file_path).name
+    if fixture_name == "sample_pdf":
+        assert stored == data
+        assert body["file_type"] == "pdf"
+    else:
+        # Photos are re-encoded as a small JPEG, so the stored bytes are not the upload.
+        assert body["file_type"] == "jpg"
+        with Image.open(BytesIO(stored)) as image:
+            assert image.format == "JPEG"
+            assert image.size == (4, 4)
     # Windows stat() invents mode bits, so the Unix private-mode check only means something on POSIX.
     if os.name != "nt":
         assert Path(saved.file_path).stat().st_mode & 0o077 == 0
+
+
+def _picture(fmt: str, size: tuple[int, int] = (4, 4)) -> bytes:
+    image = Image.new("RGB", size, "red")
+    output = BytesIO()
+    image.save(output, format=fmt)
+    return output.getvalue()
+
+
+# PNG and WebP are accepted and stored as a JPEG the reader can send on.
+@pytest.mark.parametrize("name,mime,fmt", [
+    ("shot.png", "image/png", "PNG"),
+    ("shot.webp", "image/webp", "WEBP"),
+])
+def test_other_photos_are_stored_as_jpeg(receipt_client, name, mime, fmt):
+    original = _picture(fmt)
+    result = send_upload(receipt_client["client"], original, name, mime)
+
+    assert result.status_code == 201, result.text
+    body = result.json()
+    assert body["file_type"] == "jpg"
+    saved = receipt_client["db"].add.call_args.args[0]
+    stored = Path(saved.file_path).read_bytes()
+    assert body["size"] == len(stored)
+    assert stored != original
+    with Image.open(BytesIO(stored)) as image:
+        assert image.format == "JPEG"
+        assert image.size == (4, 4)
+
+
+def test_heic_is_stored_as_jpeg(receipt_client):
+    from pillow_heif import from_pillow
+
+    output = BytesIO()
+    from_pillow(Image.new("RGB", (4, 4), "blue")).save(output, quality=50)
+    result = send_upload(receipt_client["client"], output.getvalue(), "phone.heic", "image/heic")
+
+    assert result.status_code == 201, result.text
+    assert result.json()["file_type"] == "jpg"
+    saved = receipt_client["db"].add.call_args.args[0]
+    with Image.open(saved.file_path) as stored:
+        assert stored.format == "JPEG"
+        assert stored.size == (4, 4)
+
+
+def test_a_wide_photo_is_shrunk_before_it_is_stored(receipt_client):
+    result = send_upload(receipt_client["client"], _picture("JPEG", (2000, 1000)), "wide.jpg", "image/jpeg")
+
+    assert result.status_code == 201, result.text
+    saved = receipt_client["db"].add.call_args.args[0]
+    with Image.open(saved.file_path) as image:
+        assert image.format == "JPEG"
+        assert image.size == (1600, 800)
+
+
+def test_phone_mpo_counts_as_a_jpeg():
+    # iPhone gain-map photos are MPO. Pillow must be allowed to open them.
+    assert "MPO" in receipts._PILLOW_FORMATS["jpg"]
 
 
 # The wrong type, a corrupt file, and an empty file are refused with that cause (FR-EXP-16).
@@ -118,15 +184,15 @@ def test_valid_upload_creates_private_file_and_uploaded_row(
         b"receipt text",
         "wrong_format",
         415,
-        "Only JPEG and PDF receipts are supported.",
+        "Only JPEG, PNG, WebP, HEIC, and PDF receipts are supported.",
     ),
     (
         "photo.png",
         "image/png",
         b"\x89PNG\r\n",
-        "wrong_format",
-        415,
-        "Only JPEG and PDF receipts are supported.",
+        "corrupt_file",
+        422,
+        "The image could not be read safely.",
     ),
     (
         "image.jpg",
@@ -214,13 +280,16 @@ def test_unauthenticated_upload_is_rejected(receipt_client, sample_jpeg):
 
 
 # A database failure is an upload failure, and the file that was just written is removed.
-def test_failed_database_commit_removes_saved_file(receipt_client, sample_jpeg):
+def test_failed_database_commit_removes_saved_file(receipt_client, sample_jpeg, caplog):
     receipt_client["db"].commit.side_effect = RuntimeError("test DB outage")
     response = send_upload(receipt_client["client"], sample_jpeg)
     assert response.status_code == 500
     detail = response.json()["detail"]
     assert detail["code"] == "upload_failed"
     assert detail["message"] == "The receipt could not be saved."
+    # The log names the error type and leaves the message out. That message can hold a database URL.
+    assert "RuntimeError" in caplog.text
+    assert "test DB outage" not in caplog.text
     receipt_client["db"].rollback.assert_called_once()
     assert list(receipt_client["storage"].glob("*")) == []
 

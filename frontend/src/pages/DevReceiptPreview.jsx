@@ -43,7 +43,7 @@ const STATES = {
   confirmed: { label: 'Already added to the group', step: 4, status: { state: 'confirmed', receipt: { ...READ, group_id: 1, status: 'confirmed', expense_id: 7 } } },
   abandoned: { label: 'Abandoned', step: 1, status: { state: 'abandoned' } },
   picture_gone: { label: 'Summary, delete picture works', step: 3, status: { state: 'read', receipt: READ, removePicture: async () => ({ ok: true, status: 204, data: null }) } },
-  wrong_format: { label: 'Wrong format', step: 1, upload: { phase: 'failed', fileName: 'notes.txt', error: { message: 'Only JPEG and PDF receipts are supported.', action: 'Choose a .jpg, .jpeg, or .pdf file.' } } },
+  wrong_format: { label: 'Wrong format', step: 1, upload: { phase: 'failed', fileName: 'notes.txt', error: { message: 'Only JPEG, PNG, WebP, HEIC, and PDF receipts are supported.', action: 'Choose a .jpg, .jpeg, .png, .webp, .heic, or .pdf file.' } } },
   too_large: { label: 'Too large', step: 1, upload: { phase: 'failed', fileName: LONG_NAME, error: { message: 'This file is too large (max 10 MB).', action: 'Choose a smaller file, or take a new photo.' } } },
   corrupt: { label: 'Corrupt file', step: 1, upload: { phase: 'failed', fileName: 'receipt.jpg', error: { message: 'That file could not be read.', action: 'Try another picture, or take a new photo.' } } },
   network: { label: 'No connection', step: 1, upload: { phase: 'failed', fileName: 'receipt.jpg', error: { message: 'We couldn’t reach the server.', action: 'Check your connection and try again.' } } },

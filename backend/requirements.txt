@@ -20,6 +20,8 @@ Mako==1.4.3
 MarkupSafe==3.0.3
 packaging==26.3
 Pillow==12.3.0
+# 1.9.0 requires Pillow 13. 1.8.1 is the newest release that still allows Pillow 12.
+pillow-heif==1.8.1
 pluggy==1.6.0
 pypdf==6.21.4
 psycopg==3.3.6

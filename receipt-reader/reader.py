@@ -400,13 +400,30 @@ def read_with_vlm(vlm, file_bytes):
             log.info("primary VLM bad reply (%s), pass 2 at temperature %s", error, VLM_TEMPERATURES[number])
 
 
-def make_vlm_client():
-    """The OpenAI-compatible client for VLM_BASE_URL (default: Cole's PC over Tailscale), or None when it is set empty.
+def _vlm_base_url() -> str:
+    """Cole's PC by default. On Render, an unset URL means Haiku only.
+
+    Tailscale is not reachable from Render. An explicit VLM_BASE_URL still wins,
+    including an empty one, which turns the primary reader off everywhere.
+    """
+    if "VLM_BASE_URL" in os.environ:
+        return os.environ["VLM_BASE_URL"].strip()
+    if os.environ.get("RENDER") == "true":
+        return ""
+    return DEFAULT_VLM_BASE_URL
+
+
+def make_vlm_client() -> object | None:
+    """The OpenAI-compatible client for the primary model, or None when that model is off.
+
+    Locally the default is Cole's PC over Tailscale. On Render the default is off,
+    so receipts go to the Haiku fallback. Set VLM_BASE_URL to choose an address,
+    or set it empty to turn the primary off.
 
     Connect gives up after 2 seconds (PC off or Tailscale down), a read after 90, and nothing is
     retried, so the Haiku fallback starts quickly.
     """
-    base_url = os.environ.get("VLM_BASE_URL", DEFAULT_VLM_BASE_URL).strip()
+    base_url = _vlm_base_url()
     if not base_url:
         return None
     from openai import OpenAI, Timeout  # Timeout is the SDK's own httpx Timeout class

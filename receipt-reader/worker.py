@@ -138,9 +138,13 @@ class CountedStream:
         return self.owner._counted(call)
 
 
-def upload_dir():
-    # same rule as the backend's receipts.py
-    return Path(os.environ.get("RECEIPT_UPLOAD_DIR", str(BACKEND_DIR / "uploads" / "receipts"))).resolve()
+def upload_dir() -> Path:
+    """The folder the upload route writes to. Both sides must share it."""
+    if str(BACKEND_DIR) not in sys.path:
+        sys.path.insert(0, str(BACKEND_DIR))
+    from app.receipt_storage import receipt_upload_dir
+
+    return receipt_upload_dir().resolve()
 
 
 def load_backend():

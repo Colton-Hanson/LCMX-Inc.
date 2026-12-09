@@ -39,8 +39,8 @@ const PickCard = forwardRef(function PickCard({ groups, groupId, onGroupChange, 
           <button className="btn btn-tint" type="button" disabled={disabled} onClick={() => fileInput.current?.click()}>Choose a file</button>
           <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => cameraInput.current?.click()}>Take a photo</button>
         </div>
-        <p className="mute sm">JPEG photos and PDFs work.</p>
-        <input ref={fileInput} type="file" hidden tabIndex={-1} accept="image/jpeg,application/pdf,.jpg,.jpeg,.pdf" onChange={handleChange} data-testid="file-input" />
+        <p className="mute sm">JPEG, PNG, WebP, HEIC photos and PDFs work.</p>
+        <input ref={fileInput} type="file" hidden tabIndex={-1} accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" onChange={handleChange} data-testid="file-input" />
         <input ref={cameraInput} type="file" hidden tabIndex={-1} accept="image/jpeg" capture="environment" onChange={handleChange} data-testid="camera-input" />
       </div>
       <div className="how">
@@ -48,7 +48,7 @@ const PickCard = forwardRef(function PickCard({ groups, groupId, onGroupChange, 
           <h3><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4" /></svg>On a computer</h3>
           <ol className="sl">
             <li><span className="sn" aria-hidden="true">1</span><p className="st">Click Choose a file</p><p className="mute sm sd">Your file explorer opens.</p></li>
-            <li><span className="sn" aria-hidden="true">2</span><p className="st">Pick your receipt</p><p className="mute sm sd">A JPEG photo or a PDF.</p></li>
+            <li><span className="sn" aria-hidden="true">2</span><p className="st">Pick your receipt</p><p className="mute sm sd">A JPEG, PNG, WebP, or HEIC photo, or a PDF.</p></li>
             <li><span className="sn" aria-hidden="true">3</span><p className="st">Wait for the green check</p><p className="mute sm sd">That means it uploaded.</p></li>
           </ol>
         </div>

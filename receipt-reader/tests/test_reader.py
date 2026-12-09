@@ -324,7 +324,31 @@ def test_empty_vlm_url_turns_the_primary_off(monkeypatch):
 
 def test_unset_vlm_url_uses_the_default_tailscale_address(monkeypatch):
     monkeypatch.delenv("VLM_BASE_URL", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
     assert str(reader.make_vlm_client().base_url).rstrip("/") == reader.DEFAULT_VLM_BASE_URL
+
+
+def test_worker_uses_the_same_render_upload_folder(monkeypatch):
+    import worker
+
+    # Importing the worker can load a local .env. The call itself must follow the process env.
+    monkeypatch.delenv("RECEIPT_UPLOAD_DIR", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert worker.upload_dir() == Path("/tmp/lcmx-receipts").resolve()
+
+
+def test_render_without_a_vlm_url_skips_the_primary(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("VLM_BASE_URL", raising=False)
+    assert reader.make_vlm_client() is None
+
+
+def test_render_with_an_explicit_vlm_url_still_uses_it(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("VLM_BASE_URL", "http://127.0.0.1:9/v1")
+    client = reader.make_vlm_client()
+    assert client is not None
+    assert str(client.base_url).rstrip("/") == "http://127.0.0.1:9/v1"
 
 
 def test_no_key_and_primary_down_fails_clearly_instead_of_crashing(monkeypatch):

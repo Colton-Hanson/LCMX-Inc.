@@ -183,6 +183,21 @@ def test_reader_uses_the_environment_database_url_first():
     assert completed.returncode == 0, completed.stderr + completed.stdout
 
 
+def test_render_stores_receipts_in_tmp_unless_a_folder_is_configured(monkeypatch):
+    from app.receipt_storage import receipt_upload_dir
+
+    monkeypatch.delenv("RECEIPT_UPLOAD_DIR", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert receipt_upload_dir() == Path("/tmp/lcmx-receipts")
+
+    monkeypatch.setenv("RECEIPT_UPLOAD_DIR", "/tmp/custom-receipts")
+    assert receipt_upload_dir() == Path("/tmp/custom-receipts")
+
+    monkeypatch.delenv("RECEIPT_UPLOAD_DIR", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    assert receipt_upload_dir() == Path(__file__).resolve().parents[1] / "uploads" / "receipts"
+
+
 def test_reader_start_rules(monkeypatch):
     # Off while tests run, even with a key.
     monkeypatch.setenv("PYTEST_CURRENT_TEST", "tests::render")

@@ -55,6 +55,11 @@ describe('Scan a receipt pop-up on Home', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByRole('heading', { name: 'Choose your receipt' })).toBeInTheDocument();
+    expect(screen.getByText('JPEG, PNG, WebP, HEIC photos and PDFs work.')).toBeInTheDocument();
+    expect(screen.getByTestId('file-input')).toHaveAttribute(
+      'accept',
+      'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf',
+    );
     expect(screen.getByLabelText('Group')).toHaveValue('6');
     expect(screen.getByText('Nothing uploaded yet')).toBeInTheDocument();
   });
@@ -161,7 +166,7 @@ describe('Upload screen', () => {
   });
 
   it('shows the cause and the fix when the server refuses the file, and Try again sends it again', async () => {
-    const refusal = fail(415, { detail: { code: 'wrong_format', message: 'Only JPEG and PDF receipts are supported.', action: 'Choose a .jpg, .jpeg, or .pdf file.' } });
+    const refusal = fail(415, { detail: { code: 'wrong_format', message: 'Only JPEG, PNG, WebP, HEIC, and PDF receipts are supported.', action: 'Choose a .jpg, .jpeg, .png, .webp, .heic, or .pdf file.' } });
     receiptsApi.uploadReceipt.mockImplementation(() => finishedUpload(refusal));
     const user = userEvent.setup({ applyAccept: false }); // a real browser lets you pick any file
     renderApp('/receipts/new?group=5');
@@ -169,8 +174,8 @@ describe('Upload screen', () => {
     await user.upload(screen.getByTestId('file-input'), new File(['x'], 'notes.txt', { type: 'text/plain' }));
 
     const alert = await findAlert('Upload failed');
-    expect(alert).toHaveTextContent('Only JPEG and PDF receipts are supported.');
-    expect(alert).toHaveTextContent('Choose a .jpg, .jpeg, or .pdf file.');
+    expect(alert).toHaveTextContent('Only JPEG, PNG, WebP, HEIC, and PDF receipts are supported.');
+    expect(alert).toHaveTextContent('Choose a .jpg, .jpeg, .png, .webp, .heic, or .pdf file.');
     expect(alert).toHaveTextContent('notes.txt');
     await waitFor(() => expect(screen.getByText('Upload failed')).toHaveFocus());
 

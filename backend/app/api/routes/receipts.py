@@ -3,12 +3,14 @@
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+import logging
 import os
 from pathlib import Path
+from typing import NoReturn
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 from pypdf import PdfReader
 from sqlalchemy.orm import Session
@@ -16,21 +18,59 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.api.routes.memberships import require_group_membership
 from app.db.session import get_db
+from app.receipt_storage import receipt_upload_dir
 from models import Item, Receipt, Receipt_Item, User
 from app.services.receipt_amounts import AMOUNT_FIELDS, ReceiptAmounts
+
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    # HEIC stays unreadable until pillow-heif is installed. JPEG, PNG, and WebP still work.
+    pass
 
 
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
 
 # Defaults until the team agrees on the upload limits; overridable in .env.
 MAX_RECEIPT_BYTES = int(os.getenv("MAX_RECEIPT_MB", "10")) * 1024 * 1024
-RECEIPT_UPLOAD_DIR = Path(
-    os.getenv(
-        "RECEIPT_UPLOAD_DIR",
-        str(Path(__file__).resolve().parents[3] / "uploads" / "receipts"),
-    )
-)
-MAX_IMAGE_PIXELS = 25_000_000
+RECEIPT_UPLOAD_DIR = receipt_upload_dir()
+# A 48MP phone photo is about 48 million pixels. Above this, decoding can exhaust a small host.
+MAX_IMAGE_PIXELS = 80_000_000
+STORED_JPEG_SIDE = 1600
+STORED_JPEG_QUALITY = 85
+# iPhone photos are often MPO (a JPEG plus a gain map). Pillow reports that as MPO, not JPEG.
+_PILLOW_FORMATS = {
+    "jpg": {"JPEG", "MPO"},
+    "png": {"PNG"},
+    "webp": {"WEBP"},
+    "heic": {"HEIF", "HEIC"},
+}
+_IMAGE_EXTENSIONS = {
+    ".jpg": "jpg",
+    ".jpeg": "jpg",
+    ".png": "png",
+    ".webp": "webp",
+    ".heic": "heic",
+    ".heif": "heic",
+}
+_MIME_TYPES = {
+    "jpg": {"image/jpeg", "image/pjpeg", "image/jpg", "application/octet-stream", ""},
+    "png": {"image/png", "image/x-png", "application/octet-stream", ""},
+    "webp": {"image/webp", "application/octet-stream", ""},
+    "heic": {
+        "image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence",
+        "application/octet-stream", "",
+    },
+    "pdf": {"application/pdf", "application/x-pdf", "application/octet-stream", ""},
+}
+_SUPPORTED_MESSAGE = "Only JPEG, PNG, WebP, HEIC, and PDF receipts are supported."
+_SUPPORTED_ACTION = "Choose a .jpg, .jpeg, .png, .webp, .heic, or .pdf file."
+_IMAGE_OPEN_ERRORS = (UnidentifiedImageError, OSError, SyntaxError, ValueError)
+
+
+class _ImageTooLarge(Exception):
+    """The picture has more pixels than this service can decode safely."""
 
 
 class ReceiptItemResponse(BaseModel):
@@ -64,51 +104,84 @@ class ReceiptUploadResponse(BaseModel):
     size: int
 
 
-def _upload_error(http_status: int, code: str, message: str, action: str):
+def _upload_error(http_status: int, code: str, message: str, action: str) -> NoReturn:
     raise HTTPException(
         status_code=http_status,
         detail={"code": code, "message": message, "action": action},
     )
 
 
-def _validate_file(upload: UploadFile, data: bytes) -> str:
-    """Return the canonical file type after inspecting the actual file data."""
+def _reject_unreadable_image(kind: str) -> NoReturn:
+    if kind == "jpg":
+        _upload_error(422, "corrupt_file", "The JPEG image could not be read safely.",
+                      "Try another image or take a new photo.")
+    _upload_error(422, "corrupt_file", "The image could not be read safely.",
+                  "Try another image or take a new photo.")
+
+
+def _reject_huge_image() -> NoReturn:
+    _upload_error(422, "corrupt_file", "The image is too large to read safely.",
+                  "Try another image or take a new photo.")
+
+
+def _normalize_image(data: bytes, kind: str) -> bytes:
+    """A small RGB JPEG with no leftover camera metadata.
+
+    The reader and Haiku both take JPEG. PNG, WebP, HEIC, and iPhone MPO photos
+    are converted here so the stored file is one type.
+    """
+    if kind == "jpg" and not data.startswith(b"\xff\xd8\xff"):
+        _upload_error(422, "corrupt_file", "This is not a valid JPEG image.",
+                      "Try another image or take a new photo.")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if image.format not in _PILLOW_FORMATS[kind]:
+                raise ValueError("unexpected image format")
+            if image.width < 1 or image.height < 1 or image.width * image.height > MAX_IMAGE_PIXELS:
+                raise _ImageTooLarge
+            image.load()
+            turned = ImageOps.exif_transpose(image)
+            if turned is None:
+                raise ValueError("image could not be turned")
+            picture = turned.convert("RGB")
+            picture.load()
+            # convert() can keep EXIF, and it can return the same image. Drop the
+            # metadata and encode before the source file is closed.
+            picture.info.clear()
+            picture.thumbnail((STORED_JPEG_SIDE, STORED_JPEG_SIDE), Image.Resampling.LANCZOS)
+            output = BytesIO()
+            picture.save(output, format="JPEG", quality=STORED_JPEG_QUALITY)
+            return output.getvalue()
+    except _ImageTooLarge:
+        _reject_huge_image()
+    except Image.DecompressionBombError:
+        _reject_huge_image()
+    except _IMAGE_OPEN_ERRORS:
+        _reject_unreadable_image(kind)
+
+
+def _validate_file(upload: UploadFile, data: bytes) -> tuple[str, bytes]:
+    """Return the stored file type and bytes after inspecting the actual file data.
+
+    Pictures come back as a JPEG. A PDF comes back unchanged.
+    """
     if not data:
         _upload_error(422, "corrupt_file", "The uploaded file is empty.",
-                      "Choose a nonempty JPEG image or PDF.")
+                      "Choose a nonempty photo or PDF.")
 
     extension = Path(upload.filename or "").suffix.lower()
-    file_type = {".jpg": "jpg", ".jpeg": "jpg", ".pdf": "pdf"}.get(extension)
-    if file_type is None:
-        _upload_error(415, "wrong_format", "Only JPEG and PDF receipts are supported.",
-                      "Choose a .jpg, .jpeg, or .pdf file.")
+    kind = _IMAGE_EXTENSIONS.get(extension)
+    if kind is None and extension == ".pdf":
+        kind = "pdf"
+    if kind is None:
+        _upload_error(415, "wrong_format", _SUPPORTED_MESSAGE, _SUPPORTED_ACTION)
 
     mime_type = (upload.content_type or "").lower().split(";", 1)[0].strip()
-    expected_types = (
-        {"image/jpeg", "image/pjpeg", "application/octet-stream", ""}
-        if file_type == "jpg"
-        else {"application/pdf", "application/x-pdf", "application/octet-stream", ""}
-    )
-    if mime_type not in expected_types:
+    if mime_type not in _MIME_TYPES[kind]:
         _upload_error(415, "wrong_format", "The file's reported type does not match its extension.",
-                      "Choose a JPEG image or PDF exported from your device.")
+                      "Choose a JPEG, PNG, WebP, HEIC, or PDF exported from your device.")
 
-    if file_type == "jpg":
-        if not data.startswith(b"\xff\xd8\xff"):
-            _upload_error(422, "corrupt_file", "This is not a valid JPEG image.",
-                          "Try another image or take a new photo.")
-        try:
-            with Image.open(BytesIO(data)) as image:
-                if image.format != "JPEG" or image.width * image.height > MAX_IMAGE_PIXELS:
-                    raise ValueError("Invalid JPEG or excessive image dimensions")
-                image.verify()
-            # verify() checks structure; load() also catches truncated image data.
-            with Image.open(BytesIO(data)) as image:
-                image.load()
-        except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-            _upload_error(422, "corrupt_file", "The JPEG image could not be read safely.",
-                          "Try another image or take a new photo.")
-    else:
+    if kind == "pdf":
         if not data.startswith(b"%PDF-"):
             _upload_error(422, "corrupt_file", "This is not a valid PDF.",
                           "Export a new PDF and try again.")
@@ -119,8 +192,9 @@ def _validate_file(upload: UploadFile, data: bytes) -> str:
         except Exception:
             _upload_error(422, "corrupt_file", "The PDF could not be read or is password protected.",
                           "Upload a readable, unprotected PDF.")
+        return "pdf", data
 
-    return file_type
+    return "jpg", _normalize_image(data, kind)
 
 
 class ManualReceiptRequest(BaseModel):
@@ -177,7 +251,7 @@ def upload_receipt(
         _upload_error(413, "file_too_large", "The receipt exceeds the upload size limit.",
                       "Choose a smaller file or compress it before uploading.")
 
-    file_type = _validate_file(file, data)
+    file_type, data = _validate_file(file, data)
     destination = RECEIPT_UPLOAD_DIR / f"{uuid4().hex}.{file_type}"
 
     try:
@@ -199,7 +273,9 @@ def upload_receipt(
         db.add(receipt)
         db.commit()
         db.refresh(receipt)
-    except Exception:
+    except Exception as error:
+        # The type only. A database error message can include the connection URL.
+        logging.getLogger("receipts").error("receipt upload failed (%s)", type(error).__name__)
         db.rollback()
         destination.unlink(missing_ok=True)
         _upload_error(500, "upload_failed", "The receipt could not be saved.",
