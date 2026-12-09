@@ -183,19 +183,30 @@ def test_reader_uses_the_environment_database_url_first():
     assert completed.returncode == 0, completed.stderr + completed.stdout
 
 
-def test_render_stores_receipts_in_tmp_unless_a_folder_is_configured(monkeypatch):
+def test_render_stores_receipts_in_tmp_unless_a_folder_is_configured(monkeypatch, tmp_path):
     from app.receipt_storage import receipt_upload_dir
 
     monkeypatch.delenv("RECEIPT_UPLOAD_DIR", raising=False)
     monkeypatch.setenv("RENDER", "true")
     assert receipt_upload_dir() == Path("/tmp/lcmx-receipts")
 
-    monkeypatch.setenv("RECEIPT_UPLOAD_DIR", "/tmp/custom-receipts")
-    assert receipt_upload_dir() == Path("/tmp/custom-receipts")
+    custom = tmp_path / "custom-receipts"
+    monkeypatch.setenv("RECEIPT_UPLOAD_DIR", str(custom))
+    assert receipt_upload_dir() == custom
 
     monkeypatch.delenv("RECEIPT_UPLOAD_DIR", raising=False)
     monkeypatch.delenv("RENDER", raising=False)
     assert receipt_upload_dir() == Path(__file__).resolve().parents[1] / "uploads" / "receipts"
+
+
+def test_render_ignores_an_unwritable_upload_folder(monkeypatch, tmp_path):
+    from app.receipt_storage import receipt_upload_dir
+
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_bytes(b"x")
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("RECEIPT_UPLOAD_DIR", str(blocker / "receipts"))
+    assert receipt_upload_dir() == Path("/tmp/lcmx-receipts")
 
 
 def test_reader_start_rules(monkeypatch):
